@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-24T11:27:16.295Z",
+ "generated_at": "2026-12-24T11:34:00.111Z",
  "profile": {
   "name": "Abhishek",
   "headline": "Building practical software skills through hands-on projects",
@@ -42,7 +42,7 @@
    "github": "https://github.com/AbhishekAmarvalli",
    "linkedin": "https://www.linkedin.com/in/abhishekamarvalli/"
   },
-  "updated_at": "2026-12-24T11:27:08.843Z",
+  "updated_at": "2026-12-24T11:33:54.691Z",
   "github_status": "fetched",
   "linkedin": {
    "status": "missing",
@@ -60,8 +60,8 @@
   "new_this_run": 0,
   "sources_ok": 64,
   "sources_total": 64,
-  "notified_total": 0,
-  "notify_ready": 3
+  "notified_total": 3,
+  "notify_ready": 0
  },
  "matches": [
   {
