@@ -25,7 +25,14 @@ jobs:
           host = "smtp.gmail.com"
           user = os.environ["SMTP_USER"]
           password = os.environ["SMTP_PASS"] or ""
-          print("SMTP_PASS present:", bool(password), "length (masked):", "<=16" if len(password) <= 16 else ">16")
+          print("SMTP_PASS traits: len=%d lower=%d upper=%d digit=%d other=%d spaces=%d" % (
+              len(password),
+              sum(c.islower() for c in password),
+              sum(c.isupper() for c in password),
+              sum(c.isdigit() for c in password),
+              sum(not c.isalnum() and not c.isspace() for c in password),
+              sum(c.isspace() for c in password),
+          ))
 
           ctx = ssl.create_default_context()
 
