@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-24T11:09:34.428Z",
+ "generated_at": "2026-12-24T11:22:02.383Z",
  "profile": {
   "name": "Abhishek",
   "headline": "Building practical software skills through hands-on projects",
@@ -42,7 +42,7 @@
    "github": "https://github.com/AbhishekAmarvalli",
    "linkedin": "https://www.linkedin.com/in/abhishekamarvalli/"
   },
-  "updated_at": "2026-12-24T11:09:27.329Z",
+  "updated_at": "2026-12-24T11:21:55.996Z",
   "github_status": "fetched",
   "linkedin": {
    "status": "missing",
@@ -51,7 +51,7 @@
   }
  },
  "stats": {
-  "jobs_tracked": 705,
+  "jobs_tracked": 704,
   "eligible_matches": 4,
   "remote_matches": 3,
   "official_matches": 3,
@@ -66,7 +66,7 @@
  "matches": [
   {
    "uid": "70682fcd1302a6794a16",
-   "score": 65.6,
+   "score": 65.7,
    "title": "SDE I Intern, Amazon University Talent Acquisition",
    "company": "Amazon",
    "companyRaw": "Amazon",
@@ -95,7 +95,7 @@
    "reputable": true,
    "breakdown": {
     "skill": 0.544,
-    "semantic": 0.113,
+    "semantic": 0.12,
     "role": 1.0,
     "trust": 1.0,
     "reputation": 1.0,
@@ -192,7 +192,7 @@
    "reputable": false,
    "breakdown": {
     "skill": 0.289,
-    "semantic": 0.099,
+    "semantic": 0.098,
     "role": 1.0,
     "trust": 0.65,
     "reputation": 0.45,
@@ -211,7 +211,7 @@
   },
   {
    "uid": "9019e24218942d06b5c3",
-   "score": 44.4,
+   "score": 44.5,
    "title": "Software Engineer, Internship - 2027",
    "company": "Brex",
    "companyRaw": "Brex",
@@ -239,7 +239,7 @@
    "reputable": true,
    "breakdown": {
     "skill": 0.667,
-    "semantic": 0.189,
+    "semantic": 0.194,
     "role": 1.0,
     "trust": 1.0,
     "reputation": 0.9,
