@@ -1,0 +1,177 @@
+"""Static dashboard generation: docs/index.html + matches.js + matches.json."""
+from __future__ import annotations
+
+import json
+import logging
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from .config import Config
+from .dashboard_template import INDEX_HTML
+from .models import Profile, SourceReport
+from .notify.digest import dedupe_matches
+from .storage import Store
+from .textutil import to_iso, utc_now
+
+log = logging.getLogger(__name__)
+
+CAREER_LINKS: list[dict[str, str]] = [
+    {"name": "Google", "url": "https://www.google.com/about/careers/applications/jobs/results/?q=intern&hl=en"},
+    {"name": "Microsoft", "url": "https://jobs.careers.microsoft.com/global/en/search?q=intern"},
+    {"name": "Amazon", "url": "https://www.amazon.jobs/en/search?base_query=intern"},
+    {"name": "Meta", "url": "https://www.metacareers.com/jobs"},
+    {"name": "Apple", "url": "https://jobs.apple.com/en-us/search?search=intern"},
+    {"name": "Netflix", "url": "https://explore.jobs.netflix.net/careers"},
+    {"name": "NVIDIA", "url": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite"},
+    {"name": "Stripe", "url": "https://stripe.com/jobs/search?q=intern"},
+    {"name": "Databricks", "url": "https://www.databricks.com/company/careers/university-recruiting"},
+    {"name": "OpenAI", "url": "https://jobs.ashbyhq.com/openai"},
+    {"name": "Adobe", "url": "https://careers.adobe.com/us/en/search-results?keywords=intern"},
+    {"name": "Salesforce", "url": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site"},
+    {"name": "Uber", "url": "https://www.uber.com/us/en/careers/list/?query=intern"},
+    {"name": "Goldman Sachs", "url": "https://www.goldmansachs.com/careers/students/programs"},
+    {"name": "JPMorganChase", "url": "https://careers.jpmorgan.com/global/en/students/programs"},
+    {"name": "Palantir", "url": "https://jobs.lever.co/palantir"},
+]
+
+
+def _compact_match(m: dict[str, Any]) -> dict[str, Any]:
+    b = m.get("breakdown") or {}
+    return {
+        "uid": m.get("job_uid"),
+        "score": round(float(m.get("score") or 0), 1),
+        "title": m.get("title") or "",
+        "company": b.get("canonical_company") or m.get("company") or "",
+        "companyRaw": m.get("company") or "",
+        "location": m.get("location") or "",
+        "remote": bool(m.get("remote")),
+        "url": m.get("apply_url") or m.get("url") or "",
+        "source": m.get("source") or "",
+        "tier": m.get("source_tier") or "",
+        "pay": m.get("pay_status") or "unknown",
+        "salary": m.get("salary") or b.get("pay_evidence") or "",
+        "posted": m.get("posted_at"),
+        "firstSeen": m.get("first_seen"),
+        "reasons": m.get("reasons") or [],
+        "gaps": m.get("gaps") or [],
+        "reputable": float(b.get("reputation") or 0) >= 0.8,
+        "breakdown": {
+            "skill": b.get("skill"),
+            "semantic": b.get("semantic"),
+            "role": b.get("role"),
+            "trust": b.get("trust"),
+            "reputation": b.get("reputation"),
+            "freshness": b.get("freshness"),
+            "matched_skills": b.get("matched_skills") or [],
+            "soft_flags": b.get("soft_flags") or [],
+            "semantic_backend": b.get("semantic_backend") or "tfidf",
+            "reputation_label": b.get("reputation_label") or "",
+            "canonical_company": b.get("canonical_company") or "",
+            "llm_note": b.get("llm_note") or "",
+        },
+    }
+
+
+def _clean_links(links: dict[str, str]) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for k, v in (links or {}).items():
+        v = (v or "").strip()
+        if not v:
+            continue
+        if k in {"website", "homepage"} and not v.startswith(("http://", "https://")):
+            v = "https://" + v
+        out[k] = v
+    return out
+
+
+def build_dashboard_data(
+    cfg: Config,
+    store: Store,
+    profile: Profile,
+    reports: list[SourceReport] | None,
+    run_summary: dict[str, Any] | None,
+    now: datetime,
+) -> dict[str, Any]:
+    reports = reports or []
+    raw = store.get_matches(min_score=cfg.scoring.min_match_score, eligible_only=True)
+    picked = dedupe_matches(raw, limit=cfg.scoring.max_dashboard_items)
+    matches = [_compact_match(m) for m in picked]
+
+    base_stats = store.stats(cfg.scoring.notify_min_score)
+    ok_reports = [r for r in reports if r.ok]
+    failed = [r for r in reports if not r.ok]
+    fetch = (run_summary or {}).get("fetch") or {}
+
+    li = (profile.sources or {}).get("linkedin") or {}
+    gh = (profile.sources or {}).get("github") or {}
+    if li.get("source") == "inbox":
+        li_note = f"{li.get('source_file') or 'export'} ({li.get('method') or 'parsed'})"
+    elif li.get("status") == "ok":
+        li_note = "public profile parsed"
+    elif li.get("public_url_attempt") == "blocked":
+        li_note = "public URL blocked (HTTP 999) — add a PDF/TXT export to data/inbox/"
+    elif li.get("status") == "cached":
+        li_note = "cached from data/profile.json (add a LinkedIn export to data/inbox/ locally, then rebuild profile)"
+    elif li.get("status") == "missing":
+        li_note = "not provided — add a LinkedIn PDF/TXT export to data/inbox/"
+    else:
+        li_note = str(li.get("status") or "not provided")
+
+    data: dict[str, Any] = {
+        "generated_at": to_iso(now),
+        "profile": {
+            "name": profile.name,
+            "headline": profile.headline,
+            "location": profile.location,
+            "skills": profile.skills,
+            "projects_count": len(profile.projects),
+            "top_languages": [k for k, _ in sorted((profile.languages or {}).items(), key=lambda kv: -kv[1])[:6]],
+            "links": _clean_links(profile.links),
+            "updated_at": profile.updated_at,
+            "github_status": gh.get("status", ""),
+            "linkedin": {"status": li.get("status"), "source": li.get("source"), "note": li_note},
+        },
+        "stats": {
+            "jobs_tracked": base_stats.get("jobs_active", 0),
+            "eligible_matches": len(matches),
+            "remote_matches": sum(1 for m in matches if m["remote"]),
+            "official_matches": sum(1 for m in matches if m["tier"] == "official"),
+            "reputed_matches": sum(1 for m in matches if m["reputable"]),
+            "paid_stated": sum(1 for m in matches if m["pay"] == "paid"),
+            "new_this_run": int(fetch.get("inserted") or 0),
+            "sources_ok": len(ok_reports),
+            "sources_total": len(reports),
+            "notified_total": base_stats.get("notified", 0),
+            "notify_ready": base_stats.get("notify_ready", 0),
+        },
+        "matches": matches,
+        "sources_failed": [{"source": r.source, "error": r.error} for r in failed],
+        "career_links": CAREER_LINKS,
+    }
+    return data
+
+
+def write_dashboard(
+    cfg: Config,
+    store: Store,
+    profile: Profile,
+    reports: list[SourceReport] | None,
+    run_summary: dict[str, Any] | None,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    now = now or utc_now()
+    data = build_dashboard_data(cfg, store, profile, reports, run_summary, now)
+    docs = Path(cfg.docs_dir)
+    docs.mkdir(parents=True, exist_ok=True)
+    (docs / "matches.json").write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
+    (docs / "matches.js").write_text(
+        "window.AGENT_DATA = " + json.dumps(data, ensure_ascii=False) + ";\n",
+        encoding="utf-8",
+    )
+    (docs / "index.html").write_text(INDEX_HTML, encoding="utf-8")
+    return {
+        "docs_dir": str(docs),
+        "index": str(docs / "index.html"),
+        "matches": len(data["matches"]),
+    }

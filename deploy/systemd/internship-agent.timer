@@ -1,0 +1,14 @@
+[Unit]
+Description=Run the Internship Agent twice daily (02:00 and 14:00 UTC = 7:30 AM/PM IST)
+
+[Timer]
+# 02:00 and 14:00 UTC = 7:30 AM and 7:30 PM India time (no DST in IST).
+OnCalendar=*-*-* 02:00,14:00:00 UTC
+# If the VM was off at the scheduled moment, run once after boot.
+Persistent=true
+AccuracySec=1min
+RandomizedDelaySec=120
+Unit=internship-agent.service
+
+[Install]
+WantedBy=timers.target

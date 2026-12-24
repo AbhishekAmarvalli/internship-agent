@@ -1,0 +1,111 @@
+# ============================================================================
+# Internship Agent — main configuration
+# Everything here is free / open-source. No API keys required to run.
+# ============================================================================
+
+[profile]
+github_username = "AbhishekAmarvalli"
+linkedin_url = "https://www.linkedin.com/in/abhishekamarvalli/"
+# Drop a LinkedIn "Save profile to PDF" export (or a .txt/.md copy-paste) here:
+inbox_dir = "data/inbox"
+
+[preferences]
+# Remote roles get a score boost; on-site roles stay visible but lower.
+prefer_remote = true
+# Location-fit adjustments (score points), assuming you are based in India:
+# remote roles open to India/anywhere get +remote_boost; remote roles restricted
+# to another region lose remote_restricted_penalty; on-site/hybrid roles outside
+# India lose onsite_abroad_penalty. Edit country markers in scoring/location_fit.py
+# if you are based elsewhere.
+remote_boost = 5.0
+onsite_abroad_penalty = 25.0
+remote_restricted_penalty = 20.0
+# false = only India-eligible roles (on-site/hybrid in India, or remote open to
+# India/worldwide) can be matches. true = roles abroad are allowed:
+#   - remote roles restricted to another region get remote_restricted_penalty
+#     (work authorization / timezone still needs checking),
+#   - on-site/hybrid roles abroad are controlled by allow_onsite_outside_india.
+allow_jobs_outside_india = true
+# false = remote-only outside India (you can't relocate for on-site work abroad).
+# Set true to also include on-site/hybrid roles outside India (penalised).
+allow_onsite_outside_india = false
+# Paid internships at any genuine company are fine.
+allow_paid_anywhere = true
+# Unpaid internships are rejected UNLESS the company is reputable enough.
+unpaid_only_reputable = true
+min_reputation_for_unpaid = 0.8
+# Company names you never want to see (case-insensitive, substring match).
+excluded_companies = []
+# Optional: companies to boost. Empty = all reputable companies treated equally.
+priority_companies = []
+
+[scoring]
+# Minimum score (0-100) to be considered a match at all.
+min_match_score = 40.0
+# Minimum score to be included in an email digest. 45 lets in remote roles with
+# strong skill fit even if the company is less established; every digest item
+# carries its caveats ("verify legitimacy", "pay not stated", ...).
+notify_min_score = 45.0
+max_digest_items = 20
+max_dashboard_items = 150
+# Jobs posted within this many days keep full score; older ones decay gently
+# (about 0.70 at 90 days, floor 0.65).
+freshness_grace_days = 14
+# Relative weights of the three relevance components (should sum to 1.0).
+skill_weight = 0.55
+semantic_weight = 0.25
+role_weight = 0.20
+
+[sources]
+# Verified live on 2026-12-24 (HTTP 200, public JSON, no API key).
+# Official applicant-tracking-system boards = most trustworthy postings.
+greenhouse = [
+  "affirm", "airbnb", "anthropic", "asana", "brex", "carta", "cloudflare",
+  "coinbase", "databricks", "datadog", "dropbox", "duolingo", "elastic",
+  "faire", "fastly", "figma", "fivetran", "gusto", "instacart", "labelbox",
+  "lyft", "mongodb", "okta", "pinterest", "robinhood", "roblox", "samsara",
+  "scaleai", "snorkelai", "stockx", "stripe", "tomorrow", "twilio", "twitch",
+  "vercel", "zscaler",
+]
+lever = ["palantir"]
+ashby = [
+  "abridge", "cognition", "elevenlabs", "harvey", "hex", "hightouch",
+  "inngest", "linear", "notion", "openai", "openrouter", "perplexity",
+  "posthog", "ramp", "sierra", "supabase", "temporal", "vanta", "warp",
+]
+# Public Amazon Jobs search API (base_query=intern).
+amazon = true
+# Free remote-job boards (no API key).
+remotive = true
+arbeitnow = true
+remoteok = true
+weworkremotely = true
+himalayas = true
+jobicy = true
+workingnomads = true
+# Networking limits (keeps runs fast and polite on free servers).
+timeout_seconds = 25
+max_jobs_per_feed = 500
+max_details_per_board = 60
+arbeitnow_pages = 2
+
+[embeddings]
+# "auto" = use sentence-transformers if installed, otherwise pure-Python TF-IDF.
+# "off"  = always use TF-IDF (zero dependencies, fastest).
+mode = "auto"
+model = "sentence-transformers/all-MiniLM-L6-v2"
+
+[llm]
+# Optional local TinyLlama explanation ("why you match"). Off by default.
+enabled = false
+model_path = "models/tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf"
+
+[notify]
+enabled = true
+# Send an email even when there are zero new matches (normally false).
+send_empty = false
+timezone = "Asia/Kolkata"
+
+[web]
+host = "127.0.0.1"
+port = 8765

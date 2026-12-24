@@ -1,0 +1,318 @@
+"""Configuration loading: config.toml + .env + environment overrides."""
+from __future__ import annotations
+
+import os
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+
+# --------------------------------------------------------------------------- #
+# .env loader (tiny, no dependency)
+# --------------------------------------------------------------------------- #
+def load_dotenv(path: Path) -> None:
+    """Load KEY=VALUE lines from *path* into os.environ without overriding."""
+    if not path.exists():
+        return
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return
+    for raw in lines:
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[7:].strip()
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+            value = value[1:-1]
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+# --------------------------------------------------------------------------- #
+# Config dataclasses
+# --------------------------------------------------------------------------- #
+@dataclass
+class ProfileConfig:
+    github_username: str = ""
+    linkedin_url: str = ""
+    inbox_dir: str = "data/inbox"
+
+
+@dataclass
+class Preferences:
+    prefer_remote: bool = True
+    # Location-fit adjustments (score points). Assumes the candidate is in India;
+    # edit the country markers in scoring/location_fit.py to target elsewhere.
+    remote_boost: float = 5.0
+    onsite_abroad_penalty: float = 25.0
+    remote_restricted_penalty: float = 20.0
+    # Master switch for roles abroad. Default only roles open in India (on-site/
+    # hybrid in India or remote without a foreign restriction) are eligible.
+    # When true, remote roles restricted to another region are eligible with
+    # remote_restricted_penalty; on-site roles need allow_onsite_outside_india.
+    allow_jobs_outside_india: bool = False
+    # When allow_jobs_outside_india is true: true = also include on-site/hybrid
+    # roles abroad (penalised); false = remote-only outside India (on-site/hybrid
+    # roles abroad are rejected because they would require relocating).
+    allow_onsite_outside_india: bool = True
+    allow_paid_anywhere: bool = True
+    unpaid_only_reputable: bool = True
+    min_reputation_for_unpaid: float = 0.8
+    excluded_companies: list[str] = field(default_factory=list)
+    priority_companies: list[str] = field(default_factory=list)
+
+
+@dataclass
+class ScoringConfig:
+    min_match_score: float = 40.0
+    notify_min_score: float = 45.0
+    max_digest_items: int = 20
+    max_dashboard_items: int = 150
+    freshness_grace_days: int = 14
+    skill_weight: float = 0.55
+    semantic_weight: float = 0.25
+    role_weight: float = 0.20
+
+
+@dataclass
+class SourcesConfig:
+    greenhouse: list[str] = field(default_factory=list)
+    lever: list[str] = field(default_factory=list)
+    ashby: list[str] = field(default_factory=list)
+    amazon: bool = True
+    remotive: bool = True
+    arbeitnow: bool = True
+    remoteok: bool = True
+    weworkremotely: bool = True
+    himalayas: bool = True
+    jobicy: bool = True
+    workingnomads: bool = True
+    timeout_seconds: int = 25
+    max_jobs_per_feed: int = 500
+    max_details_per_board: int = 60
+    arbeitnow_pages: int = 2
+
+
+@dataclass
+class EmbeddingsConfig:
+    mode: str = "auto"  # auto | off
+    model: str = "sentence-transformers/all-MiniLM-L6-v2"
+
+
+@dataclass
+class LlmConfig:
+    enabled: bool = False
+    model_path: str = "models/tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf"
+
+
+@dataclass
+class NotifyConfig:
+    enabled: bool = True
+    send_empty: bool = False
+    timezone: str = "Asia/Kolkata"
+
+
+@dataclass
+class WebConfig:
+    host: str = "127.0.0.1"
+    port: int = 8765
+
+
+@dataclass
+class Config:
+    base_dir: Path
+    data_dir: Path
+    docs_dir: Path
+    config_path: Path
+    profile: ProfileConfig
+    preferences: Preferences
+    scoring: ScoringConfig
+    sources: SourcesConfig
+    embeddings: EmbeddingsConfig
+    llm: LlmConfig
+    notify: NotifyConfig
+    web: WebConfig
+
+    # -- derived paths ------------------------------------------------------
+    @property
+    def raw_dir(self) -> Path:
+        return self.data_dir / "raw"
+
+    @property
+    def inbox_dir(self) -> Path:
+        p = Path(self.profile.inbox_dir)
+        return p if p.is_absolute() else self.base_dir / p
+
+    @property
+    def outbox_dir(self) -> Path:
+        return self.data_dir / "outbox"
+
+    @property
+    def logs_dir(self) -> Path:
+        return self.base_dir / "logs"
+
+    @property
+    def db_path(self) -> Path:
+        return self.data_dir / "agent.db"
+
+    @property
+    def profile_path(self) -> Path:
+        return self.data_dir / "profile.json"
+
+    @property
+    def llm_model_path(self) -> Path:
+        p = Path(self.llm.model_path)
+        return p if p.is_absolute() else self.base_dir / p
+
+    def ensure_dirs(self) -> None:
+        for d in (
+            self.data_dir,
+            self.raw_dir,
+            self.inbox_dir,
+            self.outbox_dir,
+            self.logs_dir,
+            self.docs_dir,
+        ):
+            d.mkdir(parents=True, exist_ok=True)
+
+
+def _sec(raw: dict[str, Any], name: str) -> dict[str, Any]:
+    val = raw.get(name, {})
+    return val if isinstance(val, dict) else {}
+
+
+def _list_str(value: Any) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    return [str(x).strip() for x in value if str(x).strip()]
+
+
+def load_config(
+    config_path: str | Path | None = None,
+    base_dir: str | Path | None = None,
+) -> Config:
+    """Load config.toml (relative to the project root by default)."""
+    base = Path(base_dir or os.environ.get("INTERN_AGENT_HOME") or Path(__file__).resolve().parent.parent)
+    base = base.resolve()
+    load_dotenv(base / ".env")
+
+    cfg_path = Path(config_path) if config_path else base / "config.toml"
+    if not cfg_path.is_absolute():
+        cfg_path = (base / cfg_path).resolve()
+    raw: dict[str, Any] = {}
+    if cfg_path.exists():
+        with cfg_path.open("rb") as fh:
+            raw = tomllib.load(fh)
+
+    p = _sec(raw, "profile")
+    profile = ProfileConfig(
+        github_username=str(p.get("github_username", "")).strip(),
+        linkedin_url=str(p.get("linkedin_url", "")).strip(),
+        inbox_dir=str(p.get("inbox_dir", "data/inbox")),
+    )
+
+    pr = _sec(raw, "preferences")
+    preferences = Preferences(
+        prefer_remote=bool(pr.get("prefer_remote", True)),
+        remote_boost=float(pr.get("remote_boost", 5.0)),
+        onsite_abroad_penalty=float(pr.get("onsite_abroad_penalty", 25.0)),
+        remote_restricted_penalty=float(pr.get("remote_restricted_penalty", 20.0)),
+        allow_jobs_outside_india=bool(pr.get("allow_jobs_outside_india", False)),
+        allow_onsite_outside_india=bool(pr.get("allow_onsite_outside_india", True)),
+        allow_paid_anywhere=bool(pr.get("allow_paid_anywhere", True)),
+        unpaid_only_reputable=bool(pr.get("unpaid_only_reputable", True)),
+        min_reputation_for_unpaid=float(pr.get("min_reputation_for_unpaid", 0.8)),
+        excluded_companies=_list_str(pr.get("excluded_companies", [])),
+        priority_companies=_list_str(pr.get("priority_companies", [])),
+    )
+
+    sc = _sec(raw, "scoring")
+    scoring = ScoringConfig(
+        min_match_score=float(sc.get("min_match_score", 40.0)),
+        notify_min_score=float(sc.get("notify_min_score", 45.0)),
+        max_digest_items=int(sc.get("max_digest_items", 20)),
+        max_dashboard_items=int(sc.get("max_dashboard_items", 150)),
+        freshness_grace_days=int(sc.get("freshness_grace_days", 14)),
+        skill_weight=float(sc.get("skill_weight", 0.55)),
+        semantic_weight=float(sc.get("semantic_weight", 0.25)),
+        role_weight=float(sc.get("role_weight", 0.20)),
+    )
+
+    so = _sec(raw, "sources")
+    sources = SourcesConfig(
+        greenhouse=_list_str(so.get("greenhouse", [])),
+        lever=_list_str(so.get("lever", [])),
+        ashby=_list_str(so.get("ashby", [])),
+        amazon=bool(so.get("amazon", True)),
+        remotive=bool(so.get("remotive", True)),
+        arbeitnow=bool(so.get("arbeitnow", True)),
+        remoteok=bool(so.get("remoteok", True)),
+        weworkremotely=bool(so.get("weworkremotely", True)),
+        himalayas=bool(so.get("himalayas", True)),
+        jobicy=bool(so.get("jobicy", True)),
+        workingnomads=bool(so.get("workingnomads", True)),
+        timeout_seconds=int(so.get("timeout_seconds", 25)),
+        max_jobs_per_feed=int(so.get("max_jobs_per_feed", 500)),
+        max_details_per_board=int(so.get("max_details_per_board", 60)),
+        arbeitnow_pages=int(so.get("arbeitnow_pages", 2)),
+    )
+
+    em = _sec(raw, "embeddings")
+    embeddings = EmbeddingsConfig(
+        mode=str(em.get("mode", "auto")).lower(),
+        model=str(em.get("model", "sentence-transformers/all-MiniLM-L6-v2")),
+    )
+
+    ll = _sec(raw, "llm")
+    llm = LlmConfig(
+        enabled=bool(ll.get("enabled", False)),
+        model_path=str(ll.get("model_path", "models/tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf")),
+    )
+
+    no = _sec(raw, "notify")
+    notify = NotifyConfig(
+        enabled=bool(no.get("enabled", True)),
+        send_empty=bool(no.get("send_empty", False)),
+        timezone=str(no.get("timezone", "Asia/Kolkata")),
+    )
+
+    we = _sec(raw, "web")
+    web = WebConfig(
+        host=str(we.get("host", "127.0.0.1")),
+        port=int(we.get("port", 8765)),
+    )
+
+    data_env = os.environ.get("INTERN_AGENT_DATA_DIR", "").strip()
+    data_dir = Path(data_env).expanduser() if data_env else base / "data"
+    if not data_dir.is_absolute():
+        data_dir = (base / data_dir).resolve()
+
+    docs_env = os.environ.get("INTERN_AGENT_DOCS_DIR", "").strip()
+    docs_dir = Path(docs_env).expanduser() if docs_env else base / "docs"
+    if not docs_dir.is_absolute():
+        docs_dir = (base / docs_dir).resolve()
+
+    cfg = Config(
+        base_dir=base,
+        data_dir=data_dir,
+        docs_dir=docs_dir,
+        config_path=cfg_path,
+        profile=profile,
+        preferences=preferences,
+        scoring=scoring,
+        sources=sources,
+        embeddings=embeddings,
+        llm=llm,
+        notify=notify,
+        web=web,
+    )
+    cfg.ensure_dirs()
+    return cfg

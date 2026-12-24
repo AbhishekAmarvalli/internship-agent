@@ -1,0 +1,23 @@
+[Unit]
+Description=Internship Agent — fetch, score and email new internship matches
+Documentation=https://github.com/
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=internship
+Group=internship
+WorkingDirectory=/opt/internship-agent
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -m internship_agent run
+# The run is short (1–2 min); allow a little headroom for slow networks.
+TimeoutStartSec=900
+Nice=10
+# Basic hardening: the service only needs to write inside its own directory.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/internship-agent

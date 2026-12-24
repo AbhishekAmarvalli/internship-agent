@@ -1,0 +1,310 @@
+{
+ "name": "Abhishek",
+ "headline": "Building practical software skills through hands-on projects",
+ "location": "",
+ "summary": "Building practical software skills through hands-on projects",
+ "skills": [
+  "LLM & Agents",
+  "Python",
+  "Artificial Intelligence",
+  "C++",
+  "DSA",
+  "Java",
+  "JavaScript",
+  "SQL",
+  "Backend",
+  "Mobile",
+  "TypeScript",
+  "Frontend",
+  "Full Stack",
+  "Git",
+  "Kotlin",
+  "Linux",
+  "Node.js",
+  "OOP",
+  "Research",
+  "Excel",
+  "Geospatial",
+  "Quantum",
+  "Maven/Gradle"
+ ],
+ "skill_weights": {
+  "LLM & Agents": 1.2,
+  "Python": 1.2,
+  "Artificial Intelligence": 1.1,
+  "C++": 1.0,
+  "DSA": 1.0,
+  "Java": 1.0,
+  "JavaScript": 1.0,
+  "SQL": 1.0,
+  "Backend": 0.9,
+  "Mobile": 0.9,
+  "TypeScript": 0.9,
+  "Frontend": 0.8,
+  "Full Stack": 0.8,
+  "Git": 0.8,
+  "Kotlin": 0.8,
+  "Linux": 0.8,
+  "Node.js": 0.7,
+  "OOP": 0.7,
+  "Research": 0.7,
+  "Excel": 0.6,
+  "Geospatial": 0.6,
+  "Quantum": 0.6,
+  "Maven/Gradle": 0.5
+ },
+ "projects": [
+  {
+   "name": "level-up-android",
+   "description": "Level Up - native Android habit, roadmap and speaking-practice app",
+   "language": "Kotlin",
+   "topics": [
+    "android",
+    "habit-tracker",
+    "jetpack-compose",
+    "kotlin"
+   ],
+   "url": "https://github.com/AbhishekAmarvalli/level-up-android",
+   "homepage": "",
+   "stars": 0,
+   "pushed_at": "2026-12-12T11:46:39Z"
+  },
+  {
+   "name": "Splitwise",
+   "description": "SplitEase: group expense tracker with real-time settlement (React, Express, PostgreSQL)",
+   "language": "JavaScript",
+   "topics": [
+    "expense-tracker",
+    "express",
+    "postgresql",
+    "react"
+   ],
+   "url": "https://github.com/AbhishekAmarvalli/Splitwise",
+   "homepage": "",
+   "stars": 0,
+   "pushed_at": "2026-12-12T11:45:43Z"
+  },
+  {
+   "name": "parlour-billing",
+   "description": "Offline Android billing app for a salon: bills, PDF/Excel reports and monthly backups",
+   "language": "HTML",
+   "topics": [
+    "android",
+    "kotlin",
+    "offline-first"
+   ],
+   "url": "https://github.com/AbhishekAmarvalli/parlour-billing",
+   "homepage": "",
+   "stars": 0,
+   "pushed_at": "2026-12-12T11:39:46Z"
+  },
+  {
+   "name": "cyclonesheild",
+   "description": "Cyclone risk and response prototype: forecast vs. real incident, with a Gemini-drafted advisory",
+   "language": "TypeScript",
+   "topics": [
+    "gemini",
+    "geospatial",
+    "hackathon"
+   ],
+   "url": "https://github.com/AbhishekAmarvalli/cyclonesheild",
+   "homepage": "",
+   "stars": 0,
+   "pushed_at": "2026-12-12T11:37:04Z"
+  },
+  {
+   "name": "quantum-playground",
+   "description": "Build quantum circuits in the browser and hunt treasure with Grover's algorithm",
+   "language": "TypeScript",
+   "topics": [
+    "qiskit",
+    "quantum-computing",
+    "streamlit"
+   ],
+   "url": "https://github.com/AbhishekAmarvalli/quantum-playground",
+   "homepage": "https://quantumplayground.vercel.app",
+   "stars": 0,
+   "pushed_at": "2026-12-12T11:24:30Z"
+  },
+  {
+   "name": "prefix-and-postfix",
+   "description": "Step-by-step infix to postfix/prefix stack visualizer",
+   "language": "HTML",
+   "topics": [
+    "data-structures",
+    "visualizer"
+   ],
+   "url": "https://github.com/AbhishekAmarvalli/prefix-and-postfix",
+   "homepage": "",
+   "stars": 0,
+   "pushed_at": "2026-12-12T11:24:17Z"
+  },
+  {
+   "name": "StudSem",
+   "description": "Exam-preparation workflow: syllabus in, study plan and predicted questions out (LangGraph + Gemini)",
+   "language": "Python",
+   "topics": [
+    "gemini",
+    "langgraph",
+    "python"
+   ],
+   "url": "https://github.com/AbhishekAmarvalli/StudSem",
+   "homepage": "https://abhishekamarvalli.github.io/StudSem/",
+   "stars": 0,
+   "pushed_at": "2026-12-12T11:22:56Z"
+  },
+  {
+   "name": "er-diagram-editor",
+   "description": "Free-form ER diagram editor for Windows, macOS and Linux with Chen shapes, Crow's Foot cardinalities, UML classes and click-to-connect ports.",
+   "language": "TypeScript",
+   "topics": [
+    "desktop-app",
+    "diagram-editor",
+    "er-diagram",
+    "react",
+    "tauri",
+    "typescript"
+   ],
+   "url": "https://github.com/AbhishekAmarvalli/er-diagram-editor",
+   "homepage": "https://github.com/AbhishekAmarvalli/er-diagram-editor",
+   "stars": 0,
+   "pushed_at": "2026-12-12T11:20:20Z"
+  },
+  {
+   "name": "Amarvalli-Sort",
+   "description": "A two-pointer selection-sort variant in six languages, with a live visualizer",
+   "language": "HTML",
+   "topics": [
+    "algorithms",
+    "sorting"
+   ],
+   "url": "https://github.com/AbhishekAmarvalli/Amarvalli-Sort",
+   "homepage": "",
+   "stars": 0,
+   "pushed_at": "2026-12-12T11:13:34Z"
+  },
+  {
+   "name": "auto-intern",
+   "description": "Importable Langflow flows: a paid-internship screener that rejects fee-charging scams, plus a research brief agent.",
+   "language": "",
+   "topics": [
+    "ai-agents",
+    "langflow",
+    "python"
+   ],
+   "url": "https://github.com/AbhishekAmarvalli/auto-intern",
+   "homepage": "",
+   "stars": 0,
+   "pushed_at": "2026-12-12T11:13:23Z"
+  },
+  {
+   "name": "Ashen_warden_cli",
+   "description": "Turn-based gothic RPG for the terminal: Java 21 engine, Maven, JLine, MySQL",
+   "language": "Java",
+   "topics": [
+    "java",
+    "rpg",
+    "terminal-game"
+   ],
+   "url": "https://github.com/AbhishekAmarvalli/Ashen_warden_cli",
+   "homepage": "",
+   "stars": 0,
+   "pushed_at": "2026-12-12T11:13:11Z"
+  },
+  {
+   "name": "SatQuery_Ai",
+   "description": "Ask a satellite-imagery question in plain language; vision-language routing picks the sensor and highlights the answer on a map",
+   "language": "JavaScript",
+   "topics": [
+    "remote-sensing",
+    "satellite-imagery",
+    "smart-india-hackathon",
+    "vision-language-model"
+   ],
+   "url": "https://github.com/AbhishekAmarvalli/SatQuery_Ai",
+   "homepage": "",
+   "stars": 0,
+   "pushed_at": "2026-12-12T11:11:34Z"
+  },
+  {
+   "name": "battle_game",
+   "description": "Two C++ builds of a turn-based RPG: a console OOP edition and a Win32 GDI pixel edition",
+   "language": "C++",
+   "topics": [
+    "cpp",
+    "game",
+    "oop",
+    "win32"
+   ],
+   "url": "https://github.com/AbhishekAmarvalli/battle_game",
+   "homepage": "",
+   "stars": 0,
+   "pushed_at": "2026-12-12T11:02:28Z"
+  },
+  {
+   "name": "DSA",
+   "description": "LeetCode solutions kept for practice, exported with LeetHub",
+   "language": "Java",
+   "topics": [
+    "cpp",
+    "dsa",
+    "leetcode"
+   ],
+   "url": "https://github.com/AbhishekAmarvalli/DSA",
+   "homepage": "",
+   "stars": 0,
+   "pushed_at": "2026-11-09T14:21:16Z"
+  },
+  {
+   "name": "tiny-worlds",
+   "description": "A tiny game about how life can begin — a browser playground for cellular automata with 18 rule systems",
+   "language": "HTML",
+   "topics": [],
+   "url": "https://github.com/AbhishekAmarvalli/tiny-worlds",
+   "homepage": "https://tiny-worlds-steel.vercel.app",
+   "stars": 0,
+   "pushed_at": "2026-10-24T12:28:03Z"
+  }
+ ],
+ "experience": [],
+ "education": [],
+ "certifications": [],
+ "languages": {
+  "Java": 2,
+  "Kotlin": 1,
+  "JavaScript": 2,
+  "HTML": 5,
+  "TypeScript": 3,
+  "Python": 1,
+  "C++": 1
+ },
+ "links": {
+  "github": "https://github.com/AbhishekAmarvalli",
+  "linkedin": "https://www.linkedin.com/in/abhishekamarvalli/"
+ },
+ "sources": {
+  "github": {
+   "status": "fetched",
+   "username": "AbhishekAmarvalli",
+   "projects": 15,
+   "top_languages": [
+    "HTML",
+    "TypeScript",
+    "Java",
+    "JavaScript",
+    "Kotlin",
+    "Python"
+   ]
+  },
+  "linkedin": {
+   "status": "missing",
+   "source": "none",
+   "source_file": "",
+   "method": "",
+   "public_url_attempt": "blocked",
+   "public_url_http_status": 999
+  }
+ },
+ "updated_at": "2026-12-24T11:03:58.887Z",
+ "text": "Abhishek\nBuilding practical software skills through hands-on projects\n\nSkills: LLM & Agents, Python, Artificial Intelligence, C++, DSA, Java, JavaScript, SQL, Backend, Mobile, TypeScript, Frontend, Full Stack, Git, Kotlin, Linux, Node.js, OOP, Research, Excel, Geospatial, Quantum, Maven/Gradle\nSummary: Building practical software skills through hands-on projects\n\nProjects:\n- level-up-android: Level Up - native Android habit, roadmap and speaking-practice app [Kotlin] topics: android, habit-tracker, jetpack-compose, kotlin\n- Splitwise: SplitEase: group expense tracker with real-time settlement (React, Express, PostgreSQL) [JavaScript] topics: expense-tracker, express, postgresql, react\n- parlour-billing: Offline Android billing app for a salon: bills, PDF/Excel reports and monthly backups [HTML] topics: android, kotlin, offline-first\n- cyclonesheild: Cyclone risk and response prototype: forecast vs. real incident, with a Gemini-drafted advisory [TypeScript] topics: gemini, geospatial, hackathon\n- quantum-playground: Build quantum circuits in the browser and hunt treasure with Grover's algorithm [TypeScript] topics: qiskit, quantum-computing, streamlit\n- prefix-and-postfix: Step-by-step infix to postfix/prefix stack visualizer [HTML] topics: data-structures, visualizer\n- StudSem: Exam-preparation workflow: syllabus in, study plan and predicted questions out (LangGraph + Gemini) [Python] topics: gemini, langgraph, python\n- er-diagram-editor: Free-form ER diagram editor for Windows, macOS and Linux with Chen shapes, Crow's Foot cardinalities, UML classes and click-to-connect ports. [TypeScript] topics: desktop-app, diagram-editor, er-diagram, react, tauri, typescript\n- Amarvalli-Sort: A two-pointer selection-sort variant in six languages, with a live visualizer [HTML] topics: algorithms, sorting\n- auto-intern: Importable Langflow flows: a paid-internship screener that rejects fee-charging scams, plus a research brief agent. topics: ai-agents, langflow, python\n- Ashen_warden_cli: Turn-based gothic RPG for the terminal: Java 21 engine, Maven, JLine, MySQL [Java] topics: java, rpg, terminal-game\n- SatQuery_Ai: Ask a satellite-imagery question in plain language; vision-language routing picks the sensor and highlights the answer on a map [JavaScript] topics: remote-sensing, satellite-imagery, smart-india-hackathon, vision-language-model\n- battle_game: Two C++ builds of a turn-based RPG: a console OOP edition and a Win32 GDI pixel edition [C++] topics: cpp, game, oop, win32\n- DSA: LeetCode solutions kept for practice, exported with LeetHub [Java] topics: cpp, dsa, leetcode\n- tiny-worlds: A tiny game about how life can begin — a browser playground for cellular automata with 18 rule systems [HTML]"
+}

@@ -1,0 +1,20 @@
+Abhishek Amarvalli
+B.Tech CSE Student | ML & Backend Enthusiast
+Bengaluru, India
+
+About
+Second-year B.Tech Computer Science student passionate about machine learning and backend development. Built projects with Python, SQL and Android.
+
+Experience
+Software Engineering Intern — Acme Labs (May 2026 – Jul 2026)
+- Built REST APIs in Python and SQL
+
+Education
+B.Tech, Computer Science — Example Institute of Technology (2025 – 2029)
+
+Skills
+Python, SQL, MySQL, Pandas, Machine Learning, Git, Java
+
+Projects
+Internship Agent — App that screens internship postings
+Splitwise Clone — Kotlin Android app

@@ -1,0 +1,9 @@
+# Optional extras — install only if you want them:
+#   pip install -r requirements-optional.txt
+#
+# pypdf              : better LinkedIn "Save profile to PDF" text extraction
+# sentence-transformers : semantic embeddings (MiniLM) instead of TF-IDF
+# llama-cpp-python   : local TinyLlama explanations (CPU, Q4 GGUF)
+pypdf>=4.0
+sentence-transformers>=2.7
+llama-cpp-python>=0.2.90

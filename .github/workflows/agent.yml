@@ -1,0 +1,101 @@
+name: Internship Agent (twice-daily run)
+
+on:
+  schedule:
+    # 02:00 and 14:00 UTC = 7:30 AM and 7:30 PM IST. GitHub may delay scheduled
+    # runs by a few minutes (sometimes more) during busy periods.
+    - cron: "0 2,14 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (write the digest preview only, do not send email)"
+        type: boolean
+        default: false
+      skip_email:
+        description: "Skip the digest email entirely"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: internship-agent
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore agent database cache
+        uses: actions/cache/restore@v4
+        with:
+          path: data/agent.db
+          # Unique key per run; restore-keys picks the most recent saved database.
+          key: agent-db-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            agent-db-
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -t .
+
+      - name: Run internship agent
+        env:
+          # Repository secrets (Settings -> Secrets and variables -> Actions).
+          # For Gmail SMTP you normally only need SMTP_PASS (a Gmail App
+          # Password); the other values default to the owner's Gmail account.
+          # Missing secrets simply fall back to the outbox preview / the default
+          # recipient, so the workflow still runs before email is configured.
+          MAIL_TO: ${{ secrets.MAIL_TO || 'abhishekamarvalli@gmail.com' }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM || 'abhishekamarvalli@gmail.com' }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST || 'smtp.gmail.com' }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT || '587' }}
+          SMTP_SECURITY: ${{ secrets.SMTP_SECURITY || 'starttls' }}
+          SMTP_USER: ${{ secrets.SMTP_USER || 'abhishekamarvalli@gmail.com' }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          # Raises the GitHub API limit used while reading your public repos.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python -m internship_agent run --dry-run
+          elif [ "${{ inputs.skip_email }}" = "true" ]; then
+            python -m internship_agent run --no-email
+          else
+            python -m internship_agent run
+          fi
+
+      - name: Save agent database cache
+        if: always() && hashFiles('data/agent.db') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/agent.db
+          key: agent-db-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Commit updated profile and dashboard
+        if: always()
+        run: |
+          git config user.name "internship-agent[bot]"
+          git config user.email "internship-agent@users.noreply.github.com"
+          # data/agent.db is cached by Actions (not committed) to keep the git
+          # history small. Only the lightweight profile and docs/ are committed.
+          git add -A data/profile.json 2>/dev/null || true
+          git add -A docs/ 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "chore: update internship matches [skip ci]"
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+          git push origin "HEAD:${GITHUB_REF_NAME}"

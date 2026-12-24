@@ -1,0 +1,7 @@
+# Alternative to the systemd timer: plain cron (server time is UTC).
+# Install with:  crontab -u internship -e   (or /etc/cron.d/internship-agent)
+# 02:00 and 14:00 UTC = 7:30 AM and 7:30 PM IST.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+0 2,14 * * * internship cd /opt/internship-agent && /usr/bin/python3 -m internship_agent run >> /opt/internship-agent/logs/cron.log 2>&1

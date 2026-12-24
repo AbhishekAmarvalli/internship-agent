@@ -1,0 +1,375 @@
+# Internship Agent
+
+A zero-cost, offline-capable internship matcher that builds a profile from your **GitHub + LinkedIn export**, pulls internships from **official company career boards and free remote-job feeds**, filters out scams / PhD-only / non-tech roles, ranks what is left for a 2nd-year B.Tech CSE student based in India, and sends a twice-daily email digest plus a static dashboard.
+
+- **Core runtime cost: $0.** The core agent uses only the Python 3.11+ standard library — no pip packages, no API keys, no paid services, no cloud LLM.
+- **Offline-capable.** Profile and jobs are cached in SQLite (`data/agent.db`). `run --offline` and `score` work with no network; if every source fails, cached jobs are kept.
+- **Honest about limits.** "Free hosting for life" cannot be literally guaranteed (see [Free hosting caveats](#free-hosting-caveats)). Every match is a heuristic recommendation, not a guarantee of legitimacy — always open the official careers page and **never pay any fee**.
+
+---
+
+## What it does
+
+```
+GitHub API (public repos)  ─┐
+LinkedIn export in data/inbox├─► data/profile.json
+(best-effort public URL)   ─┘         │
+                                      ▼
+Greenhouse · Lever · Ashby · Amazon Jobs · 7 free remote feeds
+        │  (64 sources, concurrent, per-source timeouts, failures isolated)
+        ▼
+SQLite data/agent.db  ──►  Verify → Gate → Score → Dedupe
+        │                         │
+        │                         ├─► Email digest (SMTP or Resend; outbox fallback)
+        │                         └─► Static dashboard docs/index.html
+        ▼
+data/outbox/digest_latest.html (preview of the last digest)
+```
+
+### Sources (64, all free and keyless)
+
+| Source | Count | Tier |
+|---|---|---|
+| Greenhouse official ATS boards | 36 | official |
+| Ashby official boards | 19 | official |
+| Lever official board (`palantir`) | 1 | official |
+| Amazon Jobs search API (`base_query=intern`) | 1 | official |
+| Remotive, We Work Remotely, Himalayas, Jobicy, Working Nomads, RemoteOK | 6 | curated |
+| Arbeitnow | 1 | aggregator |
+
+All board lists are in [`config.toml`](config.toml) under `[sources]` and were verified live (HTTP 200, public JSON, no API key). Sources that are down or rate-limited fail in isolation and are listed in `sources_failed` in `docs/matches.json`. LinkedIn's public profile URL is attempted best-effort but is usually blocked by LinkedIn (HTTP 999) — that is expected and never breaks a run.
+
+### Verification & hard gates
+
+A job is rejected (not eligible) when any of these apply:
+
+1. **Not an internship title** (`is_internship_title`).
+2. **Graduate-only title** — PhD / doctoral / Master's / MBA / JD / MD. The agent targets a 2nd-year B.Tech, so 50+ PhD intern roles seen in the first live run are filtered out.
+3. **Not a tech role** — non-tech internships (marketing, HR, talent acquisition, `Internal Audit`, `Data Center Security`, etc.) are rejected using title patterns plus description-based fallback for ambiguous titles like `Research Intern` or `Data Intern`.
+4. **Scam / fee red flags** (hard): asks for a registration / processing / security-deposit / training / kit fee, UPI/personal transfer/crypto payment, guaranteed placement/income promises, "contact only on WhatsApp/Telegram", or "no experience required + pay promise".
+5. **Suspicious URL** — non-`http(s)` links, URL shorteners (`bit.ly`, …) or raw IP addresses.
+6. **Excluded company** from `[preferences].excluded_companies`.
+7. **Unpaid at a company that is not on the reputable list** (when `unpaid_only_reputable = true`). Unpaid is allowed at reputable companies (score ≥ `min_reputation_for_unpaid`, default 0.8). Paid roles at genuine unknown companies are allowed.
+8. **Location policy** — on-site/hybrid roles outside India are rejected (`allow_onsite_outside_india = false`, since you cannot relocate); remote roles restricted to another region are eligible with the `-20` penalty and a work-authorization caveat (`allow_jobs_outside_india = true`); remote roles open to India/worldwide get `+5`; on-site/hybrid roles in India are neutral. Set `allow_onsite_outside_india = true` to also allow relocation roles (with `-25`), or `allow_jobs_outside_india = false` for India-only roles.
+
+**Anti-scam boilerplate is not a scam.** Statements like *"We will never ask you to pay a fee…"* or *"recruiters will never ask for your bank details"* are neutralised clause-by-clause before matching, so genuine companies' disclaimer text does not trigger flags while a real request in a later sentence still does. Soft flags (free email address as contact, Aadhaar/PAN/bank documents mentioned) are kept as warnings and shown in the digest.
+
+### Score (0–100)
+
+```
+relevance = 0.55 * skill_overlap
+          + 0.25 * semantic_similarity      # TF-IDF by default; optional MiniLM embeddings
+          + 0.20 * role_score               # 1.0 strong tech title, 0.7 weak title + tech description
+
+quality   = 0.50 * source_trust            # official 1.0 · curated 0.65 · aggregator 0.5
+          + 0.35 * company_reputation      # curated reputation list (e.g. Google 1.0, Stripe 0.9, official ATS newcomer 0.55, unknown 0.4)
+          + 0.15 * pay_confidence          # paid 1.0 · unknown 0.7 · unpaid 0.25
+
+score     = clamp( (100 * (0.70 * relevance + 0.30 * quality) + location_adjust) * freshness, 0, 100 )
+```
+
+- **Location adjustment** (India assumed): remote open to India/worldwide `+5` · on-site/hybrid in India `0` · remote restricted to another region `-20` · on-site/hybrid outside India `-25`. **Eligibility:** remote roles abroad are allowed in `config.toml`; on-site/hybrid roles abroad are rejected while `allow_onsite_outside_india = false`.
+- **Freshness**: full score within 14 days of posting, then −0.004/day with a floor of 0.65.
+- **Remote detection** prefers location/title wording ("Remote", "Anywhere in the World"), treats explicit hybrid/on-site markers as non-remote, and for city-specific locations trusts only explicit role-level description sentences ("this position is remote", "fully remote") — not company boilerplate like "remote-first company".
+- **Thresholds**: `min_match_score = 40` to appear as a match, `notify_min_score = 45` to be included in an email digest. A 2nd-year B.Tech can use the score breakdown in the dashboard to see *why* a role ranked where it did.
+- **Semantic backend**: pure-Python TF-IDF works everywhere with zero installs. If `sentence-transformers` is installed (`requirements-optional.txt`), `mode = "auto"` uses MiniLM embeddings on CPU instead and falls back to TF-IDF on any failure.
+- **Optional local LLM**: TinyLlama explanations are **off by default** (`[llm] enabled = false`) and never required for scoring.
+
+### Email digest
+
+- Includes only **new, eligible** matches at or above `notify_min_score`, deduplicated by company + normalized title, capped at 20 per digest.
+- Every card states source, matched skills, caveats ("Pay not stated — verify", "Company not on the reputable list", soft flags) and ends with the anti-fraud reminder.
+- **Only the items actually sent are marked notified** — including their cross-source duplicates; items beyond the digest limit stay pending for the next run.
+- If no email credentials are configured (or sending fails), the digest is saved to `data/outbox/digest_<timestamp>.html` + `digest_latest.html` and **nothing is marked notified**, so pending matches are sent once email is configured.
+- `--dry-run` writes the preview and does not send or mark anything.
+
+---
+
+## Quick start
+
+Requires **Python 3.11+** (3.12/3.13 recommended). Nothing else for the core agent.
+
+```powershell
+# 1. Build your profile from GitHub (public repos) + an optional LinkedIn export in data/inbox/
+python -m internship_agent profile
+
+# 2. Full run without sending email — writes digest preview + dashboard
+python -m internship_agent run --dry-run
+
+# 3. Check status (profile, DB, email config, thresholds)
+python -m internship_agent status
+
+# 4. View the dashboard locally at http://127.0.0.1:8765
+python -m internship_agent web
+```
+
+On Windows PowerShell, prefix with `-X utf8` if your console uses a legacy code page: `python -X utf8 -m internship_agent status`. On Linux/macOS the `intern-agent` console script is also available if you run `pip install -e .` (optional; no third-party dependencies).
+
+First run takes roughly 1–2 minutes (64 sources fetched concurrently, limited per-source timeouts). Later runs are similar; `score` alone is a few seconds.
+
+### Your profile
+
+- **GitHub** is fetched automatically for `profile.github_username` (set to `AbhishekAmarvalli` in `config.toml`): public profile, repos, languages, topics, project descriptions and the profile README. No token is required; an optional `GITHUB_TOKEN` raises the rate limit from 60 to 5,000 requests/hour. Transient network errors are retried up to 4 times.
+- **LinkedIn**: the public URL is tried but usually answers HTTP 999. For reliable data, drop **any one** of these into `data/inbox/`:
+  - `linkedin_profile.pdf` — LinkedIn → **Me** → **View profile** → **More** → **Save to PDF**
+  - `linkedin_profile.txt` / `.md` — open your profile, `Ctrl+A`, `Ctrl+C`, paste into a text file (most reliable)
+  - `linkedin_profile.json` — structured export with `name, headline, location, skills, experience, education, projects, summary`
+  - Any filename containing `linkedin`, or starting with `resume`, with extension `.pdf`, `.txt`, `.md` or `.json` (newest wins). See [`data/inbox/README.md`](data/inbox/README.md).
+- Everything in `data/inbox/` is git-ignored except the README, so raw exports are never committed.
+- Merging: LinkedIn fills name/headline/location/summary/experience/education when present; skills are detected from LinkedIn text + GitHub project topics + README with the taxonomy in `internship_agent/taxonomy.py` (Python, Java, C++, SQL, Pandas, Machine Learning, LLM & Agents, Kotlin, DSA, …).
+
+### Email alerts
+
+Copy `.env.example` to `.env` (already git-ignored) and pick **one** option:
+
+**Option A — Gmail SMTP (free, simplest):**
+1. Enable 2-Step Verification on your Google account.
+2. Create an App Password at <https://myaccount.google.com/apppasswords>.
+3. In `.env`:
+   ```ini
+   MAIL_TO=abhishekamarvalli@gmail.com
+   MAIL_FROM=abhishekamarvalli@gmail.com
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=587
+   SMTP_SECURITY=starttls
+   SMTP_USER=abhishekamarvalli@gmail.com
+   SMTP_PASS=your16charapppassword
+   ```
+4. `python -m internship_agent test-email` → you should receive a test message.
+
+**Option B — Resend HTTPS API (works where SMTP ports are blocked):**
+```ini
+MAIL_TO=abhishekamarvalli@gmail.com
+RESEND_API_KEY=re_xxxxxxxx
+MAIL_FROM=Internship Agent <onboarding@resend.dev>
+```
+Resend's free tier (3,000 emails/month, 100/day) is far above two digests a day. Without a custom domain, send from `onboarding@resend.dev` to your own address.
+
+`SMTP_SECURITY` accepts `starttls` (port 587), `ssl` (port 465) or `auto`. Never commit `.env`; it is already listed in `.gitignore`. **On GitHub Actions only `SMTP_PASS` is needed for Gmail** — the workflow supplies the Gmail host/port/user/recipient defaults (override via repository secrets if needed).
+
+> Note: the first digest for an already-notified match is never repeated, but if you switch from outbox-only to a real mailbox, **every pending match above the threshold will be sent once** — run `test-email` first and check `status`.
+
+---
+
+## Configuration (`config.toml`)
+
+| Section / key | Default | Meaning |
+|---|---|---|
+| `[profile] github_username` | `AbhishekAmarvalli` | GitHub handle to read public repos from |
+| `[profile] linkedin_url` | your profile URL | Tried best-effort (usually HTTP 999); export in `data/inbox/` is preferred |
+| `[preferences] prefer_remote` | `true` | Applies the remote boost / remote restriction penalty |
+| `remote_boost` | `5.0` | Points added to remote roles open to India/worldwide |
+| `remote_restricted_penalty` | `20.0` | Points subtracted from remote roles tied to another region |
+| `onsite_abroad_penalty` | `25.0` | Points subtracted from on-site/hybrid roles outside India |
+| `allow_jobs_outside_india` | `true` | `true` = roles abroad are allowed (remote-restricted roles get `-20`; on-site roles are governed by the next key). `false` = India-eligible only |
+| `allow_onsite_outside_india` | `false` | `false` = remote-only outside India (on-site/hybrid roles abroad rejected). `true` = also allow on-site/hybrid roles abroad with `-25` |
+| `allow_paid_anywhere` | `true` | Paid roles are fine at any genuine company |
+| `unpaid_only_reputable` | `true` | Unpaid roles allowed only for reputable companies |
+| `min_reputation_for_unpaid` | `0.8` | Reputation threshold for unpaid roles |
+| `excluded_companies` / `priority_companies` | `[]` | Company name substrings to always exclude / boost |
+| `[scoring] min_match_score` | `40` | Minimum score to count as a match (dashboard) |
+| `notify_min_score` | `45` | Minimum score for email digest inclusion |
+| `max_digest_items` / `max_dashboard_items` | `20` / `150` | Caps after dedupe |
+| `freshness_grace_days` | `14` | Days before gentle score decay starts |
+| `skill_weight` / `semantic_weight` / `role_weight` | `0.55 / 0.25 / 0.20` | Relevance weights (normalized if they don't sum to 1) |
+| `[sources] greenhouse / lever / ashby` | 36 / 1 / 19 boards | Official ATS boards |
+| `amazon`, `remotive`, `arbeitnow`, `remoteok`, `weworkremotely`, `himalayas`, `jobicy`, `workingnomads` | `true` | Toggle individual sources |
+| `timeout_seconds`, `max_jobs_per_feed`, `max_details_per_board`, `arbeitnow_pages` | `25`, `500`, `60`, `2` | Politeness / runtime limits |
+| `[embeddings] mode` | `"auto"` | `"off"` forces pure-Python TF-IDF; otherwise uses sentence-transformers if installed |
+| `[llm] enabled` | `false` | Optional TinyLlama explanations (requires `llama-cpp-python` + a local GGUF) |
+| `[notify] enabled`, `send_empty`, `timezone` | `true`, `false`, `Asia/Kolkata` | Digest behaviour and display timezone |
+| `[web] host`, `port` | `127.0.0.1`, `8765` | Local dashboard server |
+
+Environment overrides (optional): `INTERN_AGENT_DATA_DIR`, `INTERN_AGENT_DOCS_DIR`, `INTERN_AGENT_HOME`. Credentials live only in `.env` / host secrets: `MAIL_TO`, `MAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `SMTP_PASS`, `RESEND_API_KEY`, `GITHUB_TOKEN`.
+
+**Assuming you are based in India.** If that changes, edit the country/city regexes in `internship_agent/scoring/location_fit.py` and the penalties in `[preferences]`.
+
+---
+
+## Free hosting options
+
+The code is host-agnostic. Pick either or both; they use the same `config.toml`, SQLite DB and `docs/` output.
+
+### Option 1 — GitHub Actions (twice daily) + GitHub Pages (free dashboard)
+
+The included [`.github/workflows/agent.yml`](.github/workflows/agent.yml) runs at **02:00 and 14:00 UTC** (7:30 AM and 7:30 PM IST) and on manual **Run workflow** from the Actions tab. It runs the unit tests, runs the agent, then commits `data/profile.json` and `docs/` back to the branch with `[skip ci]`. The SQLite database (`data/agent.db`, ~6 MB) is restored/saved with `actions/cache` instead of being committed, so the public git history stays small. If the cache is ever evicted, the next run simply refetches from scratch (notified state resets, so the first digest after that may repeat current matches).
+
+1. Create a **public** GitHub repository (e.g. `internship-agent`) and push this project. Public is what you chose and what the included workflow is tuned for: free unlimited Actions minutes and free GitHub Pages; private repos still get 2,000 Actions minutes/month but Pages needs a paid plan. I can create the public repo and push with `gh` if you want.
+2. In **Settings → Secrets and variables → Actions → New repository secret**, add **either**:
+   - **`SMTP_PASS`** (Gmail 16-character App Password) — with Gmail chosen, that is the only required secret: the workflow defaults `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURITY=starttls`, `SMTP_USER=abhishekamarvalli@gmail.com`, `MAIL_TO=abhishekamarvalli@gmail.com` and `MAIL_FROM=abhishekamarvalli@gmail.com`. Override any of them with optional secrets `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `MAIL_TO`, `MAIL_FROM` if needed; or
+   - **`RESEND_API_KEY`** (optionally `MAIL_FROM`; defaults to the Resend sandbox sender).
+   - Never put the App Password or API key in repository files.
+3. In **Settings → Pages**, set **Source: Deploy from a branch**, branch `main`, folder `/docs`. Your dashboard appears at `https://<username>.github.io/<repo>/`.
+4. After adding your LinkedIn PDF locally (`data/inbox/` is git-ignored), run `python -X utf8 -m internship_agent profile` and commit/push `data/profile.json`. When Actions runs without the inbox export, it now **reuses LinkedIn-derived fields and skills from the committed `data/profile.json`** (marked `linkedin.status = "cached"`), so a cloud run does not wipe out your LinkedIn data.
+5. Press **Run workflow** once to verify; check the run log, `docs/`, and your inbox.
+
+**Caveats**
+- GitHub cron is best-effort: scheduled runs can be delayed (occasionally by tens of minutes) during busy periods.
+- GitHub automatically **disables scheduled workflows after 60 days without repository activity** and emails the owner. The workflow's own commits normally keep the repo active, but if you get that email just open the Actions tab and press **Run workflow** once (or push any commit) to re-enable it. `workflow_dispatch` always works manually.
+- While email credentials are missing, the workflow still runs and updates the dashboard; the digest preview stays in the runner's git-ignored `data/outbox/` and is not committed, so configure `SMTP_PASS` to actually receive alerts.
+- Actions caches are free for public repos (10 GB limit, entries unused for 7 days are evicted; this agent saves ~6 MB twice a day). Cache eviction only means a fresh fetch and a reset notified list.
+
+### Option 2 — Oracle Cloud Always Free VM
+
+Included files: [`deploy/oracle-cloud-setup.sh`](deploy/oracle-cloud-setup.sh), [`deploy/systemd/internship-agent.service`](deploy/systemd/internship-agent.service), [`deploy/systemd/internship-agent.timer`](deploy/systemd/internship-agent.timer), [`deploy/crontab.example`](deploy/crontab.example), and [`deploy/Dockerfile`](deploy/Dockerfile) for other Docker hosts.
+
+1. Create an Always Free compute instance with **Ubuntu 24.04** (Ampere A1 or AMD micro; Python 3.12 is preinstalled — Ubuntu 22.04 ships Python 3.10 which is too old for `tomllib`).
+2. No inbound ports need to be opened: the agent only makes outbound HTTPS calls, and the dashboard server stays bound to `127.0.0.1`.
+3. SSH in, then run:
+   ```bash
+   REPO_URL="https://github.com/<you>/<repo>.git" bash deploy/oracle-cloud-setup.sh
+   ```
+   (or copy the repo to the VM and run `bash deploy/oracle-cloud-setup.sh`).
+   The script creates a `internship` service user, clones/updates the app under `/opt/internship-agent`, creates `.env` from the template, and installs + starts a systemd timer at 02:00/14:00 UTC.
+4. Fill `/opt/internship-agent/.env` with `SMTP_PASS` or `RESEND_API_KEY`, then verify:
+   ```bash
+   sudo -u internship bash -c 'cd /opt/internship-agent && python3 -m internship_agent test-email'
+   sudo -u internship bash -c 'cd /opt/internship-agent && python3 -m internship_agent run --dry-run'
+   systemctl list-timers internship-agent.timer
+   ```
+5. Optional dashboard access over an SSH tunnel: `sudo -u internship bash -c 'cd /opt/internship-agent && python3 -m internship_agent web --port 8765'`, then locally `ssh -L 8765:127.0.0.1:8765 ubuntu@<vm-ip>` and open `http://127.0.0.1:8765`.
+6. Prefer cron to systemd? Disable the timer (`sudo systemctl disable --now internship-agent.timer`) and install `deploy/crontab.example` for the `internship` user.
+
+**Oracle notes**: outbound port 25 is blocked by default (we use 587/STARTTLS or Resend, so that is fine). No pip packages are needed. Oracle may reclaim idle Always Free compute instances under its idle-reclamation policy — a twice-daily job is low load; if reclamation worries you, keep a copy of `data/agent.db`, or mirror the run on GitHub Actions.
+
+### Option 3 — Your own PC / any always-on machine
+
+Run `python -m internship_agent run` twice a day with Windows Task Scheduler, cron, or launchd. This has no third-party dependency and is the most dependable fallback if any free cloud tier changes.
+
+### Free hosting caveats
+
+- **"Always free for life" is not a literal guarantee.** Oracle's Always Free tier can be changed and idle instances can be reclaimed; GitHub can change Actions/Pages limits and disables inactive schedules; free job-board APIs change or rate-limit. The project is designed so no single host is a dependency: same config, same database, run it on your own machine with `python -m internship_agent run`.
+- The **software cost is genuinely $0**: stdlib-only core, no paid APIs, no required cloud LLM, free sources only.
+- **GitHub Actions is the recommended primary**, with Oracle VM optional and local scheduling as fallback.
+
+---
+
+## Command reference
+
+| Command | What it does |
+|---|---|
+| `python -m internship_agent run` | Full pipeline: profile → fetch → score → email digest → dashboard |
+| `run --dry-run` | Same, but writes the digest preview only (no email, nothing marked notified) |
+| `run --no-email` | Full pipeline without digest |
+| `run --no-fetch` | Re-score cached jobs for new thresholds/preferences |
+| `run --no-profile-refresh` | Reuse cached `data/profile.json` |
+| `run --no-linkedin-refresh` / `--no-public-scrape` | Skip LinkedIn inbox/public URL steps |
+| `run --offline` | No network at all: cached profile + cached jobs |
+| `profile [--offline --no-github --no-linkedin --no-public-scrape]` | Build/refresh `data/profile.json` |
+| `fetch` | Fetch all enabled sources into SQLite (no scoring) |
+| `score` | Re-score cached active jobs, rebuild dashboard |
+| `digest [--dry-run] [--limit N]` | Send/print the digest for unnotified matches |
+| `dashboard` | Rebuild `docs/index.html`, `docs/matches.json`, `docs/matches.js` |
+| `web [--host --port]` | Serve `docs/` locally |
+| `test-email` | Send a test email to confirm credentials |
+| `status` | Show profile, DB stats, email config, thresholds, source counts |
+
+Global flags: `--config PATH`, `-v/--verbose`, `--version`.
+
+---
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -t .
+```
+
+**95 unit tests**, standard library `unittest` only, all HTTP mocked — no network access needed. Coverage includes:
+
+- text/date/normalisation utilities and remote-detection heuristics (boilerplate vs explicit role-level statements);
+- taxonomy: skill detection, internship/graduate/tech role gates, reputation lookup, scam detection including anti-scam disclaimers and negated clauses;
+- scoring: TF-IDF similarity, IDF weighting, location-fit classification, freshness decay, verification gates (unpaid rules, fee/URL exclusions, priority/excluded companies), score composition, remote-only outside India policy (remote-restricted allowed with penalty, on-site abroad blocked);
+- source adapters: Greenhouse (detail fetch + failure tolerance), Lever, Ashby (`workplaceType` vs `isRemote`), Remotive, RemoteOK, Arbeitnow, We Work Remotely RSS, Jobicy, Himalayas, Working Nomads, Amazon Jobs (entity naming, "not a remote internship" text), cross-source dedupe;
+- storage: upsert tier precedence, per-source deactivation, notification bookkeeping, runs history;
+- digest: dedupe/limit, only-selected notification marking (including cross-source duplicates), outbox fallback, HTML escaping, disclaimer;
+- profile: LinkedIn text/JSON parsing (fixture in `tests/fixtures/`), inbox file selection, public-URL blocked handling, GitHub parsing, GitHub+LinkedIn merge into the saved profile, and reusing LinkedIn data from the committed `profile.json` in a clean CI checkout;
+- pipeline/config: TOML/env overrides, per-source deactivation and all-sources-failed cache retention.
+
+`.github/workflows/tests.yml` runs the suite on Python 3.11, 3.12 and 3.13 for pushes and pull requests.
+
+---
+
+## Project layout
+
+```
+config.toml                  Main configuration (sources, thresholds, preferences)
+.env.example                 Email / token template (.env is git-ignored)
+internship_agent/
+  cli.py                     argparse CLI (run, profile, fetch, score, digest, dashboard, web, test-email, status)
+  config.py                  Dataclasses, config.toml + .env loading
+  taxonomy.py                Skills, reputation list, role gates, scam/pay detection
+  textutil.py                HTML→text, dates, normalisation, remote detection
+  http.py                    urllib helpers with retries, timeouts, gzip, size caps
+  models.py                  Job, Match, Profile, SourceReport dataclasses
+  storage.py                 SQLite schema and queries (jobs, matches, runs)
+  pipeline.py                Profile → fetch → score → digest → dashboard orchestration
+  dashboard.py               Builds docs/ data and writes the static page
+  dashboard_template.py      Self-contained HTML/CSS/JS dashboard (no CDN/trackers)
+  web.py                     Local static file server
+  profile/                   github.py, linkedin.py, pdf_text.py, builder.py
+  sources/                   ats.py (Greenhouse/Lever/Ashby), amazon.py, feeds.py, base.py
+  scoring/                   keywords.py, similarity.py, verify.py, location_fit.py, rank.py, llm.py
+  notify/                    email.py (SMTP/Resend), digest.py (render/dedupe/send)
+tests/                       unittest suite + fixtures (no network)
+deploy/                      Oracle setup script, systemd units, crontab, Dockerfile
+.github/workflows/           agent.yml (twice-daily run) and tests.yml (CI)
+data/                        Runtime state: profile.json, agent.db, inbox/, outbox/ (inbox/outbox/raw ignored)
+docs/                        Generated dashboard served by GitHub Pages
+```
+
+---
+
+## Snapshot from the final live run (24 Dec 2026)
+
+These numbers will change as boards update; they illustrate what to expect when only India-eligible roles are allowed:
+
+- **64/64 sources reachable**, 705 active internship-titled listings stored (the rest of the fetched rows are non-intern roles filtered out at ingestion).
+- **Gates**: 358 rejected as not a tech internship, 52 graduate-only (PhD / Master's / MBA), 287 on-site/hybrid roles outside India rejected under the remote-only policy (`allow_onsite_outside_india = false`), 0 remote-restricted roles blocked (they are eligible with `-20`).
+- **8 eligible** overall; **4** shown on the dashboard (score ≥ 40); **3** cross the digest threshold (45):
+  1. **Amazon — SDE I Intern, Amazon University Talent Acquisition** (Bengaluru, India, on-site, official board) — **65.6**. Skills matched: Python, C++, DSA, Java, OOP. Pay not stated.
+  2. **Pinterest — Software Engineer Intern, AI Enablement (USA)** (remote, US-restricted, official Greenhouse board) — **59.4**. Skills matched: Python, Artificial Intelligence, C++, DSA, Java, JavaScript, TypeScript, Git. Paid (salary signal). **US-restricted remote role — verify you can legally work from India and check time zones.**
+  3. **Ritual — Software Engineer Intern** (remote, Anywhere in the World, curated board We Work Remotely) — **46.5**. Skills matched: Artificial Intelligence, Full Stack, Research. Company not on the reputable list and pay not stated → digest shows legitimacy/pay caveats.
+  - Also shown on the dashboard below the email threshold: **Brex — Software Engineer, Internship - 2027** (São Paulo, Brazil, remote, official Greenhouse board) — **43.8** (Brazil-restricted remote, verify work authorization).
+- On-site/hybrid roles in the US/Europe (Stripe, Airbnb, Coinbase, Databricks, Notion, Ramp, …) are intentionally rejected because you can't work there on-site; remote roles outside India are welcome with the work-authorization caveat and penalty.
+- This is why the agent's value is filtering + honest caveats, not flooding you with 100 "matches" you cannot take.
+
+---
+
+## Honest limitations & safety
+
+- **Scoring is heuristic, not a guarantee.** TF-IDF + keywords + curated reputation/trust lists can miss good roles (e.g., a startup not on the list) and occasionally overrate one. Every digest item tells you its source, pay signal and caveats.
+- **"Genuine" is best-effort.** Official ATS boards are trusted most; curated/aggregator listings get extra checks and a "verify on the company site" reminder. The agent cannot verify a company's legal existence.
+- **Scam filtering is pattern-based.** It catches common fee/UPI/WhatsApp/guarantee patterns and neutralises standard anti-scam boilerplate, but new scam wording can slip through. **Never pay any registration, training, kit or deposit fee, never share Aadhaar/PAN/bank details before a written offer, and apply through the company's official careers page.**
+- **Remote heuristics are imperfect.** "Remote" listings restricted to the US in their description (when not stated in the location field) may still be treated as global — check work authorization and time-zone requirements before applying.
+- **India is assumed.** Location-fit regexes live in `internship_agent/scoring/location_fit.py`; adjust them if you are based elsewhere.
+- **Freshness/expiry**: jobs missing from a source that answered are deactivated immediately; jobs from failed sources stay active up to 7 days. Always confirm the posting is still live.
+- **LinkedIn** public scraping is blocked by LinkedIn (HTTP 999); the agent never bypasses authentication. Use the official "Save to PDF" or copy-paste export.
+- **Email deliverability**: Gmail App Passwords require 2-Step Verification; Resend without a verified domain must send from `onboarding@resend.dev` to your own address.
+- **No paid data, no scraping behind logins, no auto-applying.** The agent only reads public JSON APIs/RSS/HTML and suggests links for you to apply yourself.
+
+---
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `No profile yet` | Run `python -m internship_agent profile` first |
+| `SMTP error: (535, …)` | Use a Gmail **App Password** (16 chars, no spaces), not your Google password; ensure 2-Step Verification is on |
+| `No email credentials yet` | Digest is in `data/outbox/digest_latest.html`; set `SMTP_PASS`/`SMTP_HOST`/`SMTP_USER` or `RESEND_API_KEY` in `.env` (or Actions secrets) |
+| GitHub fetch failed / rate-limited | Transient errors are retried; set `GITHUB_TOKEN` (a fine-grained token with public read is enough) |
+| Some `failed_sources` | Normal on flaky boards; those sources' old jobs remain for up to 7 days, other sources unaffected. Re-run `python -m internship_agent fetch` |
+| No new matches in digest | `status` → `notify_ready`; check `notify_min_score` (45). Remote roles abroad are already allowed; set `allow_onsite_outside_india = true` only if you'd relocate |
+| GitHub Pages 404 | Settings → Pages → Deploy from branch `main` / `docs`; wait a minute after the first run commits `docs/` |
+| GitHub schedule stopped | Repo inactive for 60 days — press **Run workflow** once; or push a commit |
+| Unicode/`cp1252` error on Windows | Use `python -X utf8 -m internship_agent …` |
+| Oracle VM: `tomllib` missing / Python too old | Use Ubuntu 24.04 (Python 3.12); Ubuntu 22.04's 3.10 is not supported |
+| Oracle VM can't send via port 25 | Port 25 is blocked; use `SMTP_PORT=587` + `SMTP_SECURITY=starttls`, or Resend |
+
+---
+
+## Privacy
+
+- Public data only: GitHub public profile/repos, public ATS job boards, public remote job feeds.
+- Your LinkedIn export and `.env` are git-ignored and stay on your machine/VM (never committed).
+- The GitHub Actions workflow commits only `data/profile.json` and `docs/`; `data/agent.db` is persisted in the Actions cache and is git-ignored. **Before making the repository public, note that `data/profile.json` and your Pages dashboard are public** — today they contain your public GitHub profile data; after you add a LinkedIn export they will also contain LinkedIn fields (headline, location, summary, experience, education) and skills. The database, raw inbox exports, outbox previews and `.env` are never committed.
+- Emails are sent directly from your machine/Actions runner via SMTP or Resend; no third-party analytics, no trackers in the digest or dashboard.
