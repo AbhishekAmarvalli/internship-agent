@@ -62,7 +62,7 @@
    "url": "https://github.com/AbhishekAmarvalli/internship-agent",
    "homepage": "",
    "stars": 0,
-   "pushed_at": "2026-12-24T11:06:29Z"
+   "pushed_at": "2026-12-24T11:08:33Z"
   },
   {
    "name": "level-up-android",
@@ -305,6 +305,6 @@
    "public_url_http_status": 999
   }
  },
- "updated_at": "2026-12-24T11:07:07.365Z",
+ "updated_at": "2026-12-24T11:09:27.329Z",
  "text": "Abhishek\nBuilding practical software skills through hands-on projects\n\nSkills: LLM & Agents, Python, Artificial Intelligence, C++, DSA, Java, JavaScript, SQL, Backend, Mobile, TypeScript, Frontend, Full Stack, Git, Kotlin, Linux, Node.js, OOP, Research, Excel, Geospatial, Quantum, Maven/Gradle\nSummary: Building practical software skills through hands-on projects\n\nProjects:\n- internship-agent: Zero-cost AI internship matcher: GitHub + LinkedIn profile, 64 free job sources, scam filters, twice-daily email digest, static dashboard [Python]\n- level-up-android: Level Up - native Android habit, roadmap and speaking-practice app [Kotlin] topics: android, habit-tracker, jetpack-compose, kotlin\n- Splitwise: SplitEase: group expense tracker with real-time settlement (React, Express, PostgreSQL) [JavaScript] topics: expense-tracker, express, postgresql, react\n- parlour-billing: Offline Android billing app for a salon: bills, PDF/Excel reports and monthly backups [HTML] topics: android, kotlin, offline-first\n- cyclonesheild: Cyclone risk and response prototype: forecast vs. real incident, with a Gemini-drafted advisory [TypeScript] topics: gemini, geospatial, hackathon\n- quantum-playground: Build quantum circuits in the browser and hunt treasure with Grover's algorithm [TypeScript] topics: qiskit, quantum-computing, streamlit\n- prefix-and-postfix: Step-by-step infix to postfix/prefix stack visualizer [HTML] topics: data-structures, visualizer\n- StudSem: Exam-preparation workflow: syllabus in, study plan and predicted questions out (LangGraph + Gemini) [Python] topics: gemini, langgraph, python\n- er-diagram-editor: Free-form ER diagram editor for Windows, macOS and Linux with Chen shapes, Crow's Foot cardinalities, UML classes and click-to-connect ports. [TypeScript] topics: desktop-app, diagram-editor, er-diagram, react, tauri, typescript\n- Amarvalli-Sort: A two-pointer selection-sort variant in six languages, with a live visualizer [HTML] topics: algorithms, sorting\n- auto-intern: Importable Langflow flows: a paid-internship screener that rejects fee-charging scams, plus a research brief agent. topics: ai-agents, langflow, python\n- Ashen_warden_cli: Turn-based gothic RPG for the terminal: Java 21 engine, Maven, JLine, MySQL [Java] topics: java, rpg, terminal-game\n- SatQuery_Ai: Ask a satellite-imagery question in plain language; vision-language routing picks the sensor and highlights the answer on a map [JavaScript] topics: remote-sensing, satellite-imagery, smart-india-hackathon, vision-language-model\n- battle_game: Two C++ builds of a turn-based RPG: a console OOP edition and a Win32 GDI pixel edition [C++] topics: cpp, game, oop, win32\n- DSA: LeetCode solutions kept for practice, exported with LeetHub [Java] topics: cpp, dsa, leetcode"
 }
