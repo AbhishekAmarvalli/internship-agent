@@ -10,21 +10,85 @@ A zero-cost, offline-capable internship matcher that builds a profile from your 
 
 ## What it does
 
+```mermaid
+flowchart LR
+    %% ---------- 1 · Profile ----------
+    subgraph PROFILE["1 · Profile inputs"]
+        direction TB
+        GH["GitHub public API<br/>repos · languages · topics · README"]
+        LI["LinkedIn export<br/>data/inbox/ · PDF / TXT / JSON"]
+        LP["LinkedIn public URL<br/>best-effort · HTTP 999 expected"]
+    end
+
+    GH --> PROF["data/profile.json<br/>skills · projects · experience"]
+
+    %% ---------- 2 · Sources & fetch ----------
+    subgraph SOURCES["2 · 64 free, keyless job sources"]
+        direction TB
+        ATS["Official ATS boards<br/>Greenhouse 36 · Ashby 19 · Lever 1"]
+        AMZ["Amazon Jobs API<br/>base_query=intern"]
+        FEEDS["Curated & aggregator feeds<br/>RemoteOK · Remotive · Himalayas · ..."]
+    end
+
+    PROF --> FETCH["Fetch & normalise<br/>concurrent · timeouts · failures isolated"]
+    ATS --> FETCH
+    AMZ --> FETCH
+    FEEDS --> FETCH
+    FETCH --> DB[("SQLite cache<br/>data/agent.db")]
+
+    %% ---------- 3 · Verify & rank ----------
+    subgraph RANK["3 · Verify & rank"]
+        direction TB
+        GATES["Hard gates<br/>scam · non-tech · PhD-only · location"]
+        SCORE["Score 0–100<br/>TF-IDF relevance + quality + location + freshness"]
+        FILTER["Thresholds & dedupe<br/>match ≥ 40 · digest ≥ 45"]
+        GATES --> SCORE --> FILTER
+    end
+
+    DB --> GATES
+    PROF -.-> SCORE
+
+    %% ---------- 4 · Outputs ----------
+    FILTER --> DIGEST["Email digest<br/>new matches only"]
+    FILTER --> DASH["Static dashboard<br/>docs/index.html"]
+
+    DIGEST --> OUTBOX["Outbox preview<br/>data/outbox/"]
+    DIGEST -->|"Resend HTTPS / Gmail SMTP"| MAIL["Your inbox<br/>abhishekamarvalli@gmail.com"]
+    DASH --> PAGES["GitHub Pages<br/>abhishekamarvalli.github.io/internship-agent"]
+
+    %% ---------- 5 · Automation ----------
+    ACTION["GitHub Actions<br/>02:00 & 14:00 UTC = 7:30 AM / 7:30 PM IST"]
+    ACTION -. "runs pipeline" .-> FETCH
+    ACTION -. "caches DB" .-> DB
+    ACTION -. "commits profile + docs" .-> PAGES
+
+    LI -. "newest export" .-> PROF
+    LP -. "usually blocked" .-> PROF
+
+    %% ---------- Styling ----------
+    classDef input fill:#dbeafe,stroke:#3b82f6,color:#0f172a,stroke-width:1.5px
+    classDef profile fill:#e0e7ff,stroke:#6366f1,color:#1e1b4b,stroke-width:1.5px
+    classDef source fill:#dcfce7,stroke:#22c55e,color:#052e16,stroke-width:1.5px
+    classDef process fill:#ffedd5,stroke:#f97316,color:#431407,stroke-width:1.5px
+    classDef storage fill:#fef9c3,stroke:#eab308,color:#422006,stroke-width:1.5px
+    classDef rank fill:#f3e8ff,stroke:#a855f7,color:#3b0764,stroke-width:1.5px
+    classDef output fill:#cffafe,stroke:#06b6d4,color:#083344,stroke-width:1.5px
+    classDef automation fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-width:1.5px,stroke-dasharray:4 3
+
+    class GH,LI,LP input
+    class PROF profile
+    class ATS,AMZ,FEEDS source
+    class FETCH,GATES,SCORE,FILTER process
+    class DB storage
+    class DIGEST,DASH,OUTBOX,MAIL,PAGES output
+    class ACTION automation
+
+    style PROFILE fill:#f8fafc,stroke:#3b82f6,stroke-width:1px,color:#0f172a
+    style SOURCES fill:#f8fafc,stroke:#22c55e,stroke-width:1px,color:#0f172a
+    style RANK fill:#f8fafc,stroke:#a855f7,stroke-width:1px,color:#0f172a
 ```
-GitHub API (public repos)  ─┐
-LinkedIn export in data/inbox├─► data/profile.json
-(best-effort public URL)   ─┘         │
-                                      ▼
-Greenhouse · Lever · Ashby · Amazon Jobs · 7 free remote feeds
-        │  (64 sources, concurrent, per-source timeouts, failures isolated)
-        ▼
-SQLite data/agent.db  ──►  Verify → Gate → Score → Dedupe
-        │                         │
-        │                         ├─► Email digest (SMTP or Resend; outbox fallback)
-        │                         └─► Static dashboard docs/index.html
-        ▼
-data/outbox/digest_latest.html (preview of the last digest)
-```
+
+> **Legend:** solid arrows = data flow · dotted arrows = automation or best-effort inputs. The agent is heuristic, not a guarantee of legitimacy — always verify on the official careers page and **never pay any fee**.
 
 ### Sources (64, all free and keyless)
 
