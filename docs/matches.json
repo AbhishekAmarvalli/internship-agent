@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-24T11:34:00.111Z",
+ "generated_at": "2026-12-24T19:54:00.614Z",
  "profile": {
   "name": "Abhishek",
   "headline": "Building practical software skills through hands-on projects",
@@ -23,13 +23,12 @@
    "Linux",
    "Node.js",
    "OOP",
-   "Research",
    "Excel",
    "Geospatial",
    "Quantum",
    "Maven/Gradle"
   ],
-  "projects_count": 15,
+  "projects_count": 14,
   "top_languages": [
    "HTML",
    "TypeScript",
@@ -42,7 +41,7 @@
    "github": "https://github.com/AbhishekAmarvalli",
    "linkedin": "https://www.linkedin.com/in/abhishekamarvalli/"
   },
-  "updated_at": "2026-12-24T11:33:54.691Z",
+  "updated_at": "2026-12-24T19:53:53.985Z",
   "github_status": "fetched",
   "linkedin": {
    "status": "missing",
@@ -51,22 +50,22 @@
   }
  },
  "stats": {
-  "jobs_tracked": 704,
-  "eligible_matches": 4,
-  "remote_matches": 3,
+  "jobs_tracked": 700,
+  "eligible_matches": 3,
+  "remote_matches": 2,
   "official_matches": 3,
   "reputed_matches": 3,
   "paid_stated": 1,
-  "new_this_run": 0,
+  "new_this_run": 5,
   "sources_ok": 64,
   "sources_total": 64,
-  "notified_total": 3,
+  "notified_total": 2,
   "notify_ready": 0
  },
  "matches": [
   {
    "uid": "70682fcd1302a6794a16",
-   "score": 65.7,
+   "score": 65.8,
    "title": "SDE I Intern, Amazon University Talent Acquisition",
    "company": "Amazon",
    "companyRaw": "Amazon",
@@ -95,7 +94,7 @@
    "reputable": true,
    "breakdown": {
     "skill": 0.544,
-    "semantic": 0.12,
+    "semantic": 0.124,
     "role": 1.0,
     "trust": 1.0,
     "reputation": 1.0,
@@ -142,11 +141,11 @@
    "reputable": true,
    "breakdown": {
     "skill": 0.889,
-    "semantic": 0.178,
+    "semantic": 0.182,
     "role": 1.0,
     "trust": 1.0,
     "reputation": 0.9,
-    "freshness": 0.989,
+    "freshness": 0.988,
     "matched_skills": [
      "Python",
      "Artificial Intelligence",
@@ -165,53 +164,8 @@
    }
   },
   {
-   "uid": "fe5fbe57ac3a22c39e06",
-   "score": 46.4,
-   "title": "Software Engineer Intern",
-   "company": "Ritual",
-   "companyRaw": "Ritual",
-   "location": "Anywhere in the World",
-   "remote": true,
-   "url": "https://weworkremotely.com/remote-jobs/ritual-software-engineer-intern?utm_source=rss&utm_medium=feed&utm_campaign=remote-full-stack-programming-jobs",
-   "source": "weworkremotely",
-   "tier": "curated",
-   "pay": "unknown",
-   "salary": "",
-   "posted": "2026-11-24T18:32:09.000Z",
-   "firstSeen": "2026-12-24T11:07:05.481Z",
-   "reasons": [
-    "Matches 3 of your skills: Artificial Intelligence, Full Stack, Research",
-    "Listed on weworkremotely (curated board) — verify on the company site",
-    "Company not on the reputable list — verify its legitimacy",
-    "Pay not stated — verify before applying",
-    "Remote role with no stated location restriction"
-   ],
-   "gaps": [
-    "Machine Learning"
-   ],
-   "reputable": false,
-   "breakdown": {
-    "skill": 0.289,
-    "semantic": 0.098,
-    "role": 1.0,
-    "trust": 0.65,
-    "reputation": 0.45,
-    "freshness": 0.937,
-    "matched_skills": [
-     "Artificial Intelligence",
-     "Full Stack",
-     "Research"
-    ],
-    "soft_flags": [],
-    "semantic_backend": "tfidf",
-    "reputation_label": "Unverified company (curated board)",
-    "canonical_company": "Ritual",
-    "llm_note": ""
-   }
-  },
-  {
    "uid": "9019e24218942d06b5c3",
-   "score": 44.5,
+   "score": 44.4,
    "title": "Software Engineer, Internship - 2027",
    "company": "Brex",
    "companyRaw": "Brex",
@@ -239,11 +193,11 @@
    "reputable": true,
    "breakdown": {
     "skill": 0.667,
-    "semantic": 0.194,
+    "semantic": 0.198,
     "role": 1.0,
     "trust": 1.0,
     "reputation": 0.9,
-    "freshness": 0.877,
+    "freshness": 0.876,
     "matched_skills": [
      "Python",
      "Artificial Intelligence",
