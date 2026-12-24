@@ -1,0 +1,142 @@
+---
+name: Internship Agent
+description: Operate, configure, troubleshoot, and extend this repository's zero-cost AI internship matcher. Use when asked to find or rank internships, refresh GitHub/LinkedIn profile data, fetch or score jobs, preview or send the email digest, update the dashboard, change remote/location/pay/company policies, or debug GitHub Actions, GitHub Pages, Resend, Gmail SMTP, and the internship_agent codebase.
+---
+
+# Internship Agent (OpenCode skill)
+
+This repository is both a working internship-matching agent and an OpenCode skill.
+Use this skill to operate it safely for Abhishek (2nd-year B.Tech CSE, India-based, remote preferred).
+
+- **Public repo:** https://github.com/AbhishekAmarvalli/internship-agent
+- **Dashboard:** https://abhishekamarvalli.github.io/internship-agent/
+- **Project-local skill copy:** `.opencode/skills/internship-agent/SKILL.md` points back to this file.
+- **Supporting references** (in `.opencode/skills/internship-agent/references/`):
+  - `operations.md` — commands, pipeline steps, data files, git/Actions playbook
+  - `configuration.md` — all config keys, scoring formula, location policy, sources, gates
+  - `troubleshooting.md` — common failures and exact fixes
+
+## Locate the workspace
+
+The project root contains `pyproject.toml`, `config.toml`, `internship_agent/`, `tests/`, and `docs/`.
+
+- If `INTERNSHIP_AGENT_HOME` is set, use that directory.
+- Otherwise, if the current working directory contains `pyproject.toml` and `internship_agent/`, use it.
+- If this skill was installed by cloning the whole repo to `~/.config/opencode/skills/internship-agent`, that clone's root is the project root.
+- Run CLI commands **from the project root**. On Windows always use `python -X utf8` (the console may be cp1252):
+
+```powershell
+python -X utf8 -m internship_agent status
+```
+
+## Hard rules
+
+1. **Never expose secrets.** Never print, echo, commit, or paste values from `.env` or GitHub secrets (`SMTP_PASS`, `RESEND_API_KEY`, `GITHUB_TOKEN`, etc.). Check `gh secret list` for **names only**. Never add `set -x` or SMTP debug logging around credentials.
+2. **Never commit ignored data.** `.env`, `data/inbox/*` (except `README.md`), `data/agent.db*`, `data/outbox/`, `data/raw/`, `logs/`, `models/`, and `*.log` are git-ignored. Only `data/profile.json` and `docs/` are committed runtime outputs.
+3. **Do not send real email unless the user asks or a scheduled workflow is already configured.** Prefer `run --dry-run` first; it writes previews and marks nothing notified. `test-email` also sends a real message.
+4. **Jobs are not guaranteed genuine.** Never claim a listing is verified. Show caveats (pay not stated, company not on reputable list, work-authorization caveat). Never pay any fee; apply via the official careers page. The agent never auto-applies and never bypasses logins/anti-bot blocks.
+5. **Keep the location policy unless asked to change it.** Current policy: India-based; remote roles outside India are allowed with a penalty and caveat; on-site/hybrid roles outside India are rejected.
+6. **Keep the core dependency-free.** Core runtime must stay Python 3.11+ standard library only. Optional extras (`pypdf`, `sentence-transformers`, `llama-cpp-python`) are optional; TF-IDF must always work without them.
+7. **The repo is public.** `data/profile.json` and `docs/` are world-readable. Do not add personal data from inbox exports or secrets there beyond what the profile builder already produces.
+
+## Default playbooks
+
+### 1. Orient / status
+
+```powershell
+git status --short
+python -X utf8 -m internship_agent status
+```
+
+`status` reports profile, DB stats, email-configured booleans (not secret values), thresholds, and source counts. Also read `docs/matches.json` (`stats` and `matches`) for the live dashboard state.
+
+### 2. Refresh the profile
+
+- GitHub public profile, repos, languages and topics are fetched automatically from `config.toml`.
+- For LinkedIn, the user must save an export into `data/inbox/` (for example `linkedin_profile.pdf`, or `.txt` / `.md` / `.json`; newest matching file wins). The public LinkedIn URL returns HTTP 999 and is best-effort only.
+- Run:
+  ```powershell
+  python -X utf8 -m internship_agent profile
+  ```
+  Verify `sources.linkedin.status` in `data/profile.json`:
+  - `ok` — parsed from the inbox export;
+  - `cached` — no inbox export available (e.g. clean CI checkout), so LinkedIn-derived fields and skills were preserved from the committed `profile.json`; never drop them;
+  - `missing` — no LinkedIn data yet.
+- Commit only `data/profile.json` (the raw export stays git-ignored).
+
+### 3. Fetch, score, preview, then send
+
+```powershell
+# Full dry run: profile -> fetch 64 sources -> score -> preview digest -> rebuild dashboard
+python -X utf8 -m internship_agent run --dry-run
+
+# Re-score cached jobs only (after changing preferences/thresholds)
+python -X utf8 -m internship_agent run --no-fetch --dry-run
+
+# Real digest (only when the user asks, or through the scheduled workflow)
+python -X utf8 -m internship_agent digest
+```
+
+After a dry run, inspect the JSON summary and:
+
+- `data/outbox/digest_latest.html` / `digest_latest.txt` — what would be emailed;
+- `docs/index.html`, `docs/matches.json`, `docs/matches.js` — dashboard;
+- `sources_ok` vs `sources_total`, `eligible`, `shown`, `digest.count`, `digest.status`, `digest.detail`, `digest.notified`.
+
+`digest --dry-run` and `digest --limit N` also exist. If sending fails, `status` is `outbox_only` / `error`, **nothing is marked notified**, and pending items will be sent once email works. `run --offline`, `run --no-email`, `run --no-profile-refresh`, `run --no-linkedin-refresh`, `run --no-public-scrape` are available; see `operations.md`.
+
+### 4. Change ranking or policy
+
+- Edit `config.toml` (documented in `configuration.md`). Never change hard safety gates silently to manufacture matches; explain the trade-off.
+- After changing thresholds/preferences:
+  ```powershell
+  python -X utf8 -m internship_agent run --no-fetch --dry-run
+  ```
+- If code changed, run tests:
+  ```powershell
+  python -X utf8 -m unittest discover -s tests -t .
+  python -X utf8 -m compileall -q internship_agent tests
+  ```
+- The suite is 100+ stdlib-only tests with HTTP mocked; it should pass without network. Update `README.md` if behavior/config/snapshot changes.
+
+### 5. Email setup and delivery
+
+Current recommendation for GitHub Actions is **Resend HTTPS API**; Gmail SMTP works locally but GitHub-hosted runners are often disconnected by Gmail during AUTH (`Connection unexpectedly closed`).
+
+- **Resend:** set repository secret `RESEND_API_KEY`; leave `MAIL_FROM` empty so the sandbox sender `onboarding@resend.dev` is used; mail goes to `abhishekamarvalli@gmail.com`. Resend is tried first if both providers are configured.
+- **Gmail SMTP:** set `SMTP_PASS` (Gmail App Password) locally or as a repo secret; workflow defaults host/port/user/recipient. `MAIL_FROM` must be empty or `abhishekamarvalli@gmail.com`; `_send_smtp` falls back to `SMTP_USER`.
+- Set secrets via the GitHub UI or `gh secret set <NAME> --repo AbhishekAmarvalli/internship-agent`; never ask the user to paste a secret into chat.
+- To verify delivery, read the workflow log for `status: sent_resend` / `sent_smtp`, `detail`, and `notified` — never print credentials or decoded AUTH data.
+- See `troubleshooting.md` for SMTP disconnect, Resend 403 domain errors, missing credentials, and outbox fallback.
+
+### 6. GitHub Actions, Pages, and pushing
+
+- Bot runs auto-commit `data/profile.json` and `docs/` with `[skip ci]`; the SQLite DB lives in `actions/cache` (key prefix `agent-db-`), not git. Always `git pull --rebase origin main` before pushing if the bot may have committed.
+- Schedule: `0 2,14 * * *` UTC = **7:30 AM / 7:30 PM IST**; also `workflow_dispatch` inputs `dry_run`, `skip_email`.
+- Trigger and verify:
+  ```powershell
+  gh workflow run agent.yml --repo AbhishekAmarvalli/internship-agent --ref main
+  gh run list --repo AbhishekAmarvalli/internship-agent --workflow agent.yml --limit 1 --json databaseId,status,conclusion,url
+  gh run watch <databaseId> --repo AbhishekAmarvalli/internship-agent --exit-status --interval 10
+  gh run view <databaseId> --repo AbhishekAmarvalli/internship-agent --log
+  ```
+- Pages source is branch `main`, folder `/docs`. Verify `gh api repos/AbhishekAmarvalli/internship-agent/pages/builds/latest --jq '{status,error,updated_at}'` and fetch `docs/matches.json` from the Pages URL.
+- Keep temporary diagnostic workflows out of `main`; remove them and delete their runs when done. Never print secret characters/traits in public logs.
+- `gh` is authenticated as `AbhishekAmarvalli` with `repo` + `workflow` scopes. Pushing to `main` triggers the test workflow on Python 3.11/3.12/3.13.
+- GitHub disables scheduled workflows after 60 days without repo activity; the bot's own commits normally keep it active. Cache eviction only resets notified state.
+
+### 7. Maintenance notes
+
+- Source adapters and taxonomy/gates live under `internship_agent/` (`sources/`, `scoring/`, `profile/`, `notify/`, `storage.py`, `taxonomy.py`, `pipeline.py`).
+- `docs/` is generated; do not hand-edit generated dashboard files.
+- `data/agent.db` is local state; after cloud runs, local DB may lag the remote cache — run `fetch`/`score` locally if you need fresh local data.
+- For a clean-room test of cached LinkedIn behavior, keep `data/profile.json` but remove `data/inbox/linkedin_profile.*` and `data/raw/linkedin.json`; `profile` should report `linkedin.status = "cached"`.
+- Optional backends: `requirements-optional.txt` (`pypdf`, `sentence-transformers`, `llama-cpp-python`). TF-IDF is the default fallback and requires nothing.
+
+## Known live deployment (verify with `status` / Actions before relying on it)
+
+- Repo is **public**; Actions runs twice daily and commits `data/profile.json` + `docs/`.
+- First real digest was delivered via **Resend** (`sent_resend`) after Gmail SMTP was disconnected from the GitHub runner. An old `SMTP_PASS` secret may still exist; Resend takes precedence.
+- LinkedIn export has not been added yet at last check; `data/profile.json` currently reports LinkedIn `missing`.
+- Current snapshot: 64/64 sources reachable, ~705 active jobs, 4 dashboard matches (Amazon, Pinterest, Ritual, Brex), 3 notified pending matches were sent in the first digest. Always re-check live counts.
+- Current preferences: `allow_jobs_outside_india = true`, `allow_onsite_outside_india = false`, `remote_boost = 5`, `remote_restricted_penalty = 20`, `onsite_abroad_penalty = 25`, `min_match_score = 40`, `notify_min_score = 45`.

@@ -273,13 +273,34 @@ Global flags: `--config PATH`, `-v/--verbose`, `--version`.
 
 ---
 
+## Use as an OpenCode skill
+
+The whole project is also packaged as an **OpenCode skill** with ID `internship-agent`.
+
+- **Project-local skill:** [`.opencode/skills/internship-agent/SKILL.md`](.opencode/skills/internship-agent/SKILL.md) is discovered automatically when OpenCode runs in this repo (or any clone). Ask for it by name (`@internship-agent`) or just ask to run/fix the internship agent.
+- **Canonical skill:** [`SKILL.md`](SKILL.md) at the repo root contains the full operating playbook and guardrails. The project-local copy points to it.
+- **References:** `.opencode/skills/internship-agent/references/` holds `operations.md` (commands, pipeline, git/Actions playbook), `configuration.md` (every config key, scoring, gates, sources), and `troubleshooting.md` (common failures and fixes).
+- The skill instructs the agent to never print `.env`/secret values, never commit ignored data, preview with `--dry-run` before sending, and keep the current remote-only-outside-India policy unless you ask to change it.
+
+**Install globally (use from any OpenCode project):**
+
+```powershell
+git clone https://github.com/AbhishekAmarvalli/internship-agent.git "$HOME\.config\opencode\skills\internship-agent"
+```
+
+OpenCode discovers `~/.config/opencode/skills/internship-agent/SKILL.md`. If you keep a separate working copy, set `INTERNSHIP_AGENT_HOME` to that clone's path (or open OpenCode inside that clone) so the skill operates on the right files. Config changes apply live — no restart needed.
+
+> The global skill clone still needs email credentials in its `.env` only for local sends; GitHub Actions uses repository secrets, which are never exposed to the skill.
+
+---
+
 ## Tests
 
 ```bash
 python -m unittest discover -s tests -t .
 ```
 
-**103 unit tests**, standard library `unittest` only, all HTTP mocked — no network access needed. Coverage includes:
+**108 unit tests**, standard library `unittest` only, all HTTP mocked — no network access needed. Coverage includes:
 
 - text/date/normalisation utilities and remote-detection heuristics (boilerplate vs explicit role-level statements);
 - taxonomy: skill detection, internship/graduate/tech role gates, reputation lookup, scam detection including anti-scam disclaimers and negated clauses;
@@ -288,6 +309,7 @@ python -m unittest discover -s tests -t .
 - storage: upsert tier precedence, per-source deactivation, notification bookkeeping, runs history;
 - digest: dedupe/limit, only-selected notification marking (including cross-source duplicates), outbox fallback, HTML escaping, disclaimer;
 - email: Resend-first dispatch, sandbox sender default when `MAIL_FROM` is empty, HTTPS error reporting, SMTP fallback/from defaults, missing-credential handling;
+- OpenCode skill packaging: root and project-local `SKILL.md` frontmatter, canonical link and reference files exist;
 - profile: LinkedIn text/JSON parsing (fixture in `tests/fixtures/`), inbox file selection, public-URL blocked handling, GitHub parsing, GitHub+LinkedIn merge into the saved profile, and reusing LinkedIn data from the committed `profile.json` in a clean CI checkout;
 - pipeline/config: TOML/env overrides, per-source deactivation and all-sources-failed cache retention.
 
@@ -299,6 +321,9 @@ python -m unittest discover -s tests -t .
 
 ```
 config.toml                  Main configuration (sources, thresholds, preferences)
+SKILL.md                     Canonical OpenCode skill (full operating playbook)
+.opencode/skills/internship-agent/
+                             Project-local OpenCode skill + references/ (operations, configuration, troubleshooting)
 .env.example                 Email / token template (.env is git-ignored)
 internship_agent/
   cli.py                     argparse CLI (run, profile, fetch, score, digest, dashboard, web, test-email, status)
