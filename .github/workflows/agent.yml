@@ -29,17 +29,17 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
       - name: Restore agent database cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: data/agent.db
           # Unique key per run; restore-keys picks the most recent saved database.
@@ -78,7 +78,7 @@ jobs:
 
       - name: Save agent database cache
         if: always() && hashFiles('data/agent.db') != ''
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: data/agent.db
           key: agent-db-${{ github.run_id }}-${{ github.run_attempt }}
