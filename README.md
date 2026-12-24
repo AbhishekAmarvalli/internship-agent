@@ -122,7 +122,18 @@ First run takes roughly 1–2 minutes (64 sources fetched concurrently, limited 
 
 Copy `.env.example` to `.env` (already git-ignored) and pick **one** option:
 
-**Option A — Gmail SMTP (free, simplest):**
+**Option A — Resend HTTPS API (recommended for GitHub Actions; works where SMTP is blocked or disconnected):**
+1. Sign up at <https://resend.com> (free: 3,000 emails/month, 100/day, no card) with your Gmail address and verify it.
+2. Create an API key at <https://resend.com/api-keys> (Sending access is enough).
+3. In `.env`:
+   ```ini
+   MAIL_TO=abhishekamarvalli@gmail.com
+   RESEND_API_KEY=re_xxxxxxxx
+   ```
+   Leave `MAIL_FROM` empty to use `Internship Agent <onboarding@resend.dev>`, or set it explicitly to `<onboarding@resend.dev>`. Without a custom domain, Resend only lets `onboarding@resend.dev` send to your own account address — which is exactly this use case.
+4. `python -X utf8 -m internship_agent test-email` → you should receive a test message.
+
+**Option B — Gmail SMTP (free, works best from your own machine/VM):**
 1. Enable 2-Step Verification on your Google account.
 2. Create an App Password at <https://myaccount.google.com/apppasswords>.
 3. In `.env`:
@@ -135,17 +146,11 @@ Copy `.env.example` to `.env` (already git-ignored) and pick **one** option:
    SMTP_USER=abhishekamarvalli@gmail.com
    SMTP_PASS=your16charapppassword
    ```
-4. `python -m internship_agent test-email` → you should receive a test message.
+4. `python -X utf8 -m internship_agent test-email` → you should receive a test message.
 
-**Option B — Resend HTTPS API (works where SMTP ports are blocked):**
-```ini
-MAIL_TO=abhishekamarvalli@gmail.com
-RESEND_API_KEY=re_xxxxxxxx
-MAIL_FROM=Internship Agent <onboarding@resend.dev>
-```
-Resend's free tier (3,000 emails/month, 100/day) is far above two digests a day. Without a custom domain, send from `onboarding@resend.dev` to your own address.
+> **GitHub Actions + Gmail caveat:** GitHub-hosted runners are sometimes disconnected by Gmail during SMTP AUTH (`SMTPServerDisconnected: Connection unexpectedly closed`, also on port 465). Resend uses HTTPS and avoids this. If both `RESEND_API_KEY` and `SMTP_PASS` are set, Resend is tried first; if it fails the agent falls back to SMTP.
 
-`SMTP_SECURITY` accepts `starttls` (port 587), `ssl` (port 465) or `auto`. Never commit `.env`; it is already listed in `.gitignore`. **On GitHub Actions only `SMTP_PASS` is needed for Gmail** — the workflow supplies the Gmail host/port/user/recipient defaults (override via repository secrets if needed).
+`SMTP_SECURITY` accepts `starttls` (port 587), `ssl` (port 465) or `auto`. Never commit `.env`; it is already listed in `.gitignore`. **On GitHub Actions the workflow defaults `MAIL_TO=abhishekamarvalli@gmail.com`, Gmail host/port/user, and leaves `MAIL_FROM` up to the provider** (Gmail uses `SMTP_USER`; Resend uses `onboarding@resend.dev`). Override with optional repository secrets `MAIL_TO`, `MAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER` if needed.
 
 > Note: the first digest for an already-notified match is never repeated, but if you switch from outbox-only to a real mailbox, **every pending match above the threshold will be sent once** — run `test-email` first and check `status`.
 
@@ -196,8 +201,8 @@ The included [`.github/workflows/agent.yml`](.github/workflows/agent.yml) runs a
 
 1. Create a **public** GitHub repository (e.g. `internship-agent`) and push this project. Public is what you chose and what the included workflow is tuned for: free unlimited Actions minutes and free GitHub Pages; private repos still get 2,000 Actions minutes/month but Pages needs a paid plan. I can create the public repo and push with `gh` if you want.
 2. In **Settings → Secrets and variables → Actions → New repository secret**, add **either**:
-   - **`SMTP_PASS`** (Gmail 16-character App Password) — with Gmail chosen, that is the only required secret: the workflow defaults `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURITY=starttls`, `SMTP_USER=abhishekamarvalli@gmail.com`, `MAIL_TO=abhishekamarvalli@gmail.com` and `MAIL_FROM=abhishekamarvalli@gmail.com`. Override any of them with optional secrets `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `MAIL_TO`, `MAIL_FROM` if needed; or
-   - **`RESEND_API_KEY`** (optionally `MAIL_FROM`; defaults to the Resend sandbox sender).
+   - **`RESEND_API_KEY`** (recommended for GitHub-hosted runners; HTTPS). `MAIL_TO` already defaults to `abhishekamarvalli@gmail.com`, and `MAIL_FROM` stays empty so the agent uses `onboarding@resend.dev`; optionally override `MAIL_FROM` (and `MAIL_TO`) via repository secrets; or
+   - **`SMTP_PASS`** (Gmail 16-character App Password) — the workflow defaults `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURITY=starttls`, `SMTP_USER=abhishekamarvalli@gmail.com`, `MAIL_TO=abhishekamarvalli@gmail.com`; Gmail uses `SMTP_USER` as the sender when `MAIL_FROM` is empty. Override any of them with optional secrets `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `MAIL_TO`, `MAIL_FROM` if needed. If Gmail rejects the runner's login (`Connection unexpectedly closed`), switch to `RESEND_API_KEY`.
    - Never put the App Password or API key in repository files.
 3. In **Settings → Pages**, set **Source: Deploy from a branch**, branch `main`, folder `/docs`. Your dashboard appears at `https://<username>.github.io/<repo>/`.
 4. After adding your LinkedIn PDF locally (`data/inbox/` is git-ignored), run `python -X utf8 -m internship_agent profile` and commit/push `data/profile.json`. When Actions runs without the inbox export, it now **reuses LinkedIn-derived fields and skills from the committed `data/profile.json`** (marked `linkedin.status = "cached"`), so a cloud run does not wipe out your LinkedIn data.
@@ -206,7 +211,7 @@ The included [`.github/workflows/agent.yml`](.github/workflows/agent.yml) runs a
 **Caveats**
 - GitHub cron is best-effort: scheduled runs can be delayed (occasionally by tens of minutes) during busy periods.
 - GitHub automatically **disables scheduled workflows after 60 days without repository activity** and emails the owner. The workflow's own commits normally keep the repo active, but if you get that email just open the Actions tab and press **Run workflow** once (or push any commit) to re-enable it. `workflow_dispatch` always works manually.
-- While email credentials are missing, the workflow still runs and updates the dashboard; the digest preview stays in the runner's git-ignored `data/outbox/` and is not committed, so configure `SMTP_PASS` to actually receive alerts.
+- While email credentials are missing or sending fails, the workflow still runs and updates the dashboard; the digest preview stays in the runner's git-ignored `data/outbox/` and pending matches are not marked as notified, so they are sent once credentials work. Watch the run log for `Email not sent: ...`.
 - Actions caches are free for public repos (10 GB limit, entries unused for 7 days are evicted; this agent saves ~6 MB twice a day). Cache eviction only means a fresh fetch and a reset notified list.
 
 ### Option 2 — Oracle Cloud Always Free VM
@@ -274,7 +279,7 @@ Global flags: `--config PATH`, `-v/--verbose`, `--version`.
 python -m unittest discover -s tests -t .
 ```
 
-**95 unit tests**, standard library `unittest` only, all HTTP mocked — no network access needed. Coverage includes:
+**103 unit tests**, standard library `unittest` only, all HTTP mocked — no network access needed. Coverage includes:
 
 - text/date/normalisation utilities and remote-detection heuristics (boilerplate vs explicit role-level statements);
 - taxonomy: skill detection, internship/graduate/tech role gates, reputation lookup, scam detection including anti-scam disclaimers and negated clauses;
@@ -282,6 +287,7 @@ python -m unittest discover -s tests -t .
 - source adapters: Greenhouse (detail fetch + failure tolerance), Lever, Ashby (`workplaceType` vs `isRemote`), Remotive, RemoteOK, Arbeitnow, We Work Remotely RSS, Jobicy, Himalayas, Working Nomads, Amazon Jobs (entity naming, "not a remote internship" text), cross-source dedupe;
 - storage: upsert tier precedence, per-source deactivation, notification bookkeeping, runs history;
 - digest: dedupe/limit, only-selected notification marking (including cross-source duplicates), outbox fallback, HTML escaping, disclaimer;
+- email: Resend-first dispatch, sandbox sender default when `MAIL_FROM` is empty, HTTPS error reporting, SMTP fallback/from defaults, missing-credential handling;
 - profile: LinkedIn text/JSON parsing (fixture in `tests/fixtures/`), inbox file selection, public-URL blocked handling, GitHub parsing, GitHub+LinkedIn merge into the saved profile, and reusing LinkedIn data from the committed `profile.json` in a clean CI checkout;
 - pipeline/config: TOML/env overrides, per-source deactivation and all-sources-failed cache retention.
 
@@ -344,7 +350,7 @@ These numbers will change as boards update; they illustrate what to expect when 
 - **India is assumed.** Location-fit regexes live in `internship_agent/scoring/location_fit.py`; adjust them if you are based elsewhere.
 - **Freshness/expiry**: jobs missing from a source that answered are deactivated immediately; jobs from failed sources stay active up to 7 days. Always confirm the posting is still live.
 - **LinkedIn** public scraping is blocked by LinkedIn (HTTP 999); the agent never bypasses authentication. Use the official "Save to PDF" or copy-paste export.
-- **Email deliverability**: Gmail App Passwords require 2-Step Verification; Resend without a verified domain must send from `onboarding@resend.dev` to your own address.
+- **Email deliverability**: Gmail App Passwords require 2-Step Verification, and Gmail may disconnect GitHub-hosted runners during SMTP AUTH (use Resend there); Resend without a verified domain must send from `onboarding@resend.dev` to your own address.
 - **No paid data, no scraping behind logins, no auto-applying.** The agent only reads public JSON APIs/RSS/HTML and suggests links for you to apply yourself.
 
 ---
@@ -354,7 +360,9 @@ These numbers will change as boards update; they illustrate what to expect when 
 | Symptom | Fix |
 |---|---|
 | `No profile yet` | Run `python -m internship_agent profile` first |
-| `SMTP error: (535, …)` | Use a Gmail **App Password** (16 chars, no spaces), not your Google password; ensure 2-Step Verification is on |
+| `SMTP error: (535, …)` | Use a Gmail **App Password** (16 chars, no spaces), not your Google password; ensure 2-Step Verification is on and the password was created while signed in as `abhishekamarvalli@gmail.com` |
+| `SMTP error: Connection unexpectedly closed` | Gmail disconnected during AUTH from the runner IP (both 587 and 465). Test locally with `test-email`; if it works only locally, switch GitHub Actions to **`RESEND_API_KEY`** (HTTPS) |
+| Resend `403 ... domain is not verified` | Without a custom domain use the sandbox sender: leave `MAIL_FROM` empty or set `onboarding@resend.dev`, and send only to your Resend account's email address |
 | `No email credentials yet` | Digest is in `data/outbox/digest_latest.html`; set `SMTP_PASS`/`SMTP_HOST`/`SMTP_USER` or `RESEND_API_KEY` in `.env` (or Actions secrets) |
 | GitHub fetch failed / rate-limited | Transient errors are retried; set `GITHUB_TOKEN` (a fine-grained token with public read is enough) |
 | Some `failed_sources` | Normal on flaky boards; those sources' old jobs remain for up to 7 days, other sources unaffected. Re-run `python -m internship_agent fetch` |

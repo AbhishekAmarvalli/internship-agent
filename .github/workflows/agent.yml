@@ -53,12 +53,16 @@ jobs:
       - name: Run internship agent
         env:
           # Repository secrets (Settings -> Secrets and variables -> Actions).
-          # For Gmail SMTP you normally only need SMTP_PASS (a Gmail App
-          # Password); the other values default to the owner's Gmail account.
+          # Resend: set RESEND_API_KEY (uses HTTPS, no SMTP needed; sender
+          # defaults to onboarding@resend.dev when MAIL_FROM is empty).
+          # Gmail SMTP: set SMTP_PASS (a Gmail App Password); the other values
+          # default to the owner's Gmail account. GitHub-hosted runners are
+          # sometimes disconnected by Gmail during AUTH — if that happens, use
+          # Resend instead.
           # Missing secrets simply fall back to the outbox preview / the default
           # recipient, so the workflow still runs before email is configured.
           MAIL_TO: ${{ secrets.MAIL_TO || 'abhishekamarvalli@gmail.com' }}
-          MAIL_FROM: ${{ secrets.MAIL_FROM || 'abhishekamarvalli@gmail.com' }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
           SMTP_HOST: ${{ secrets.SMTP_HOST || 'smtp.gmail.com' }}
           SMTP_PORT: ${{ secrets.SMTP_PORT || '587' }}
           SMTP_SECURITY: ${{ secrets.SMTP_SECURITY || 'starttls' }}
