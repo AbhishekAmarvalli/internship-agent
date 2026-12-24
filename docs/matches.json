@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-24T11:04:24.750Z",
+ "generated_at": "2026-12-24T11:07:29.987Z",
  "profile": {
   "name": "Abhishek",
   "headline": "Building practical software skills through hands-on projects",
@@ -33,16 +33,16 @@
   "top_languages": [
    "HTML",
    "TypeScript",
+   "Python",
    "Java",
    "JavaScript",
-   "Kotlin",
-   "Python"
+   "Kotlin"
   ],
   "links": {
    "github": "https://github.com/AbhishekAmarvalli",
    "linkedin": "https://www.linkedin.com/in/abhishekamarvalli/"
   },
-  "updated_at": "2026-12-24T11:03:58.887Z",
+  "updated_at": "2026-12-24T11:07:07.365Z",
   "github_status": "fetched",
   "linkedin": {
    "status": "missing",
@@ -57,7 +57,7 @@
   "official_matches": 3,
   "reputed_matches": 3,
   "paid_stated": 1,
-  "new_this_run": 7,
+  "new_this_run": 705,
   "sources_ok": 64,
   "sources_total": 64,
   "notified_total": 0,
@@ -78,7 +78,7 @@
    "pay": "unknown",
    "salary": "",
    "posted": "2026-12-14T00:00:00.000Z",
-   "firstSeen": "2026-12-24T08:44:44Z",
+   "firstSeen": "2026-12-24T11:07:05.481Z",
    "reasons": [
     "Matches 5 of your skills: Python, C++, DSA, Java, OOP",
     "Official career board (amazon) — trustworthy source",
@@ -116,7 +116,7 @@
   },
   {
    "uid": "7ed1006342d2c274eaa0",
-   "score": 59.4,
+   "score": 59.6,
    "title": "Software Engineer Intern, AI Enablement (USA)",
    "company": "Pinterest",
    "companyRaw": "Pinterest",
@@ -128,7 +128,7 @@
    "pay": "paid",
    "salary": "salary",
    "posted": "2026-12-07T17:07:52.000Z",
-   "firstSeen": "2026-12-24T07:52:09Z",
+   "firstSeen": "2026-12-24T11:07:05.481Z",
    "reasons": [
     "Matches 8 of your skills: Python, Artificial Intelligence, C++, DSA, Java (+3 more)",
     "Official career board (greenhouse) — trustworthy source",
@@ -142,7 +142,7 @@
    "reputable": true,
    "breakdown": {
     "skill": 0.889,
-    "semantic": 0.167,
+    "semantic": 0.178,
     "role": 1.0,
     "trust": 1.0,
     "reputation": 0.9,
@@ -166,7 +166,7 @@
   },
   {
    "uid": "fe5fbe57ac3a22c39e06",
-   "score": 46.5,
+   "score": 46.4,
    "title": "Software Engineer Intern",
    "company": "Ritual",
    "companyRaw": "Ritual",
@@ -178,7 +178,7 @@
    "pay": "unknown",
    "salary": "",
    "posted": "2026-11-24T18:32:09.000Z",
-   "firstSeen": "2026-12-24T07:52:09Z",
+   "firstSeen": "2026-12-24T11:07:05.481Z",
    "reasons": [
     "Matches 3 of your skills: Artificial Intelligence, Full Stack, Research",
     "Listed on weworkremotely (curated board) — verify on the company site",
@@ -192,7 +192,7 @@
    "reputable": false,
    "breakdown": {
     "skill": 0.289,
-    "semantic": 0.104,
+    "semantic": 0.099,
     "role": 1.0,
     "trust": 0.65,
     "reputation": 0.45,
@@ -211,7 +211,7 @@
   },
   {
    "uid": "9019e24218942d06b5c3",
-   "score": 43.8,
+   "score": 44.4,
    "title": "Software Engineer, Internship - 2027",
    "company": "Brex",
    "companyRaw": "Brex",
@@ -223,7 +223,7 @@
    "pay": "unknown",
    "salary": "",
    "posted": "2026-11-09T19:47:56.000Z",
-   "firstSeen": "2026-12-24T07:52:09Z",
+   "firstSeen": "2026-12-24T11:07:05.481Z",
    "reasons": [
     "Matches 6 of your skills: Python, Artificial Intelligence, Java, SQL, Backend (+1 more)",
     "Official career board (greenhouse) — trustworthy source",
@@ -239,7 +239,7 @@
    "reputable": true,
    "breakdown": {
     "skill": 0.667,
-    "semantic": 0.152,
+    "semantic": 0.189,
     "role": 1.0,
     "trust": 1.0,
     "reputation": 0.9,
