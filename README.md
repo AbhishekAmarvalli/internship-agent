@@ -184,6 +184,21 @@ The dashboard gets a **Paid open-source opportunities** section (filter by kind,
 - If no email credentials are configured (or sending fails), the digest is saved to `data/outbox/digest_<timestamp>.html` + `digest_latest.html` and **nothing is marked notified**, so pending matches are sent once email is configured.
 - `--dry-run` writes the preview and does not send or mark anything.
 
+### Interactive dashboard (`docs/index.html`)
+
+The static page (GitHub Pages or `internship_agent web`) behaves like a small app while staying a single self-contained file with no CDN or trackers:
+
+- **Section nav** — jump links to matches, paid OSS, career pages and *How it works*, with the current section underlined as you scroll.
+- **Search that covers both lists** — one box filters internships *and* paid-OSS opportunities (title, company, skills, reasons); `/` focuses it from anywhere, `Esc` clears it, and the × button appears while a query is active.
+- **Filters with live counts** — All / Remote / Official boards / Reputed / Paid stated / Saved show how many items each would show for the current query; paid OSS adds per-kind filters plus a Saved count.
+- **Sorting** — matches: best match, newest, company A–Z; paid OSS: best fit, closing soonest, highest pay.
+- **Shortlist** — Save on any card (localStorage, survives refreshes; the *Saved* filter gathers them). No account, no server.
+- **Score tiles explain themselves** — select any score tile to open its breakdown bars (tap again to close); a legend under the stats defines 70+ / 55–69 / under 55.
+- **Shareable state** — query, filters and sorts are mirrored into the URL hash (`#f=remote&q=python`), so a reload or shared link restores the same view.
+- **How it works** — a section spelling out both scoring formulas, the live paid-OSS weights (from `settings.weights`), gate effects and every pay label with its meaning.
+- **Scannable money** — paid-OSS cards show a large tabular-figure amount (`$1,500`) with its pay-kind label; full payout wording stays in the caveats panel.
+- **Quiet chrome** — one accent (actions/active/strong fit), sentence-case labels, 4px spacing grid, neutral chips, line-icon SVGs, focus rings for keyboard users, reduced-motion respected, light/dark theme persisted.
+
 ---
 
 ## Quick start

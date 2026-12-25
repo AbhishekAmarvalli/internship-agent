@@ -148,6 +148,16 @@ Current recommendation for GitHub Actions is **Resend HTTPS API**; Gmail SMTP wo
 - For a clean-room test of cached LinkedIn behavior, keep `data/profile.json` but remove `data/inbox/linkedin_profile.*` and `data/raw/linkedin.json`; `profile` should report `linkedin.status = "cached"`.
 - Optional backends: `requirements-optional.txt` (`pypdf`, `sentence-transformers`, `llama-cpp-python`). TF-IDF is the default fallback and requires nothing.
 
+### 8. Dashboard behavior (`docs/index.html`)
+
+Regenerate with `python -X utf8 -m internship_agent dashboard --offline` (or `run`); never hand-edit `docs/`. The page is a single self-contained file (no CDN) with `internship_agent/dashboard_template.py` as the source template:
+
+- Section nav with scroll-spy, one search box covering internships **and** paid OSS (`/` focuses, `Esc` clears), filters with live counts, sort menus (matches: best/newest/company; OSS: best fit/closing soonest/highest pay).
+- State (query, filters, sorts) mirrors into the URL hash (`#q=...&f=remote`) via `history.replaceState`; Save buttons shortlist items in `localStorage` under `ia-saved` with a Saved filter.
+- Score tiles toggle their breakdown bars; "How the ranking works" renders the live weights from `settings.weights` plus the pay-label legend.
+- Editable test anchors in `tests/test_paid_oss.py` must survive template rewrites: the string `Paid open-source opportunities`, `id="oss-matches"`, `renderOssCard`, and `docs/matches.js` starting with `window.AGENT_DATA = `.
+- After editing the template: extract the inline `<script>` and run `node --check`, regenerate `docs/`, then `python -X utf8 -m unittest discover -s tests -t .` (124 tests).
+
 ## Known live deployment (verify with `status` / Actions before relying on it)
 
 - Repo is **public**; Actions runs twice daily and commits `data/profile.json` + `docs/`.
