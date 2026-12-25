@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-25T08:29:01.422Z",
+ "generated_at": "2026-12-25T08:52:40.666Z",
  "profile": {
   "name": "Abhishek",
   "headline": "Building practical software skills through hands-on projects",
@@ -41,7 +41,7 @@
    "github": "https://github.com/AbhishekAmarvalli",
    "linkedin": "https://www.linkedin.com/in/abhishekamarvalli/"
   },
-  "updated_at": "2026-12-24T19:53:53.985Z",
+  "updated_at": "2026-12-25T08:52:35.252Z",
   "github_status": "fetched",
   "linkedin": {
    "status": "missing",
@@ -56,11 +56,11 @@
   "official_matches": 3,
   "reputed_matches": 3,
   "paid_stated": 1,
-  "new_this_run": 17,
+  "new_this_run": 15,
   "sources_ok": 64,
   "sources_total": 64,
-  "notified_total": 0,
-  "notify_ready": 2,
+  "notified_total": 2,
+  "notify_ready": 0,
   "paid_oss_shown": 17,
   "paid_oss_live": 5
  },
@@ -79,7 +79,7 @@
    "pay": "unknown",
    "salary": "",
    "posted": "2026-12-14T00:00:00.000Z",
-   "firstSeen": "2026-12-24T08:44:44Z",
+   "firstSeen": "2026-12-24T11:07:05.481Z",
    "reasons": [
     "Matches 5 of your skills: Python, C++, DSA, Java, OOP",
     "Official career board (amazon) — trustworthy source",
@@ -129,7 +129,7 @@
    "pay": "paid",
    "salary": "salary",
    "posted": "2026-12-07T17:07:52.000Z",
-   "firstSeen": "2026-12-24T07:52:09Z",
+   "firstSeen": "2026-12-24T11:07:05.481Z",
    "reasons": [
     "Matches 8 of your skills: Python, Artificial Intelligence, C++, DSA, Java (+3 more)",
     "Official career board (greenhouse) — trustworthy source",
@@ -179,7 +179,7 @@
    "pay": "unknown",
    "salary": "",
    "posted": "2026-11-09T19:47:56.000Z",
-   "firstSeen": "2026-12-24T07:52:09Z",
+   "firstSeen": "2026-12-24T11:07:05.481Z",
    "reasons": [
     "Matches 6 of your skills: Python, Artificial Intelligence, Java, SQL, Backend (+1 more)",
     "Official career board (greenhouse) — trustworthy source",
@@ -217,7 +217,7 @@
   }
  ],
  "paid_oss": {
-  "generated_at": "2026-12-25T08:29:01.422886+00:00",
+  "generated_at": "2026-12-25T08:52:40.666865+00:00",
   "enabled": true,
   "catalog_verified_on": "2026-12-25",
   "live_feeds": {
