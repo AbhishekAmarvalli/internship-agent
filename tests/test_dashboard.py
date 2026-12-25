@@ -137,6 +137,10 @@ min_score = 0.0
         self.assertIn('data-theme="dark"', html)
         self.assertIn("--accent: #ee9f7c", html)
         self.assertIn("--accent: #b3441f", html)
+        self.assertIn('class="sidebar"', html)
+        self.assertIn('data-view-panel="overview"', html)
+        self.assertIn('data-view-panel="internships"', html)
+        self.assertIn('data-view-panel="oss"', html)
         data = json.loads((Path(self.cfg.docs_dir) / "matches.json").read_text(encoding="utf-8"))
         self.assertEqual(data["matches"][0]["yearLabel"], "2nd year eligible")
 

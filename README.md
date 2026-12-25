@@ -193,18 +193,19 @@ The dashboard gets a **Paid open-source opportunities** section (filter by kind,
 
 ### Interactive dashboard (`docs/index.html`)
 
-The static page (GitHub Pages or `internship_agent web`) behaves like a small app while staying a single self-contained file with no CDN or trackers. Its current design is a **modern broadsheet** — Newsreader headlines with Inter body text, ink on warm paper, one vermilion accent, squared 2px corners, quiet hairline rules and sentence-case labels. Fonts are bundled locally in `internship_agent/assets/fonts/` (with OFL licenses) and embedded at build time as WOFF2 data URIs, so the offline page renders identically without a font CDN. **Dark is the default**; a header toggle switches to light and persists the choice in `localStorage` (`ia-theme`).
+The static page (GitHub Pages or `internship_agent web`) is a calm single-page dashboard that stays a single self-contained file with no CDN or trackers. It is structured as a narrow sidebar plus five navigable views: **Overview**, **Internships**, **Paid open-source**, **Career pages** and **How it works**. Newsreader headings pair with Inter interface text, warm neutral surfaces, one vermilion accent, quiet hairline borders and sentence-case labels. Fonts are bundled locally in `internship_agent/assets/fonts/` (with OFL licenses) and embedded at build time as WOFF2 data URIs, so the offline page renders identically without a font CDN. **Dark is the default**; the header toggle switches to light and persists the choice in `localStorage` (`ia-theme`).
 
-- **Section nav** — jump links to matches, paid OSS, career pages and *How it works*, with the current section underlined as you scroll.
-- **Search that covers both lists** — one box filters internships *and* paid-OSS opportunities (title, company, skills, reasons); `/` focuses it from anywhere, `Esc` clears it, and the × button appears while a query is active.
+- **View navigation instead of long scrolling** — the sidebar switches views in place (counts on Internships and Paid open-source), with the active view marked. On mobile the nav wraps into a clear top strip and content stacks into one column.
+- **Overview** — four summary stats, top internships, top paid open-source picks, the profile used for ranking, and a short eligibility card with year/degree gate counts.
+- **Search that covers both lists** — one box filters internships *and* paid-OSS opportunities (title, company, skills, reasons); `/` focuses it from anywhere, `Esc` clears it, and the × button appears while a query is active. Searching from Overview jumps to the list view.
 - **Filters with live counts** — All / 2nd year eligible / Remote / Official boards / Reputed / Paid stated / Saved show how many items each would show for the current query; paid OSS adds per-kind filters plus a Saved count.
-- **Year-gate transparency** — the hero/stat strip states the configured year gate (2nd year, graduating 2029), how many roles were filtered, and separates "2nd year eligible" from "Year not stated — verify" matches. The footer explains that year/degree labels are posting-language checks, not hiring guarantees.
+- **Year-gate transparency** — the Overview stats and Internships gate summary state the configured year gate (2nd year, graduating 2029), how many roles were filtered, and separate "2nd year eligible" from "Year not stated — verify" matches. The footer explains that year/degree labels are posting-language checks, not hiring guarantees.
 - **Sorting** — matches: best match, newest, company A–Z; paid OSS: best fit, closing soonest, highest pay.
 - **Shortlist** — Save on any card (localStorage, survives refreshes; the *Saved* filter gathers them). No account, no server.
-- **Score tiles explain themselves** — select any score tile to open its breakdown bars (tap again to close); a legend under the stats defines 70+ / 55–69 / under 55.
-- **Shareable state** — query, filters and sorts are mirrored into the URL hash (`#f=remote&q=python`), so a reload or shared link restores the same view.
-- **How it works** — a section spelling out both scoring formulas, the live paid-OSS weights (from `settings.weights`), gate effects and every pay label with its meaning.
-- **Scannable money** — paid-OSS cards show a large tabular-figure amount (`$1,500`) with its pay-kind label; full payout wording stays in the caveats panel.
+- **Score tiles explain themselves** — select any score tile to open its breakdown bars (tap again to close); thresholds are defined in How it works.
+- **Shareable state** — view, query, filters and sorts are mirrored into the URL hash (`#v=internships&f=remote&q=python`), so a reload or shared link restores the same view.
+- **How it works** — three short panels spelling out both scoring formulas, the live paid-OSS weights (from `settings.weights`), gate effects and every pay label with its meaning.
+- **Scannable money** — paid-OSS cards show a large tabular-figure amount (`$1,500`) with its pay-kind label, followed by one quiet facts line; full payout wording stays in the caveats panel.
 - **Quiet chrome** — one accent (actions/active/strong fit), sentence-case labels, 4px spacing grid, neutral chips, line-icon SVGs, focus rings for keyboard users, reduced-motion respected, light/dark theme persisted, and no text below 11px.
 
 ---
@@ -476,7 +477,7 @@ internship_agent/
   storage.py                 SQLite schema and queries (jobs, matches, runs)
   pipeline.py                Profile → fetch → score → paid OSS → digest → dashboard orchestration
   dashboard.py               Builds docs/ data (matches + paid OSS) and writes the static page
-  dashboard_template.py      Self-contained HTML/CSS/JS dashboard (modern broadsheet; no CDN/trackers)
+  dashboard_template.py      Self-contained HTML/CSS/JS dashboard (sidebar views; no CDN/trackers)
   assets/fonts/              Self-hosted Newsreader + Inter WOFF2 files and OFL licenses (embedded at build)
   web.py                     Local static file server
   profile/                   github.py, linkedin.py, pdf_text.py, builder.py

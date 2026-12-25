@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-25T11:36:58.929Z",
+ "generated_at": "2026-12-25T12:00:45.939Z",
  "profile": {
   "name": "Abhishek",
   "headline": "Building practical software skills through hands-on projects",
@@ -57,8 +57,8 @@
   "reputed_matches": 0,
   "paid_stated": 2,
   "new_this_run": 0,
-  "sources_ok": 65,
-  "sources_total": 65,
+  "sources_ok": 0,
+  "sources_total": 0,
   "notified_total": 0,
   "notify_ready": 1,
   "paid_oss_shown": 17,
@@ -193,12 +193,12 @@
   }
  ],
  "paid_oss": {
-  "generated_at": "2026-12-25T11:36:58.929419+00:00",
+  "generated_at": "2026-12-25T12:00:45.939683+00:00",
   "enabled": true,
   "catalog_verified_on": "2026-12-25",
   "live_feeds": {
    "opire": {
-    "status": "ok",
+    "status": "cached",
     "count": 5
    }
   },
