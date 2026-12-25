@@ -38,6 +38,7 @@ python -X utf8 -m internship_agent status
 5. **Keep the location policy unless asked to change it.** Current policy: India-based; remote roles outside India are allowed with a penalty and caveat; on-site/hybrid roles outside India are rejected.
 6. **Keep the core dependency-free.** Core runtime must stay Python 3.11+ standard library only. Optional extras (`pypdf`, `sentence-transformers`, `llama-cpp-python`) are optional; TF-IDF must always work without them.
 7. **The repo is public.** `data/profile.json` and `docs/` are world-readable. Do not add personal data from inbox exports or secrets there beyond what the profile builder already produces.
+8. **Keep eligibility gates honest.** The configured profile is 2nd-year B.Tech CSE, started 2025, graduating 2029. Keep `year_gate = "reject_explicit"` (drop final/pre-final-year-only, 1st/3rd/4th-year-only, PhD/Master's/MBA-only, high-school, and wrong-graduating-batch roles) and `degree_gate = "related"` unless the user explicitly changes policy. Never weaken gates or inflate labels to manufacture matches. Unstated years stay visible as **"Year not stated — verify"**; use **"2nd year eligible"** only when the posting's stated criteria accept 2nd year / 2029. Prior-experience and CGPA checks are label-only verify caveats. The full dashboard requires score ≥ 40 and the digest ≥ 45.
 
 ## Default playbooks
 
@@ -48,7 +49,7 @@ git status --short
 python -X utf8 -m internship_agent status
 ```
 
-`status` reports profile, DB stats, email-configured booleans (not secret values), thresholds, source counts, and paid-OSS summary. Also read `docs/matches.json` (`stats`, `matches`, `paid_oss`) for the live dashboard state.
+`status` reports profile, DB stats, email-configured booleans (not secret values), thresholds, source counts, eligibility gates, and paid-OSS summary. Also read `docs/matches.json` (`eligibility`, `stats`, `matches`, `paid_oss`) for the live dashboard state; note `year_filtered_out`, `degree_filtered_out`, `year_eligible_matches`, `year_unstated_matches` and per-match `yearFit` / `yearLabel` / `caveats`.
 
 ### 2. Refresh the profile
 
@@ -102,7 +103,7 @@ python -X utf8 -m internship_agent oss --json --limit 50
 
 ### 4. Change ranking or policy
 
-- Edit `config.toml` (documented in `configuration.md`). Never change hard safety gates silently to manufacture matches; explain the trade-off.
+- Edit `config.toml` (documented in `configuration.md`). Eligibility lives in `[eligibility]`: `degree = "B.Tech CSE"`, `year_of_study = 2`, `graduation_year = 2029`, `year_gate = "reject_explicit"`, `degree_gate = "related"`, `flag_prior_experience = true`, `flag_cgpa_cutoff = true`. Never change hard safety or year/degree gates silently to manufacture matches; explain the trade-off. CGPA and prior-experience flags are label-only by design.
 - After changing thresholds/preferences:
   ```powershell
   python -X utf8 -m internship_agent run --no-fetch --dry-run
@@ -152,16 +153,18 @@ Current recommendation for GitHub Actions is **Resend HTTPS API**; Gmail SMTP wo
 
 Regenerate with `python -X utf8 -m internship_agent dashboard --offline` (or `run`); never hand-edit `docs/`. The page is a single self-contained file (no CDN) with `internship_agent/dashboard_template.py` as the source template:
 
-- Section nav with scroll-spy, one search box covering internships **and** paid OSS (`/` focuses, `Esc` clears), filters with live counts, sort menus (matches: best/newest/company; OSS: best fit/closing soonest/highest pay).
+- **Modern broadsheet design** chosen by the user: Newsreader headings + Inter body, warm paper/ink palette, single vermilion accent, squared 2px corners, quiet chrome, sentence case, no emoji/gradients/glows. **Dark is default**; the header toggle switches light and persists in `localStorage` under `ia-theme` (inline head script avoids flash). Fonts are self-hosted in `internship_agent/assets/fonts/` (with OFL licenses) and embedded as base64 WOFF2 data URIs by `dashboard._embedded_font_css()` at build time — never add a font CDN.
+- Section nav with scroll-spy, one search box covering internships **and** paid OSS (`/` focuses, `Esc` clears), filters with live counts (matches include **2nd year eligible** plus Remote / Official boards / Reputed / Paid stated / Saved), sort menus (matches: best/newest/company; OSS: best fit/closing soonest/highest pay).
+- Year-gate transparency: hero/stat strip shows the configured year and how many roles were filtered; cards show **"2nd year eligible"** (only when explicitly stated) or **"Year not stated — verify"**; "How it works" explains year/degree gates and label-only experience/CGPA caveats.
 - State (query, filters, sorts) mirrors into the URL hash (`#q=...&f=remote`) via `history.replaceState`; Save buttons shortlist items in `localStorage` under `ia-saved` with a Saved filter.
 - Score tiles toggle their breakdown bars; "How the ranking works" renders the live weights from `settings.weights` plus the pay-label legend.
-- Editable test anchors in `tests/test_paid_oss.py` must survive template rewrites: the string `Paid open-source opportunities`, `id="oss-matches"`, `renderOssCard`, and `docs/matches.js` starting with `window.AGENT_DATA = `.
-- After editing the template: extract the inline `<script>` and run `node --check`, regenerate `docs/`, then `python -X utf8 -m unittest discover -s tests -t .` (129 tests).
+- Editable test anchors in `tests/test_paid_oss.py` must survive template rewrites: the string `Paid open-source opportunities`, `id="oss-matches"`, `renderOssCard`, and `docs/matches.js` starting with `window.AGENT_DATA = `. `tests/test_dashboard.py` also asserts embedded fonts / no font CDN / dark default tokens.
+- After editing the template: extract the inline `<script>` and run `node --check`, regenerate `docs/`, then `python -X utf8 -m unittest discover -s tests -t .` (153 tests).
 
 ## Known live deployment (verify with `status` / Actions before relying on it)
 
 - Repo is **public**; Actions runs twice daily and commits `data/profile.json` + `docs/`.
 - First real digest was delivered via **Resend** (`sent_resend`) after Gmail SMTP was disconnected from the GitHub runner. An old `SMTP_PASS` secret may still exist; Resend takes precedence.
 - LinkedIn export has not been added yet at last check; `data/profile.json` currently reports LinkedIn `missing`.
-- Current snapshot (25 Dec 2026 local dry run, after adding Astra): 65/65 sources reachable, 721 active jobs, 4 dashboard matches (Amazon 65.8, ReOrbit 64.2 via Astra, Pinterest 59.5, Brex 44.3). Astra added 23 listings; ReOrbit's description asks for final-year students and its stipend is an Astra estimate — both are shown as caveats. Always re-check live counts.
+- Current snapshot (25 Dec 2026 live dry run with year/degree gates + broadsheet dashboard): 65/65 sources reachable, 718 active jobs, **3 passed all hard gates, 2 shown** (both year-unstated via Astra): Konovo — Quality Assurance Intern 55.5 (crosses digest threshold 45) and JLL — Intern - Tech & AI Automation 40.0. Labelbox — Cyber Security Intern 23.2 is below the dashboard threshold. Gates: year 200, degree 148, tech_role 132, graduate_only 49, location-blocked abroad 186. Digest preview written to outbox, nothing emailed or marked notified. Always re-check live counts.
 - Current preferences: `allow_jobs_outside_india = true`, `allow_onsite_outside_india = false`, `remote_boost = 5`, `remote_restricted_penalty = 20`, `onsite_abroad_penalty = 25`, `min_match_score = 40`, `notify_min_score = 45`.

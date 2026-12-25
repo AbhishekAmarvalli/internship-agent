@@ -321,6 +321,23 @@ class Store:
         return out
 
     # ----------------------------------------------------------------- stats
+    def gate_counts(self) -> dict[str, int]:
+        """Count active rejected jobs per pre-score gate (year, degree, ...)."""
+        counts: dict[str, int] = {}
+        rows = self.conn.execute(
+            "SELECT m.breakdown FROM matches m JOIN jobs j ON j.uid = m.job_uid "
+            "WHERE j.active = 1 AND m.eligible = 0"
+        ).fetchall()
+        for row in rows:
+            try:
+                b = json.loads(row["breakdown"] or "{}")
+            except (json.JSONDecodeError, TypeError):
+                b = {}
+            gate = b.get("gate") if isinstance(b, dict) else ""
+            if gate:
+                counts[str(gate)] = counts.get(str(gate), 0) + 1
+        return counts
+
     def stats(self, notify_min_score: float = 45.0) -> dict[str, int]:
         # Match counts only consider jobs that are still active, so deactivated
         # listings cannot inflate eligible / notify-ready numbers.

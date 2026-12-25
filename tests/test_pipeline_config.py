@@ -44,6 +44,14 @@ excluded_companies = ["BadCo"]
 min_match_score = 33
 notify_min_score = 66
 freshness_grace_days = 21
+[eligibility]
+degree = "B.Tech CSE"
+year_of_study = 2
+graduation_year = 2029
+year_gate = "warn"
+degree_gate = "related"
+flag_prior_experience = false
+flag_cgpa_cutoff = true
 [notify]
 timezone = "UTC"
 send_empty = true
@@ -71,6 +79,15 @@ max_jobs_per_feed = 50
         self.assertEqual(cfg.sources.timeout_seconds, 5)
         self.assertEqual(cfg.scoring.max_dashboard_items, 150)
         self.assertEqual(cfg.llm.enabled, False)
+        self.assertEqual(cfg.eligibility.degree, "B.Tech CSE")
+        self.assertEqual(cfg.eligibility.year_of_study, 2)
+        self.assertEqual(cfg.eligibility.graduation_year, 2029)
+        self.assertEqual(cfg.eligibility.year_gate, "warn")
+        self.assertEqual(cfg.eligibility.degree_gate, "related")
+        self.assertFalse(cfg.eligibility.flag_prior_experience)
+        self.assertTrue(cfg.eligibility.flag_cgpa_cutoff)
+        self.assertTrue(cfg.eligibility.year_gate_active)
+        self.assertTrue(cfg.eligibility.degree_gate_active)
 
     def test_repo_config_loads_with_expected_defaults(self) -> None:
         repo = Path(__file__).resolve().parent.parent
@@ -83,6 +100,13 @@ max_jobs_per_feed = 50
         self.assertEqual(cfg.embeddings.mode, "auto")
         self.assertFalse(cfg.llm.enabled)
         self.assertTrue(cfg.notify.enabled)
+        self.assertEqual(cfg.eligibility.degree, "B.Tech CSE")
+        self.assertEqual(cfg.eligibility.year_of_study, 2)
+        self.assertEqual(cfg.eligibility.graduation_year, 2029)
+        self.assertEqual(cfg.eligibility.year_gate, "reject_explicit")
+        self.assertEqual(cfg.eligibility.degree_gate, "related")
+        self.assertTrue(cfg.eligibility.flag_prior_experience)
+        self.assertTrue(cfg.eligibility.flag_cgpa_cutoff)
 
     def test_paths_are_under_base_and_env_overrides_work(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

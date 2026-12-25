@@ -39,6 +39,26 @@ excluded_companies = []
 # Optional: companies to boost. Empty = all reputable companies treated equally.
 priority_companies = []
 
+[eligibility]
+# Who you are, so year/batch and degree rules are checked before scoring.
+# 2nd-year B.Tech CSE, started 2025, graduating 2029 (4-year degree).
+degree = "B.Tech CSE"
+year_of_study = 2
+graduation_year = 2029
+# reject_explicit = drop postings that explicitly ask for final/pre-final-year
+# students, 1st/3rd/4th-year-only students, PhD/Master's/MBA-only students, or a
+# graduating batch other than 2029. Postings that do not state a year stay visible
+# and are labelled "Year not stated — verify".
+# warn = keep mismatches but label them; off = no year gate.
+year_gate = "reject_explicit"
+# related = drop postings that explicitly require a non-CS/IT degree (law, business,
+# design, mechanical, ...). Optional/preferred degrees are not rejected.
+# off = no degree gate.
+degree_gate = "related"
+# Label-only checks (never reject; shown as "verify" caveats on cards and digest).
+flag_prior_experience = true
+flag_cgpa_cutoff = true
+
 [scoring]
 # Minimum score (0-100) to be considered a match at all.
 min_match_score = 40.0

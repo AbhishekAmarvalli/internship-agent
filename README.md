@@ -1,6 +1,6 @@
 # Internship Agent
 
-A zero-cost, offline-capable internship matcher that builds a profile from your **GitHub + LinkedIn export**, pulls internships from **official company career boards and free remote-job feeds**, filters out scams / PhD-only / non-tech roles, ranks what is left for a 2nd-year B.Tech CSE student based in India, and sends a twice-daily email digest plus a static dashboard. It also ranks **paid open-source opportunities** — bounties/microtasks, mentorship programs, paid fellowships, sponsored project grants and prize hackathons — by your skills, learning goals and realistic pay.
+A zero-cost, offline-capable internship matcher that builds a profile from your **GitHub + LinkedIn export**, pulls internships from **official company career boards and free remote-job feeds**, filters out explicit year/degree mismatches, scams, PhD-only and non-tech roles, ranks what is left for a 2nd-year B.Tech CSE student based in India, and sends a twice-daily email digest plus a static dashboard. It also ranks **paid open-source opportunities** — bounties/microtasks, mentorship programs, paid fellowships, sponsored project grants and prize hackathons — by your skills, learning goals and realistic pay.
 
 - **Core runtime cost: $0.** The core agent uses only the Python 3.11+ standard library — no pip packages, no API keys, no paid services, no cloud LLM.
 - **Offline-capable.** Profile and jobs are cached in SQLite (`data/agent.db`). `run --offline`, `score` and `oss --offline` work with no network; if every source fails, cached jobs are kept, and live bounties fall back to a local cache (or the curated catalog).
@@ -39,7 +39,7 @@ flowchart LR
     %% ---------- 3 · Verify & rank ----------
     subgraph RANK["3 · Verify & rank"]
         direction TB
-        GATES["Hard gates<br/>scam · non-tech · PhD-only · location"]
+        GATES["Hard gates<br/>year · degree · scam · non-tech · location"]
         SCORE["Score 0–100<br/>TF-IDF relevance + quality + location + freshness"]
         FILTER["Thresholds & dedupe<br/>match ≥ 40 · digest ≥ 45"]
         GATES --> SCORE --> FILTER
@@ -108,16 +108,20 @@ All board lists are in [`config.toml`](config.toml) under `[sources]` and were v
 
 ### Verification & hard gates
 
-A job is rejected (not eligible) when any of these apply:
+The profile in `[eligibility]` is **2nd-year B.Tech CSE, started 2025, graduating 2029**. A job is rejected (not eligible) when any of these apply:
 
 1. **Not an internship title** (`is_internship_title`).
 2. **Graduate-only title** — PhD / doctoral / Master's / MBA / JD / MD. The agent targets a 2nd-year B.Tech, so 50+ PhD intern roles seen in the first live run are filtered out.
-3. **Not a tech role** — non-tech internships (marketing, HR, talent acquisition, `Internal Audit`, `Data Center Security`, etc.) are rejected using title patterns plus description-based fallback for ambiguous titles like `Research Intern` or `Data Intern`.
-4. **Scam / fee red flags** (hard): asks for a registration / processing / security-deposit / training / kit fee, UPI/personal transfer/crypto payment, guaranteed placement/income promises, "contact only on WhatsApp/Telegram", or "no experience required + pay promise".
-5. **Suspicious URL** — non-`http(s)` links, URL shorteners (`bit.ly`, …) or raw IP addresses.
-6. **Excluded company** from `[preferences].excluded_companies`.
-7. **Unpaid at a company that is not on the reputable list** (when `unpaid_only_reputable = true`). Unpaid is allowed at reputable companies (score ≥ `min_reputation_for_unpaid`, default 0.8). Paid roles at genuine unknown companies are allowed.
-8. **Location policy** — on-site/hybrid roles outside India are rejected (`allow_onsite_outside_india = false`, since you cannot relocate); remote roles restricted to another region are eligible with the `-20` penalty and a work-authorization caveat (`allow_jobs_outside_india = true`); remote roles open to India/worldwide get `+5`; on-site/hybrid roles in India are neutral. Set `allow_onsite_outside_india = true` to also allow relocation roles (with `-25`), or `allow_jobs_outside_india = false` for India-only roles.
+3. **Year mismatch** (`year_gate = "reject_explicit"`) — postings that explicitly ask for final-year or pre-final-year students, are limited to 1st/3rd/4th-year students, ask for a graduating batch other than 2029, are limited to PhD/Master's/MBA students, or target high-school students. Open-ended windows that include 2029 (e.g. "graduating 2027 or later", "from 2028 onwards", "between 2028 and 2030") and preferred-not-required graduation years are **not** rejected. Postings that state no year stay visible with a quiet **"Year not stated — verify"** label; only postings that explicitly accept 2nd year / 2029 get **"2nd year eligible"**. `year_gate = "warn"` keeps mismatches with a caveat; `"off"` disables the gate.
+4. **Degree mismatch** (`degree_gate = "related"`) — rejects postings that explicitly require a non-CS/IT degree field (law, business, design, mechanical, civil, …). Optional/preferred degrees and "any discipline" wording are accepted.
+5. **Not a tech role** — non-tech internships (marketing, HR, talent acquisition, `Internal Audit`, `Data Center Security`, etc.) are rejected using title patterns plus description-based fallback for ambiguous titles like `Research Intern` or `Data Intern`.
+6. **Scam / fee red flags** (hard): asks for a registration / processing / security-deposit / training / kit fee, UPI/personal transfer/crypto payment, guaranteed placement/income promises, "contact only on WhatsApp/Telegram", or "no experience required + pay promise".
+7. **Suspicious URL** — non-`http(s)` links, URL shorteners (`bit.ly`, …) or raw IP addresses.
+8. **Excluded company** from `[preferences].excluded_companies`.
+9. **Unpaid at a company that is not on the reputable list** (when `unpaid_only_reputable = true`). Unpaid is allowed at reputable companies (score ≥ `min_reputation_for_unpaid`, default 0.8). Paid roles at genuine unknown companies are allowed.
+10. **Location policy** — on-site/hybrid roles outside India are rejected (`allow_onsite_outside_india = false`, since you cannot relocate); remote roles restricted to another region are eligible with the `-20` penalty and a work-authorization caveat (`allow_jobs_outside_india = true`); remote roles open to India/worldwide get `+5`; on-site/hybrid roles in India are neutral. Set `allow_onsite_outside_india = true` to also allow relocation roles (with `-25`), or `allow_jobs_outside_india = false` for India-only roles.
+
+**Label-only checks** (never reject): prior internship/experience requests and CGPA/GPA cut-offs are shown as `⚠ … verify` caveats on dashboard cards and in the digest. The CGPA value is not captured, so it is a label only, never a numeric comparison. Year/degree labels describe the posting's stated eligibility — not a guarantee of hire or of meeting unstated criteria.
 
 **Anti-scam boilerplate is not a scam.** Statements like *"We will never ask you to pay a fee…"* or *"recruiters will never ask for your bank details"* are neutralised clause-by-clause before matching, so genuine companies' disclaimer text does not trigger flags while a real request in a later sentence still does. Soft flags (free email address as contact, Aadhaar/PAN/bank documents mentioned) are kept as warnings and shown in the digest.
 
@@ -138,7 +142,7 @@ score     = clamp( (100 * (0.70 * relevance + 0.30 * quality) + location_adjust)
 - **Location adjustment** (India assumed): remote open to India/worldwide `+5` · on-site/hybrid in India `0` · remote restricted to another region `-20` · on-site/hybrid outside India `-25`. **Eligibility:** remote roles abroad are allowed in `config.toml`; on-site/hybrid roles abroad are rejected while `allow_onsite_outside_india = false`.
 - **Freshness**: full score within 14 days of posting, then −0.004/day with a floor of 0.65.
 - **Remote detection** prefers location/title wording ("Remote", "Anywhere in the World"), treats explicit hybrid/on-site markers as non-remote, and for city-specific locations trusts only explicit role-level description sentences ("this position is remote", "fully remote") — not company boilerplate like "remote-first company".
-- **Thresholds**: `min_match_score = 40` to appear as a match, `notify_min_score = 45` to be included in an email digest. A 2nd-year B.Tech can use the score breakdown in the dashboard to see *why* a role ranked where it did.
+- **Thresholds**: `min_match_score = 40` to appear as a match, `notify_min_score = 45` to be included in an email digest. A job must also pass every hard gate above (including the 2nd-year/2029 year gate and degree gate). Scores are rounded to one decimal before the threshold check so the stored score and the threshold decision agree. A 2nd-year B.Tech can use the score breakdown in the dashboard to see *why* a role ranked where it did.
 - **Semantic backend**: pure-Python TF-IDF works everywhere with zero installs. If `sentence-transformers` is installed (`requirements-optional.txt`), `mode = "auto"` uses MiniLM embeddings on CPU instead and falls back to TF-IDF on any failure.
 - **Optional local LLM**: TinyLlama explanations are **off by default** (`[llm] enabled = false`) and never required for scoring.
 
@@ -182,25 +186,26 @@ The dashboard gets a **Paid open-source opportunities** section (filter by kind,
 
 - Includes only **new, eligible** matches at or above `notify_min_score`, deduplicated by company + normalized title, capped at 20 per digest.
 - When enabled (`[paid_oss] include_in_digest = true`), the email also lists the top paid-OSS picks with explicit pay-kind labels, competition, caveats and official links. No separate OSS-only email is sent when there are no new internship matches.
-- Every card states source, matched skills, caveats ("Pay not stated — verify", "Company not on the reputable list", soft flags) and ends with the anti-fraud reminder.
+- Every card states the year label ("2nd year eligible" or "Year not stated — verify"), source, matched skills, caveats ("Pay not stated — verify", "Company not on the reputable list", prior-experience/CGPA verify labels, soft flags) and ends with the anti-fraud reminder.
 - **Only the items actually sent are marked notified** — including their cross-source duplicates; items beyond the digest limit stay pending for the next run.
 - If no email credentials are configured (or sending fails), the digest is saved to `data/outbox/digest_<timestamp>.html` + `digest_latest.html` and **nothing is marked notified**, so pending matches are sent once email is configured.
 - `--dry-run` writes the preview and does not send or mark anything.
 
 ### Interactive dashboard (`docs/index.html`)
 
-The static page (GitHub Pages or `internship_agent web`) behaves like a small app while staying a single self-contained file with no CDN or trackers:
+The static page (GitHub Pages or `internship_agent web`) behaves like a small app while staying a single self-contained file with no CDN or trackers. Its current design is a **modern broadsheet** — Newsreader headlines with Inter body text, ink on warm paper, one vermilion accent, squared 2px corners, quiet hairline rules and sentence-case labels. Fonts are bundled locally in `internship_agent/assets/fonts/` (with OFL licenses) and embedded at build time as WOFF2 data URIs, so the offline page renders identically without a font CDN. **Dark is the default**; a header toggle switches to light and persists the choice in `localStorage` (`ia-theme`).
 
 - **Section nav** — jump links to matches, paid OSS, career pages and *How it works*, with the current section underlined as you scroll.
 - **Search that covers both lists** — one box filters internships *and* paid-OSS opportunities (title, company, skills, reasons); `/` focuses it from anywhere, `Esc` clears it, and the × button appears while a query is active.
-- **Filters with live counts** — All / Remote / Official boards / Reputed / Paid stated / Saved show how many items each would show for the current query; paid OSS adds per-kind filters plus a Saved count.
+- **Filters with live counts** — All / 2nd year eligible / Remote / Official boards / Reputed / Paid stated / Saved show how many items each would show for the current query; paid OSS adds per-kind filters plus a Saved count.
+- **Year-gate transparency** — the hero/stat strip states the configured year gate (2nd year, graduating 2029), how many roles were filtered, and separates "2nd year eligible" from "Year not stated — verify" matches. The footer explains that year/degree labels are posting-language checks, not hiring guarantees.
 - **Sorting** — matches: best match, newest, company A–Z; paid OSS: best fit, closing soonest, highest pay.
 - **Shortlist** — Save on any card (localStorage, survives refreshes; the *Saved* filter gathers them). No account, no server.
 - **Score tiles explain themselves** — select any score tile to open its breakdown bars (tap again to close); a legend under the stats defines 70+ / 55–69 / under 55.
 - **Shareable state** — query, filters and sorts are mirrored into the URL hash (`#f=remote&q=python`), so a reload or shared link restores the same view.
 - **How it works** — a section spelling out both scoring formulas, the live paid-OSS weights (from `settings.weights`), gate effects and every pay label with its meaning.
 - **Scannable money** — paid-OSS cards show a large tabular-figure amount (`$1,500`) with its pay-kind label; full payout wording stays in the caveats panel.
-- **Quiet chrome** — one accent (actions/active/strong fit), sentence-case labels, 4px spacing grid, neutral chips, line-icon SVGs, focus rings for keyboard users, reduced-motion respected, light/dark theme persisted.
+- **Quiet chrome** — one accent (actions/active/strong fit), sentence-case labels, 4px spacing grid, neutral chips, line-icon SVGs, focus rings for keyboard users, reduced-motion respected, light/dark theme persisted, and no text below 11px.
 
 ---
 
@@ -294,6 +299,10 @@ Copy `.env.example` to `.env` (already git-ignored) and pick **one** option:
 | `unpaid_only_reputable` | `true` | Unpaid roles allowed only for reputable companies |
 | `min_reputation_for_unpaid` | `0.8` | Reputation threshold for unpaid roles |
 | `excluded_companies` / `priority_companies` | `[]` | Company name substrings to always exclude / boost |
+| `[eligibility] degree`, `year_of_study`, `graduation_year` | `"B.Tech CSE"`, `2`, `2029` | Student profile used by year and degree gates and labels |
+| `[eligibility] year_gate` | `"reject_explicit"` | `reject_explicit` drops explicit year/batch mismatches; `warn` keeps them with a caveat; `off` disables the gate |
+| `[eligibility] degree_gate` | `"related"` | `related` drops explicit non-CS/IT degree requirements; `off` disables the gate |
+| `[eligibility] flag_prior_experience`, `flag_cgpa_cutoff` | `true`, `true` | Label-only verify caveats (never hard gates) |
 | `[scoring] min_match_score` | `40` | Minimum score to count as a match (dashboard) |
 | `notify_min_score` | `45` | Minimum score for email digest inclusion |
 | `max_digest_items` / `max_dashboard_items` | `20` / `150` | Caps after dedupe |
@@ -467,7 +476,8 @@ internship_agent/
   storage.py                 SQLite schema and queries (jobs, matches, runs)
   pipeline.py                Profile → fetch → score → paid OSS → digest → dashboard orchestration
   dashboard.py               Builds docs/ data (matches + paid OSS) and writes the static page
-  dashboard_template.py      Self-contained HTML/CSS/JS dashboard (no CDN/trackers)
+  dashboard_template.py      Self-contained HTML/CSS/JS dashboard (modern broadsheet; no CDN/trackers)
+  assets/fonts/              Self-hosted Newsreader + Inter WOFF2 files and OFL licenses (embedded at build)
   web.py                     Local static file server
   profile/                   github.py, linkedin.py, pdf_text.py, builder.py
   sources/                   ats.py (Greenhouse/Lever/Ashby), amazon.py, feeds.py, base.py
@@ -483,19 +493,19 @@ docs/                        Generated dashboard served by GitHub Pages
 
 ---
 
-## Snapshot from the final live run (24 Dec 2026)
+## Snapshot from the final live dry run (25 Dec 2026)
 
-These numbers will change as boards update; they illustrate what to expect when only India-eligible roles are allowed:
+These numbers will change as boards update; they illustrate what to expect with the 2nd-year/2029 year gate and India remote-only location policy:
 
-- **64/64 sources reachable**, 705 active internship-titled listings stored (the rest of the fetched rows are non-intern roles filtered out at ingestion).
-- **Gates**: 358 rejected as not a tech internship, 52 graduate-only (PhD / Master's / MBA), 287 on-site/hybrid roles outside India rejected under the remote-only policy (`allow_onsite_outside_india = false`), 0 remote-restricted roles blocked (they are eligible with `-20`).
-- **8 eligible** overall; **4** shown on the dashboard (score ≥ 40); **3** cross the digest threshold (45):
-  1. **Amazon — SDE I Intern, Amazon University Talent Acquisition** (Bengaluru, India, on-site, official board) — **65.6**. Skills matched: Python, C++, DSA, Java, OOP. Pay not stated.
-  2. **Pinterest — Software Engineer Intern, AI Enablement (USA)** (remote, US-restricted, official Greenhouse board) — **59.4**. Skills matched: Python, Artificial Intelligence, C++, DSA, Java, JavaScript, TypeScript, Git. Paid (salary signal). **US-restricted remote role — verify you can legally work from India and check time zones.**
-  3. **Ritual — Software Engineer Intern** (remote, Anywhere in the World, curated board We Work Remotely) — **46.5**. Skills matched: Artificial Intelligence, Full Stack, Research. Company not on the reputable list and pay not stated → digest shows legitimacy/pay caveats.
-  - Also shown on the dashboard below the email threshold: **Brex — Software Engineer, Internship - 2027** (São Paulo, Brazil, remote, official Greenhouse board) — **43.8** (Brazil-restricted remote, verify work authorization).
-- On-site/hybrid roles in the US/Europe (Stripe, Airbnb, Coinbase, Databricks, Notion, Ramp, …) are intentionally rejected because you can't work there on-site; remote roles outside India are welcome with the work-authorization caveat and penalty.
-- This is why the agent's value is filtering + honest caveats, not flooding you with 100 "matches" you cannot take.
+- **65/65 sources reachable**, 718 active internship-titled listings stored (the rest of the fetched rows are non-intern roles filtered out at ingestion).
+- **Gates**: 200 rejected by the year gate (132 wrong graduation batch, 47 final/pre-final-year-only, 17 PhD/Master's/MBA-only, 3 other-year-only, 1 high-school), 148 by the degree gate, 132 as not a tech internship, 49 by the graduate-only title gate, and 186 on-site/hybrid roles outside India under the remote-only policy (`allow_onsite_outside_india = false`). **3 passed all hard gates.**
+- **2 shown on the dashboard** (score ≥ 40); **1 crosses the digest threshold** (45). Both shown roles are from Astra, in India, with **"Year not stated — verify"**:
+  1. **Konovo — Quality Assurance Intern** (Bangalore, India, on-site/hybrid, Astra) — **55.5**. Skills matched: Java, JavaScript, SQL, Git. Matches 4 of your skills; pay signal ₹35,000–₹60,000/month (estimated); company not on the reputable list — verify legitimacy; year not stated — verify. Crosses the digest threshold.
+  2. **JLL — Intern - Tech & AI Automation** (Gurugram, India, on-site/hybrid, Astra) — **40.0**. Skills matched: LLM & Agents, Artificial Intelligence. Pay signal ₹40,000–₹75,000/month (estimated); year not stated — verify. Below the 45 digest threshold.
+  - Third role passing all hard gates: **Labelbox — Cyber Security Intern (contract)** (remote, US-restricted, official Greenhouse board) — **23.2**, below the 40 dashboard threshold and also year-unstated.
+- **No explicit "2nd year eligible" role in India/remote** appeared in this snapshot; many explicit 2nd-year/2029-compatible roles were on-site abroad (e.g. Amazon, Ramp, MongoDB) and were rejected by the location policy, not the year gate.
+- The dry-run digest preview is in `data/outbox/digest_latest.html`; nothing was emailed or marked notified. On-site/hybrid roles in the US/Europe are intentionally rejected because you cannot work there on-site; remote roles outside India are welcome with the work-authorization caveat and penalty.
+- This is why the agent's value is filtering + honest caveats, not flooding you with 100 "matches" you cannot take — and why unstated-year matches stay clearly marked for verification instead of being called guaranteed.
 
 ### Paid OSS snapshot (25 Dec 2026)
 
@@ -510,6 +520,7 @@ These numbers will change as boards update; they illustrate what to expect when 
 - **Scoring is heuristic, not a guarantee.** TF-IDF + keywords + curated reputation/trust lists can miss good roles (e.g., a startup not on the list) and occasionally overrate one. Every digest item tells you its source, pay signal and caveats.
 - **"Genuine" is best-effort.** Official ATS boards are trusted most; curated/aggregator listings get extra checks and a "verify on the company site" reminder. The agent cannot verify a company's legal existence.
 - **Scam filtering is pattern-based.** It catches common fee/UPI/WhatsApp/guarantee patterns and neutralises standard anti-scam boilerplate, but new scam wording can slip through. **Never pay any registration, training, kit or deposit fee, never share Aadhaar/PAN/bank details before a written offer, and apply through the company's official careers page.**
+- **Year/degree eligibility checks read posting language, not HR systems.** They cover common phrases (final-year, graduation batches, 1st–4th-year-only, PhD/Master's-only, degree fields), but unusual wording can be missed or misread. "Year not stated — verify" means the posting did not state a year; "2nd year eligible" means its stated criteria match yours, not that you will be hired or pass every unstated screen. Prior-experience and CGPA cut-offs are flagged for you to verify, not compared numerically. Re-check the official posting before applying.
 - **Remote heuristics are imperfect.** "Remote" listings restricted to the US in their description (when not stated in the location field) may still be treated as global — check work authorization and time-zone requirements before applying.
 - **India is assumed.** Location-fit regexes live in `internship_agent/scoring/location_fit.py`; adjust them if you are based elsewhere.
 - **Freshness/expiry**: jobs missing from a source that answered are deactivated immediately; jobs from failed sources stay active up to 7 days. Always confirm the posting is still live.

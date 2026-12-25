@@ -24,6 +24,22 @@ Source of truth: `config.toml`, overridable by environment variables in `.env` (
 | `freshness_grace_days` | `14` | Days before gentle score decay starts |
 | `skill_weight` / `semantic_weight` / `role_weight` | `0.55 / 0.25 / 0.20` | Relevance weights (normalized if they do not sum to 1) |
 
+## Eligibility (`[eligibility]`)
+
+| Key | Current value | Meaning |
+|---|---|---|
+| `degree` | `"B.Tech CSE"` | Degree label shown in dashboard/CLI eligibility summary |
+| `year_of_study` | `2` | Current year of study used for explicit-year labels and mismatches |
+| `graduation_year` | `2029` | Graduation batch (started 2025, 4-year B.Tech); other explicit batches are mismatches |
+| `year_gate` | `"reject_explicit"` | `reject_explicit` drops explicit year/batch mismatches; `warn` keeps them with a caveat; `off` disables the gate |
+| `degree_gate` | `"related"` | `related` drops explicit non-CS/IT degree requirements (law, business, design, mechanical, …); `off` disables the gate |
+| `flag_prior_experience` | `true` | Adds a verify caveat when a posting asks for prior internship/experience; never a hard gate |
+| `flag_cgpa_cutoff` | `true` | Adds a verify caveat when a posting mentions CGPA/GPA; label only (no CGPA value captured), never a hard gate |
+
+Year-gate logic (`assess_year_eligibility` in `taxonomy.py`): explicit final/pre-final-year-only, 1st/3rd/4th-year-only, PhD/Master's/MBA-only, high-school-only and wrong-graduation-batch language is a **mismatch**. Open-ended windows including 2029 ("2027 or later", "from 2028 onwards", "between 2028 and 2030") and preferred-not-required years are accepted, not rejected. Explicit acceptance of 2nd year / 2029 / all years yields **"2nd year eligible"**; no year statement stays visible as **"Year not stated — verify"**. Do not imply a guaranteed hire or treat "Year not stated" as verified eligibility.
+
+Dashboard/digest data fields: `eligibility`, `year_eligible_matches`, `year_unstated_matches`, `year_filtered_out`, `degree_filtered_out`, `filtered_by_gate`, and per-match `yearFit`, `yearLabel`, `yearReason`, `yearEvidence`, `priorExperience`, `cgpaCutoff`, `caveats`.
+
 ### Score formula (0–100)
 
 ```
@@ -47,12 +63,14 @@ score     = clamp((100 * (0.70 * relevance + 0.30 * quality) + location_adjust) 
 
 1. Title is not an internship.
 2. Graduate-only title (PhD / doctoral / Master's / MBA / JD / MD).
-3. Not a tech role — title patterns plus description fallback for ambiguous titles like `Research Intern` or `Data Intern`.
-4. Scam/fee red flags: registration / processing / security-deposit / training / kit fee, UPI/personal transfer/crypto payment, guaranteed placement/income, "contact only on WhatsApp/Telegram", or "no experience required + pay promise".
-5. Suspicious URL: non-`http(s)`, shorteners (`bit.ly`, ...), or raw IP addresses.
-6. Company matches `excluded_companies`.
-7. Unpaid at a company not reputable enough (when `unpaid_only_reputable = true`).
-8. Location policy: on-site/hybrid outside India rejected when `allow_onsite_outside_india = false`; remote-restricted roles abroad allowed only when `allow_jobs_outside_india = true` (with `-20`).
+3. Year mismatch when `year_gate = "reject_explicit"`: final/pre-final-year-only, other-year-only (1st/3rd/4th), PhD/Master's/MBA-only, high-school-only, or explicit graduation batch other than 2029. Unstated years are kept as "Year not stated — verify".
+4. Degree mismatch when `degree_gate = "related"`: explicit non-CS/IT degree field (law, business, design, mechanical, civil, …); optional/preferred degrees and "any discipline" pass.
+5. Not a tech role — title patterns plus description fallback for ambiguous titles like `Research Intern` or `Data Intern`.
+6. Scam/fee red flags: registration / processing / security-deposit / training / kit fee, UPI/personal transfer/crypto payment, guaranteed placement/income, "contact only on WhatsApp/Telegram", or "no experience required + pay promise".
+7. Suspicious URL: non-`http(s)`, shorteners (`bit.ly`, ...), or raw IP addresses.
+8. Company matches `excluded_companies`.
+9. Unpaid at a company not reputable enough (when `unpaid_only_reputable = true`).
+10. Location policy: on-site/hybrid outside India rejected when `allow_onsite_outside_india = false`; remote-restricted roles abroad allowed only when `allow_jobs_outside_india = true` (with `-20`).
 
 Anti-scam boilerplate (e.g. "we will never ask you to pay a fee", "recruiters will never ask for bank details") is neutralized clause-by-clause before flags, so honest disclaimers do not trigger flags while a real request in a later sentence still does. Soft flags (free email contact, Aadhaar/PAN/bank docs mentioned) remain warnings in the digest.
 

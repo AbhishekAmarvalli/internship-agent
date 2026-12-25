@@ -319,6 +319,15 @@ def _cmd_status(cfg: Config, args: argparse.Namespace) -> int:
             "ashby_boards": len(cfg.sources.ashby),
             "feeds": [n for n in ("amazon", "remotive", "arbeitnow", "remoteok", "weworkremotely", "himalayas", "jobicy", "workingnomads") if getattr(cfg.sources, n, False)],
         },
+        "eligibility": {
+            "degree": cfg.eligibility.degree,
+            "year_of_study": cfg.eligibility.year_of_study,
+            "graduation_year": cfg.eligibility.graduation_year,
+            "year_gate": cfg.eligibility.year_gate,
+            "degree_gate": cfg.eligibility.degree_gate,
+            "flag_prior_experience": cfg.eligibility.flag_prior_experience,
+            "flag_cgpa_cutoff": cfg.eligibility.flag_cgpa_cutoff,
+        },
         "thresholds": {
             "min_match_score": cfg.scoring.min_match_score,
             "notify_min_score": cfg.scoring.notify_min_score,

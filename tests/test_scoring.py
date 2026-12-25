@@ -364,6 +364,112 @@ class ScoreJobsTests(unittest.TestCase):
             self.assertIn("Graduate-only", res[f"g{i}"].reject_reason, t)
 
 
+class EligibilityGateTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.cfg = make_config(
+            self.tmp.name,
+            """
+[eligibility]
+degree = "B.Tech CSE"
+year_of_study = 2
+graduation_year = 2029
+year_gate = "reject_explicit"
+degree_gate = "off"
+flag_prior_experience = true
+flag_cgpa_cutoff = true
+""",
+        )
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _score(self, jobs: list[Job], cfg=None):
+        cfg = cfg or self.cfg
+        engine = SimilarityEngine(PROFILE.text, mode="off")
+        return {m.job_uid: m for m in score_jobs(PROFILE, jobs, cfg, now=NOW, engine=engine)}
+
+    def test_year_gate_rejects_explicit_mismatches_and_labels_fits(self) -> None:
+        jobs = [
+            make_job(uid="eligible", description="Open to 2nd year B.Tech students. Build Python APIs and SQL pipelines."),
+            make_job(uid="unstated", description="Build backend services with Python, SQL and machine learning."),
+            make_job(uid="final", description="Open to final-year students. Build Python APIs and SQL pipelines."),
+            make_job(uid="batch", description="Graduating in 2028. Build Python APIs and SQL pipelines."),
+            make_job(uid="third", description="Only 3rd year engineering students may apply. Python SQL."),
+        ]
+        res = self._score(jobs)
+
+        self.assertTrue(res["eligible"].eligible, res["eligible"].reject_reason)
+        self.assertEqual(res["eligible"].breakdown["year_fit"], "eligible")
+        self.assertEqual(res["eligible"].breakdown["year_label"], "2nd year eligible")
+        self.assertTrue(res["eligible"].reasons[0].startswith("2nd year eligible"))
+
+        self.assertTrue(res["unstated"].eligible, res["unstated"].reject_reason)
+        self.assertEqual(res["unstated"].breakdown["year_fit"], "unstated")
+        self.assertEqual(res["unstated"].breakdown["year_label"], "Year not stated — verify")
+        self.assertIn("Year not stated", res["unstated"].reasons[0])
+
+        for uid, category in (("final", "final_year"), ("batch", "graduation_year"), ("third", "other_year")):
+            m = res[uid]
+            self.assertFalse(m.eligible, uid)
+            self.assertIn("Year mismatch", m.reject_reason, uid)
+            self.assertEqual(m.score, 0.0, uid)
+            self.assertEqual(m.breakdown["gate"], "year_of_study", uid)
+            self.assertEqual(m.breakdown["year_category"], category, uid)
+            self.assertTrue(m.breakdown["year_evidence"], uid)
+
+    def test_warn_mode_keeps_mismatch_with_caveat(self) -> None:
+        cfg = make_config(
+            self.tmp.name,
+            "[eligibility]\nyear_of_study = 2\ngraduation_year = 2029\nyear_gate = \"warn\"\n",
+        )
+        res = self._score(
+            [make_job(uid="final", description="Open to final-year students. Build Python APIs.")],
+            cfg,
+        )
+        m = res["final"]
+        self.assertTrue(m.eligible)
+        self.assertEqual(m.breakdown["year_fit"], "mismatch")
+        self.assertEqual(m.breakdown["year_label"], "Year mismatch — verify")
+        self.assertTrue(any("Year mismatch" in c for c in m.breakdown["eligibility_caveats"]))
+
+    def test_degree_gate_rejects_unrelated_required_degree(self) -> None:
+        cfg = make_config(
+            self.tmp.name,
+            "[eligibility]\nyear_of_study = 2\ngraduation_year = 2029\ndegree_gate = \"related\"\n",
+        )
+        jobs = [
+            make_job(uid="cs", description="Pursuing a bachelor's degree in Computer Science. Build Python services."),
+            make_job(uid="law", title="Legal Intern", description="Currently pursuing a degree in law. Draft contracts."),
+            make_job(uid="ops", title="Operations Intern", description="Pursuing a degree in business administration. Build Python SQL dashboards."),
+        ]
+        res = self._score(jobs, cfg)
+        self.assertTrue(res["cs"].eligible, res["cs"].reject_reason)
+        self.assertFalse(res["law"].eligible)
+        self.assertEqual(res["law"].breakdown["gate"], "degree")
+        self.assertFalse(res["ops"].eligible)
+        self.assertIn("Degree mismatch", res["ops"].reject_reason)
+
+    def test_prior_experience_and_cgpa_are_label_only(self) -> None:
+        jobs = [
+            make_job(uid="caveats", description="Build Python SQL pipelines. Prior internship experience is required. Minimum CGPA of 7.5."),
+            make_job(uid="clean", description="Build Python SQL pipelines. No prior experience required."),
+        ]
+        res = self._score(jobs)
+        m = res["caveats"]
+        self.assertTrue(m.eligible, m.reject_reason)
+        self.assertTrue(m.breakdown["prior_experience_flag"])
+        self.assertTrue(m.breakdown["cgpa_cutoff_flag"])
+        self.assertTrue(m.breakdown["prior_experience_evidence"])
+        self.assertIn("7.5", m.breakdown["cgpa_cutoff_evidence"])
+        caveats = " ".join(m.breakdown["eligibility_caveats"])
+        self.assertIn("Prior internship/experience requested", caveats)
+        self.assertIn("CGPA cut-off mentioned", caveats)
+        self.assertEqual(len(m.breakdown["eligibility_caveats"]), 2)
+        self.assertFalse(res["clean"].breakdown["prior_experience_flag"])
+        self.assertFalse(res["clean"].breakdown["cgpa_cutoff_flag"])
+
+
 class ScamClauseTests(unittest.TestCase):
     def test_dismantled_boilerplate_but_real_request_kept(self) -> None:
         text = (

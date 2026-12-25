@@ -23,6 +23,7 @@ Quick guardrails:
 - Do not send a real email unless the user asks or the scheduled workflow is already configured; use `--dry-run` first.
 - Listings are heuristic, not guaranteed genuine; surface caveats and never pay fees.
 - Keep remote-only outside India (`allow_onsite_outside_india = false`) unless asked to change it.
+- Keep the 2nd-year / graduating-2029 year gate and CS/IT degree gate strict (`[eligibility]`): mismatches filtered, unstated years marked "Year not stated — verify", never imply a guaranteed hire.
 - Bot commits update `data/profile.json` and `docs/`; `git pull --rebase origin main` before pushing.
 
 Supporting references (relative to this skill directory):

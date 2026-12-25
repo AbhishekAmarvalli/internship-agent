@@ -97,11 +97,21 @@ def run_once(
         store.save_matches(matches, to_iso(score_now))
         eligible = [m for m in matches if m.eligible]
         above = [m for m in eligible if m.score >= cfg.scoring.min_match_score]
+        gates: dict[str, int] = {}
+        for m in matches:
+            if m.eligible:
+                continue
+            gate = (m.breakdown or {}).get("gate")
+            if gate:
+                gates[str(gate)] = gates.get(str(gate), 0) + 1
         summary["score"] = {
             "jobs_scored": len(active_jobs),
             "eligible": len(eligible),
             "shown": len(above),
             "top_score": max((m.score for m in above), default=0.0),
+            "filtered_by_gate": gates,
+            "year_filtered_out": int(gates.get("year_of_study") or 0),
+            "degree_filtered_out": int(gates.get("degree") or 0),
         }
 
         # 3b) paid open-source opportunities (curated + live bounties) ------

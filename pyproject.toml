@@ -21,3 +21,6 @@ intern-agent = "internship_agent.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["internship_agent*"]
+
+[tool.setuptools.package-data]
+internship_agent = ["assets/fonts/*.woff2", "assets/fonts/*.txt"]

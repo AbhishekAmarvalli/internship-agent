@@ -71,6 +71,26 @@ class Preferences:
 
 
 @dataclass
+class EligibilityConfig:
+    """Who the candidate is, so postings that exclude them are gated out."""
+    degree: str = ""
+    year_of_study: int = 0  # 0 = year-of-study gate disabled
+    graduation_year: int = 0  # 0 = graduation-year matching disabled
+    year_gate: str = "reject_explicit"  # reject_explicit | warn | off
+    degree_gate: str = "off"  # related | off
+    flag_prior_experience: bool = False
+    flag_cgpa_cutoff: bool = False
+
+    @property
+    def year_gate_active(self) -> bool:
+        return self.year_of_study > 0 and self.year_gate != "off"
+
+    @property
+    def degree_gate_active(self) -> bool:
+        return self.degree_gate == "related"
+
+
+@dataclass
 class ScoringConfig:
     min_match_score: float = 40.0
     notify_min_score: float = 45.0
@@ -186,6 +206,7 @@ class Config:
     profile: ProfileConfig
     preferences: Preferences
     scoring: ScoringConfig
+    eligibility: EligibilityConfig
     sources: SourcesConfig
     embeddings: EmbeddingsConfig
     llm: LlmConfig
@@ -294,6 +315,18 @@ def load_config(
         priority_companies=_list_str(pr.get("priority_companies", [])),
     )
 
+    el = _sec(raw, "eligibility")
+    el_defaults = EligibilityConfig()
+    eligibility = EligibilityConfig(
+        degree=str(el.get("degree", "")).strip(),
+        year_of_study=int(el.get("year_of_study", 0) or 0),
+        graduation_year=int(el.get("graduation_year", 0) or 0),
+        year_gate=str(el.get("year_gate", el_defaults.year_gate)).strip().lower() or el_defaults.year_gate,
+        degree_gate=str(el.get("degree_gate", el_defaults.degree_gate)).strip().lower() or el_defaults.degree_gate,
+        flag_prior_experience=bool(el.get("flag_prior_experience", el_defaults.flag_prior_experience)),
+        flag_cgpa_cutoff=bool(el.get("flag_cgpa_cutoff", el_defaults.flag_cgpa_cutoff)),
+    )
+
     sc = _sec(raw, "scoring")
     scoring = ScoringConfig(
         min_match_score=float(sc.get("min_match_score", 40.0)),
@@ -397,6 +430,7 @@ def load_config(
         profile=profile,
         preferences=preferences,
         scoring=scoring,
+        eligibility=eligibility,
         sources=sources,
         embeddings=embeddings,
         llm=llm,

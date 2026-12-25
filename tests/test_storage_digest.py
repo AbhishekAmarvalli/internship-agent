@@ -245,6 +245,51 @@ class DigestTests(unittest.TestCase):
         self.assertIn("Apply: https://example.com/apply?a=1&b=2", text)
         self.assertIn("Verify every posting", text)
 
+    def test_render_digest_shows_year_label_and_verification_caveats(self) -> None:
+        matches = [
+            {
+                "score": 72.0, "title": "Software Engineer Intern", "company": "Acme",
+                "location": "Remote", "remote": True, "pay": "paid", "tier": "official",
+                "url": "https://example.com/apply",
+                "breakdown": {
+                    "skill": 0.8,
+                    "year_fit": "eligible",
+                    "year_label": "2nd year eligible",
+                    "eligibility_caveats": ["CGPA cut-off mentioned (CGPA 7.5) — verify you meet it"],
+                },
+                "reasons": [
+                    "2nd year eligible — Posting explicitly accepts 2nd year students",
+                    "Matches your skills",
+                    "⚠ CGPA cut-off mentioned (CGPA 7.5) — verify you meet it",
+                ],
+                "gaps": [],
+            },
+            {
+                "score": 60.0, "title": "Data Intern", "company": "Beta",
+                "location": "Remote", "remote": True, "pay": "unknown", "tier": "curated",
+                "url": "https://example.com/beta",
+                "breakdown": {
+                    "skill": 0.6,
+                    "year_fit": "unstated",
+                    "year_label": "Year not stated — verify",
+                    "eligibility_caveats": ["Prior internship/experience requested — verify you meet it"],
+                },
+                "reasons": ["Year not stated — verify the posting accepts 2nd year students", "Matches your skills"],
+                "gaps": [],
+            },
+        ]
+        _subject, html, text = render_digest(self.profile, matches, NOW)
+        self.assertIn("2nd year eligible", html)
+        self.assertIn("Year not stated — verify", html)
+        self.assertIn("CGPA cut-off mentioned", html)
+        self.assertEqual(html.count("CGPA cut-off mentioned"), 1)
+        self.assertIn("Prior internship/experience requested", html)
+        self.assertIn("2nd year eligible", text)
+        self.assertIn("Year not stated — verify", text)
+        self.assertIn("! CGPA cut-off mentioned", text)
+        self.assertEqual(text.count("CGPA cut-off mentioned"), 1)
+        self.assertIn("! Prior internship/experience requested", text)
+
 
 if __name__ == "__main__":
     unittest.main()

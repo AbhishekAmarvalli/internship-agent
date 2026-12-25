@@ -1,9 +1,11 @@
 """Static dashboard generation: docs/index.html + matches.js + matches.json."""
 from __future__ import annotations
 
+import base64
 import json
 import logging
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -13,9 +15,48 @@ from .models import Profile, SourceReport
 from .notify.digest import dedupe_matches
 from .oss import build_oss_results, load_oss_results
 from .storage import Store
+from .taxonomy import year_label
 from .textutil import to_iso, utc_now
 
 log = logging.getLogger(__name__)
+
+_FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts"
+_EMBEDDED_FONTS = (
+    ("Newsreader", "newsreader-latin.woff2", "400 600"),
+    ("Inter", "inter-latin.woff2", "400 600"),
+)
+
+
+@lru_cache(maxsize=1)
+def _embedded_font_css() -> str:
+    """Return @font-face CSS with the local WOFF2 fonts embedded as data URIs.
+
+    The dashboard is published as a standalone static page, so it must not call
+    a font CDN. Every requested face is inlined; missing files are skipped so
+    the page still falls back to system fonts instead of breaking.
+    """
+    faces: list[str] = []
+    for family, filename, weight in _EMBEDDED_FONTS:
+        path = _FONT_DIR / filename
+        if not path.is_file():
+            log.warning("Embedded dashboard font missing: %s", path)
+            continue
+        encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+        faces.append(
+            "@font-face { "
+            f'font-family: "{family}"; '
+            "font-style: normal; "
+            f"font-weight: {weight}; "
+            "font-display: swap; "
+            f'src: url("data:font/woff2;base64,{encoded}") format("woff2"); '
+            "}"
+        )
+    return "\n  ".join(faces)
+
+
+def _render_index_html() -> str:
+    return INDEX_HTML.replace("/*__EMBEDDED_FONTS__*/", _embedded_font_css())
+
 
 CAREER_LINKS: list[dict[str, str]] = [
     {"name": "Google", "url": "https://www.google.com/about/careers/applications/jobs/results/?q=intern&hl=en"},
@@ -57,6 +98,13 @@ def _compact_match(m: dict[str, Any]) -> dict[str, Any]:
         "reasons": m.get("reasons") or [],
         "gaps": m.get("gaps") or [],
         "reputable": float(b.get("reputation") or 0) >= 0.8,
+        "yearFit": b.get("year_fit") or "off",
+        "yearLabel": b.get("year_label") or "",
+        "yearReason": b.get("year_reason") or "",
+        "yearEvidence": b.get("year_evidence") or "",
+        "priorExperience": bool(b.get("prior_experience_flag")),
+        "cgpaCutoff": bool(b.get("cgpa_cutoff_flag")),
+        "caveats": b.get("eligibility_caveats") or [],
         "breakdown": {
             "skill": b.get("skill"),
             "semantic": b.get("semantic"),
@@ -70,6 +118,8 @@ def _compact_match(m: dict[str, Any]) -> dict[str, Any]:
             "reputation_label": b.get("reputation_label") or "",
             "canonical_company": b.get("canonical_company") or "",
             "llm_note": b.get("llm_note") or "",
+            "prior_experience_evidence": b.get("prior_experience_evidence") or "",
+            "cgpa_cutoff_evidence": b.get("cgpa_cutoff_evidence") or "",
         },
     }
 
@@ -115,6 +165,10 @@ def build_dashboard_data(
         oss_items = oss_results["items"]
 
     base_stats = store.stats(cfg.scoring.notify_min_score)
+    try:
+        gate_counts = store.gate_counts()
+    except Exception:
+        gate_counts = {}
     ok_reports = [r for r in reports if r.ok]
     failed = [r for r in reports if not r.ok]
     fetch = (run_summary or {}).get("fetch") or {}
@@ -162,6 +216,19 @@ def build_dashboard_data(
             "notify_ready": base_stats.get("notify_ready", 0),
             "paid_oss_shown": len(oss_items),
             "paid_oss_live": int(oss_summary.get("live_active") or 0),
+            "year_eligible_matches": sum(1 for m in matches if m["yearFit"] == "eligible"),
+            "year_unstated_matches": sum(1 for m in matches if m["yearFit"] == "unstated"),
+            "year_filtered_out": int(gate_counts.get("year_of_study") or 0),
+            "degree_filtered_out": int(gate_counts.get("degree") or 0),
+            "filtered_by_gate": gate_counts,
+        },
+        "eligibility": {
+            "degree": cfg.eligibility.degree,
+            "year_of_study": cfg.eligibility.year_of_study,
+            "year_label": year_label(cfg.eligibility.year_of_study),
+            "graduation_year": cfg.eligibility.graduation_year,
+            "year_gate": cfg.eligibility.year_gate,
+            "degree_gate": cfg.eligibility.degree_gate,
         },
         "matches": matches,
         "paid_oss": oss_results or {"enabled": False, "items": [], "summary": {}},
@@ -190,7 +257,7 @@ def write_dashboard(
         "window.AGENT_DATA = " + json.dumps(data, ensure_ascii=False) + ";\n",
         encoding="utf-8",
     )
-    (docs / "index.html").write_text(INDEX_HTML, encoding="utf-8")
+    (docs / "index.html").write_text(_render_index_html(), encoding="utf-8")
     return {
         "docs_dir": str(docs),
         "index": str(docs / "index.html"),

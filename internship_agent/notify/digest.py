@@ -53,6 +53,26 @@ def _e(value: Any) -> str:
     return html.escape(str(value if value is not None else ""), quote=True)
 
 
+def _split_reasons(m: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """Separate ordinary reasons from warning/caveat lines (without duplication)."""
+    plain: list[str] = []
+    warns: list[str] = []
+    for raw in m.get("reasons") or []:
+        text = str(raw)
+        if text.startswith("⚠"):
+            text = text.lstrip("⚠").strip()
+            if text and text not in warns:
+                warns.append(text)
+        elif text:
+            plain.append(text)
+    b = m.get("breakdown") or {}
+    for caveat in b.get("eligibility_caveats") or []:
+        text = str(caveat).strip()
+        if text and text not in warns:
+            warns.append(text)
+    return plain, warns
+
+
 _PAY_KIND_LABEL = {
     "guaranteed": "Guaranteed stipend",
     "bounty": "Cash bounty",
@@ -88,9 +108,12 @@ def render_digest(
     ]
     for i, m in enumerate(matches, 1):
         b = m.get("breakdown") or {}
-        reasons = m.get("reasons") or []
+        plain_reasons, warn_reasons = _split_reasons(m)
         lines.append(f"{i}. [{m.get('score', 0):.0f}/100] {m.get('title', '')} — {m.get('company', '')}")
         meta = []
+        year_label = str(b.get("year_label") or "").strip()
+        if year_label:
+            meta.append(year_label)
         if m.get("remote"):
             meta.append("Remote")
         if m.get("location"):
@@ -103,8 +126,10 @@ def render_digest(
             meta.append("Pay not stated")
         if meta:
             lines.append("   " + " · ".join(meta))
-        for r in reasons[:4]:
+        for r in plain_reasons[:4]:
             lines.append(f"   - {r}")
+        for w in warn_reasons[:4]:
+            lines.append(f"   ! {w}")
         if m.get("gaps"):
             lines.append("   Gaps to learn: " + ", ".join(m["gaps"][:5]))
         if m.get("url"):
@@ -142,10 +167,17 @@ def render_digest(
     cards: list[str] = []
     for m in matches:
         b = m.get("breakdown") or {}
-        reasons = m.get("reasons") or []
+        plain_reasons, warn_reasons = _split_reasons(m)
         gaps = m.get("gaps") or []
         chips: list[str] = []
         chip = 'display:inline-block;padding:3px 9px;border-radius:999px;background:#eef0ec;color:#1c2b25;font-size:12px;margin:0 5px 5px 0;'
+        year_fit = str(b.get("year_fit") or "")
+        year_label = str(b.get("year_label") or "").strip()
+        if year_label and year_fit in {"eligible", "unstated", "mismatch"}:
+            ystyle = ("color:#245c45;font-weight:600;border:1px solid #245c45;background:transparent;"
+                      if year_fit == "eligible" else
+                      "color:#8a6218;" if year_fit == "mismatch" else "color:#5f646b;")
+            chips.append(f'<span style="{chip}{ystyle}">{_e(year_label)}</span>')
         chips.append(f'<span style="{chip}">{"Remote" if m.get("remote") else "On-site / hybrid"}</span>')
         if m.get("location"):
             chips.append(f'<span style="{chip}">{_e(m.get("location"))}</span>')
@@ -160,7 +192,10 @@ def render_digest(
             chips.append(f'<span style="{chip}color:#0e6f5c;">Official board</span>')
 
         reason_html = "".join(
-            f'<li style="margin:0 0 4px 0;">{_e(r)}</li>' for r in reasons[:5]
+            f'<li style="margin:0 0 4px 0;">{_e(r)}</li>' for r in plain_reasons[:5]
+        )
+        reason_html += "".join(
+            f'<li style="margin:0 0 4px 0;color:#8a6218;">{_e(w)}</li>' for w in warn_reasons[:4]
         )
         gaps_html = ""
         if gaps:

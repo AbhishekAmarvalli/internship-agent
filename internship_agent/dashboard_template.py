@@ -1,223 +1,294 @@
 """Static, self-contained dashboard template (no external assets or CDNs)."""
 
 INDEX_HTML = r"""<!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#151412">
 <title>Internship Agent — your verified matches</title>
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("ia-theme");
+    document.documentElement.dataset.theme = (t === "light" || t === "dark") ? t : "dark";
+  } catch (e) {}
+})();
+</script>
 <style>
+  /* Newsreader + Inter are self-hosted and embedded at build time (no CDN). */
+  /*__EMBEDDED_FONTS__*/
+
+  /* Modern broadsheet: Newsreader + Inter, vermilion accent, dark by default. */
   :root {
-    --bg:#f5f4ef; --surface:#ffffff; --surface2:#faf9f5; --ink:#16181b; --muted:#5f646b;
-    --line:#e4e1d8; --chip:#eeebe2; --accent:#0e6f5c; --accent-2:#0a5446; --accent-ink:#ffffff;
-    --high:#0e6f5c; --mid:#8a6a1c; --danger:#a13b2a; --warn-bg:#fbf3df;
-    --shadow: 0 1px 2px rgba(20,20,20,.05), 0 10px 30px rgba(20,20,20,.05);
-    --radius:14px; --r-ctl:8px; --r-chip:6px;
-    --t: 150ms ease;
+    --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --bg: #fbfaf7; --surface: #ffffff; --raise: #f1efe9;
+    --ink: #141312; --ink-2: #4b4844; --muted: #706c66;
+    --line: rgba(20, 19, 18, .14); --line-strong: rgba(20, 19, 18, .35);
+    --accent: #b3441f; --accent-ink: #ffffff; --accent-soft: #f7e8e0;
+    --danger: #9a3b2e; --warn: #8a6218; --warn-bg: #f6eedf;
+    --radius: 2px; --ctl: 2px;
+    --ease: cubic-bezier(.22, 1, .36, 1);
   }
   [data-theme="dark"] {
-    --bg:#101214; --surface:#181b1e; --surface2:#1d2125; --ink:#eef0f2; --muted:#9aa1a9;
-    --line:#2a2f34; --chip:#23282d; --accent:#5ad2b4; --accent-2:#8ae6cf; --accent-ink:#06221b;
-    --high:#5ad2b4; --mid:#e3bd63; --danger:#f08b76; --warn-bg:#2a2417;
-    --shadow: none;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg:#101214; --surface:#181b1e; --surface2:#1d2125; --ink:#eef0f2; --muted:#9aa1a9;
-      --line:#2a2f34; --chip:#23282d; --accent:#5ad2b4; --accent-2:#8ae6cf; --accent-ink:#06221b;
-      --high:#5ad2b4; --mid:#e3bd63; --danger:#f08b76; --warn-bg:#2a2417;
-      --shadow: none;
-    }
+    --bg: #151412; --surface: #1b1a17; --raise: #24221e;
+    --ink: #eeeae0; --ink-2: #b3aca1; --muted: #8d867b;
+    --line: rgba(238, 234, 224, .11); --line-strong: rgba(238, 234, 224, .30);
+    --accent: #ee9f7c; --accent-ink: #2d1308; --accent-soft: #2b1e18;
+    --danger: #e08b7c; --warn: #d8b46a; --warn-bg: #2a2417;
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {
-    margin:0; background:var(--bg); color:var(--ink);
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
   }
   a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; }
+  a:hover { text-decoration: underline; text-underline-offset: 2px; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
-  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
-  .ico { width:16px; height:16px; flex:none; stroke-width:1.5; }
-  .num, .n, .fig, .cnt, .val { font-variant-numeric: tabular-nums; }
-
-  header.top { border-bottom: 1px solid var(--line); background: var(--surface); }
-  .top-inner { display:flex; align-items:center; justify-content:space-between; gap:16px; padding: 16px 0; flex-wrap: wrap; }
-  .brand { display:flex; align-items:baseline; gap:12px; flex-wrap: wrap; }
-  .brand h1 { margin:0; font-family: Georgia, "Times New Roman", serif; font-weight: 600; font-size: 21px; }
-  .brand span { color: var(--muted); font-size: 13px; }
-  .top-actions { display:flex; align-items:center; gap:8px; }
-  .pill { display:inline-flex; align-items:center; padding: 4px 12px; border-radius: var(--r-chip); background: var(--chip); color: var(--muted); font-size: 12px; white-space: nowrap; }
   button, select, input { font: inherit; color: inherit; }
-  button.btn {
-    border:1px solid var(--line); background: var(--surface); border-radius: var(--r-ctl); padding: 7px 12px; cursor:pointer;
-    transition: border-color var(--t), background-color var(--t), color var(--t);
-  }
-  button.btn:hover { border-color: var(--accent); }
-
-  .hero { padding: 32px 0 0; }
-  .hero h2 { margin:0; font-family: Georgia, "Times New Roman", serif; font-weight: 600; font-size: clamp(24px, 4vw, 28px); line-height: 1.2; }
-  .hero p.sub { margin:8px 0 0; color: var(--muted); max-width: 760px; }
-  .stats { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 24px 0 0; }
-  .stat { background: var(--surface); border:1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
-  .stat .n { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 28px; font-weight: 600; line-height: 1.1; }
-  .stat .lbl { color: var(--muted); font-size: 12px; margin-top: 4px; }
-  .legend { margin:12px 0 0; font-size: 13px; color: var(--muted); }
-  .legend strong { color: var(--ink); font-weight: 600; }
-  .toc { display:flex; flex-wrap:wrap; gap:16px; margin:16px 0 0; font-size: 13px; }
-  .toc a { color: var(--muted); padding-bottom: 4px; border-bottom: 2px solid transparent; }
-  .toc a:hover { color: var(--ink); text-decoration: none; }
-  .toc a.current { color: var(--ink); border-bottom-color: var(--accent); }
-
-  .panel { background: var(--surface); border:1px solid var(--line); border-radius: 16px; padding: 20px; box-shadow: var(--shadow); }
-  .profile { margin: 24px 0 0; display:grid; grid-template-columns: 1.4fr 1fr; gap: 20px; }
-  @media (max-width: 860px) { .profile { grid-template-columns: 1fr; } }
-  .profile h3 { margin:0 0 4px; font-size: 21px; font-weight: 600; line-height: 1.25; }
-  .profile .headline { color: var(--muted); margin-bottom: 12px; font-size: 13px; }
-  .chips { display:flex; flex-wrap:wrap; gap: 6px; }
-  .chip { display:inline-flex; align-items:center; gap:4px; padding: 4px 8px; border-radius: var(--r-chip); background: var(--chip); font-size: 12px; white-space: nowrap; }
-  .chip.skill { background: transparent; border: 1px solid var(--line); }
-  .chip.link a { color: inherit; }
-  .kv { display:grid; grid-template-columns: 120px 1fr; gap: 8px 12px; font-size: 13px; margin: 0; }
-  .kv dt { color: var(--muted); margin:0; }
-  .kv dd { margin:0; overflow-wrap:anywhere; }
-  .profile .section-label { font-size: 12px; color: var(--muted); margin: 16px 0 8px; }
-
-  .toolbar { position: sticky; top: 0; z-index: 5; margin: 24px 0 16px; padding: 12px 0; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
-  .toolbar-inner { display:flex; gap: 8px; align-items:center; flex-wrap: wrap; }
-  .search { flex: 1 1 240px; min-width: 200px; position: relative; }
-  .search input { width: 100%; padding: 8px 36px 8px 34px; border-radius: var(--r-ctl); border: 1px solid var(--line); background: var(--surface); outline: none; transition: border-color var(--t); }
-  .search input:focus { border-color: var(--accent); }
-  .search .s-ico { position:absolute; left:10px; top:50%; transform:translateY(-50%); color: var(--muted); pointer-events:none; }
-  .search .clear { position:absolute; right:4px; top:50%; transform:translateY(-50%); width:28px; height:28px; display:flex; align-items:center; justify-content:center; border:none; background:transparent; border-radius: var(--r-chip); color: var(--muted); cursor:pointer; }
-  .search .clear:hover { background: var(--chip); color: var(--ink); }
-  .filters { display:flex; gap: 8px; flex-wrap: wrap; }
-  .filters button { border:1px solid var(--line); background:var(--surface); padding: 7px 12px; border-radius: var(--r-ctl); cursor:pointer; font-size: 13px; transition: border-color var(--t), background-color var(--t), color var(--t); }
-  .filters button:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
-  .filters button.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-  .filters button.active .cnt { color: inherit; opacity: .8; }
-  .filters .cnt { color: var(--muted); font-size: 12px; }
-  .sort { display:flex; align-items:center; gap: 8px; color: var(--muted); font-size: 13px; }
-  .sort select { border:1px solid var(--line); background:var(--surface); border-radius: var(--r-ctl); padding: 7px 8px; }
-  .count { color: var(--muted); font-size: 13px; margin-left: auto; }
-
-  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; align-items: start; scroll-margin-top: 72px; }
-  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
-  .card { background: var(--surface); border:1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); display:flex; flex-direction:column; gap: 12px; transition: border-color var(--t); }
-  .card:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
-  .card-top { display:flex; gap: 12px; align-items:flex-start; flex-wrap: wrap; }
-  .card-head { flex: 1 1 180px; min-width: 0; }
-  .score { flex: 0 0 56px; width: 56px; height: 56px; border-radius: var(--r-ctl); display:flex; flex-direction:column; align-items:center; justify-content:center; border: 1px solid var(--line); background: var(--surface2); font: inherit; cursor: pointer; transition: border-color var(--t), background-color var(--t), color var(--t); }
-  .score:hover { border-color: var(--accent); }
-  .score .n { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; font-size: 21px; line-height: 1; }
-  .score .l { font-size: 11px; color: var(--muted); margin-top: 4px; }
-  .score.high { border-color: var(--high); color: var(--high); }
-  .score.mid { border-color: var(--mid); color: var(--mid); }
-  .payfig { margin-left: auto; text-align: right; }
-  .payfig .fig { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; font-size: 21px; line-height: 1.1; display:block; }
-  .payfig .figlbl { font-size: 11px; color: var(--muted); display:block; margin-top: 4px; }
-  .card-title { margin: 0; font-size: 17px; line-height: 1.35; font-weight: 600; }
-  .card-title a { color: var(--ink); }
-  .card-title a:hover { color: var(--accent); text-decoration: none; }
-  .company { color: var(--muted); font-size: 13px; margin-top: 2px; }
-  .meta { display:flex; flex-wrap:wrap; gap: 6px; }
-  .payline { margin:0; font-size: 13px; color: var(--muted); }
-  .reasons { margin: 0; padding: 0; list-style: none; display:flex; flex-direction:column; gap: 6px; font-size: 13px; color: var(--ink); }
-  .reasons li { position: relative; padding-left: 16px; }
-  .reasons li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); opacity: .6; }
-  .reasons li.flag::before { background: var(--mid); opacity: 1; }
-  .note { margin: 0; padding: 8px 12px; border: 1px solid var(--line); background: var(--surface2); border-radius: var(--r-ctl); font-size: 13px; color: var(--muted); }
-  details.more { font-size: 13px; color: var(--muted); }
-  details.more summary { cursor: pointer; user-select: none; color: var(--muted); list-style: none; }
-  details.more summary::-webkit-details-marker { display: none; }
-  details.more summary::after { content: "›"; display:inline-block; margin-left: 6px; transition: transform var(--t); }
-  details.more[open] summary::after { transform: rotate(90deg); }
-  details.more summary:hover { color: var(--ink); }
-  .bars { display:grid; gap: 8px; margin: 12px 0 4px; }
-  .bar-row { display:grid; grid-template-columns: 96px 1fr 40px; gap: 8px; align-items:center; font-size: 12px; }
-  .bar-row .track { height: 6px; border-radius: 999px; background: var(--chip); overflow:hidden; }
-  .bar-row .fill { height: 100%; border-radius: 999px; background: var(--accent); opacity: .75; }
-  .bar-row .val { text-align:right; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; color: var(--muted); }
-  .detail-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
-  .gaps { margin-top: 4px; }
-  .gaps .lbl { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
-  .card-foot { display:flex; align-items:center; justify-content:space-between; gap: 8px; margin-top: auto; padding-top: 4px; flex-wrap: wrap; }
-  .foot-left { display:flex; align-items:center; gap: 8px; min-width: 0; }
-  .card-foot .src { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
-  .save { display:inline-flex; align-items:center; gap: 6px; border:1px solid var(--line); background: var(--surface); border-radius: var(--r-ctl); padding: 5px 10px; font-size: 12px; color: var(--muted); cursor: pointer; transition: border-color var(--t), background-color var(--t), color var(--t); }
-  .save:hover { border-color: var(--accent); color: var(--ink); }
-  .save.on { background: var(--chip); border-color: var(--accent); color: var(--accent); }
-  .apply { display:inline-flex; align-items:center; gap: 6px; font-weight: 600; font-size: 13px; padding: 7px 12px; border-radius: var(--r-ctl); background: var(--accent); color: var(--accent-ink); transition: background-color var(--t); }
-  .apply:hover { background: var(--accent-2); text-decoration: none; }
-
-  .section { margin: 40px 0 8px; scroll-margin-top: 72px; }
-  .section h3 { margin: 0 0 4px; font-family: Georgia, "Times New Roman", serif; font-weight: 600; font-size: 21px; }
-  .section p.sub { margin: 0 0 16px; color: var(--muted); font-size: 13px; max-width: 820px; }
-  .oss-bar { display:flex; gap: 8px; align-items:center; flex-wrap: wrap; margin: 0 0 16px; }
-  .career-links { display:flex; flex-wrap:wrap; gap: 8px; }
-  .career-links a { border:1px solid var(--line); background:var(--surface); padding: 7px 12px; border-radius: var(--r-ctl); font-size: 13px; color: var(--ink); transition: border-color var(--t), color var(--t); }
-  .career-links a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
-  .how { display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
-  .how-panel h4 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
-  .how-list { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); display:grid; gap: 6px; }
-  .how-list strong { color: var(--ink); font-weight: 600; }
-  .how-note { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
-  .how .chips { margin-top: 12px; }
-  .empty { padding: 32px; text-align:center; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius); font-size: 14px; }
-  footer { margin: 40px 0 32px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: 16px; }
-  footer p { margin: 0 0 8px; }
+  button { cursor: pointer; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 32px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+  .ico { width: 16px; height: 16px; flex: none; stroke-width: 1.5; }
+  .num, .n, .fig, .cnt, .val { font-variant-numeric: tabular-nums; }
   .hidden { display: none !important; }
-  .notice { background: var(--warn-bg); border:1px solid color-mix(in srgb, var(--mid) 30%, var(--line)); border-radius: var(--r-ctl); padding: 8px 12px; font-size: 13px; margin: 12px 0 0; }
+
+  /* Header */
+  .site-head { border-bottom: 1px solid var(--ink); box-shadow: 0 3px 0 -2px var(--line-strong); }
+  .head-inner { min-height: 64px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; padding: 10px 32px; }
+  .wordmark { font-family: var(--font-body); font-size: 16px; font-weight: 600; color: var(--ink); letter-spacing: -.01em; }
+  .wordmark:hover { color: var(--accent); text-decoration: none; }
+  .top-nav { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; font-size: 13px; }
+  .top-nav a { color: var(--ink-2); padding: 4px 0; border-bottom: 1.5px solid transparent; }
+  .top-nav a:hover { color: var(--ink); text-decoration: none; }
+  .top-nav a.current { color: var(--ink); border-bottom-color: var(--accent); }
+  .head-meta { margin-left: auto; display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; }
+  .quiet-btn { border: 0; background: none; padding: 4px 0; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line-strong); }
+  .quiet-btn:hover { color: var(--ink); border-bottom-color: var(--accent); }
+
+  /* Hero */
+  .hero { padding: 40px 0 0; }
+  .eyebrow { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+  .hero h1 { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: clamp(30px, 4.5vw, 44px); line-height: 1.13; letter-spacing: -.02em; max-width: 24ch; }
+  .lede { margin: 12px 0 0; color: var(--ink-2); font-size: 15px; max-width: 68ch; }
+
+  .stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 28px 0 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .stat { padding: 16px; border-left: 1px solid var(--line); min-width: 0; }
+  .stat:first-child { border-left: 0; padding-left: 0; }
+  .stat .v { display: block; font-size: 27px; font-weight: 500; line-height: 1.05; letter-spacing: -.01em; }
+  .stat .lbl { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); line-height: 1.3; }
+  .stat.key .v { color: var(--accent); }
+
+  /* Profile used for ranking */
+  .profile-band { margin-top: 28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .profile-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px 40px; padding-top: 20px; padding-bottom: 24px; }
+  .profile-grid h2 { margin: 0 0 4px; font-family: var(--font-display); font-size: 20px; font-weight: 500; line-height: 1.25; }
+  .profile-grid .headline { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+  .section-label { margin: 14px 0 8px; font-size: 12px; color: var(--muted); }
+  .profile-grid .section-label:first-child { margin-top: 0; }
+  .skill-list { display: flex; flex-wrap: wrap; gap: 4px 0; font-size: 13px; color: var(--ink-2); }
+  .skill + .skill::before { content: "·"; margin: 0 6px; color: var(--muted); }
+  .profile-links { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
+  .profile-links a { display: inline-flex; align-items: center; gap: 4px; }
+  .profile-links .ico { width: 12px; height: 12px; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 8px 12px; font-size: 13px; margin: 0; }
+  .kv dt { color: var(--muted); margin: 0; }
+  .kv dd { margin: 0; color: var(--ink-2); overflow-wrap: anywhere; }
+  .notice { background: var(--warn-bg); border-left: 2px solid var(--warn); padding: 8px 12px; font-size: 13px; margin: 12px 0 0; color: var(--ink-2); }
+
+  /* Toolbar */
+  .toolbar { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .toolbar-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 12px 32px; }
+  .search { position: relative; flex: 1 1 190px; min-width: 160px; max-width: 300px; }
+  .search .s-ico { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+  .search input { width: 100%; height: 36px; padding: 0 34px 0 32px; border: 1px solid var(--line-strong); border-radius: var(--ctl); background: var(--surface); font-size: 13px; outline: none; }
+  .search input::placeholder { color: var(--muted); }
+  .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .search .clear { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; border-radius: 4px; color: var(--muted); }
+  .search .clear:hover { background: var(--raise); color: var(--ink); }
+  .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+  .filter { border: 0; background: none; padding: 4px 0; border-bottom: 1.5px solid transparent; color: var(--ink-2); font-size: 13px; white-space: nowrap; }
+  .filter:hover { color: var(--ink); }
+  .filter.active { color: var(--ink); border-bottom-color: var(--accent); }
+  .filter .cnt { color: var(--muted); font-size: 11px; margin-left: 4px; }
+  .sort { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; margin-left: auto; white-space: nowrap; }
+  .sort select { height: 36px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--ctl); background: var(--surface); font-size: 12px; }
+
+  /* Sections */
+  .section { padding: 36px 0 0; scroll-margin-top: 76px; }
+  #matches { scroll-margin-top: 96px; }
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  .sec-head h2 { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: 24px; line-height: 1.2; letter-spacing: -.01em; }
+  .sec-sub { margin: -6px 0 16px; color: var(--ink-2); font-size: 13px; max-width: 78ch; }
+  .count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .gate-info { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
+  .gate-info summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+  .gate-info summary::-webkit-details-marker { display: none; }
+  .gate-info summary::before { content: "+"; display: inline-block; width: 10px; color: var(--muted); }
+  .gate-info[open] summary::before { content: "–"; }
+  .gate-info p { margin: 8px 0 0; max-width: 78ch; line-height: 1.55; }
+
+  /* Ledger rows */
+  .ledger { border-top: 1px solid var(--line); }
+  .row { display: grid; grid-template-columns: 68px minmax(0, 1fr) 164px; column-gap: 24px; padding: 22px 0; border-bottom: 1px solid var(--line); }
+  .score { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border: 0; background: none; padding: 2px 0 0; text-align: left; color: var(--ink); }
+  .score .n { font-size: 30px; font-weight: 500; line-height: 1; letter-spacing: -.02em; }
+  .score .l { font-size: 11px; color: var(--muted); }
+  .score.high .n { color: var(--accent); }
+  .score.mid .n { color: var(--warn); }
+  .score:hover .l { color: var(--ink); }
+  .row-main { min-width: 0; }
+  .title-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+  .title-line h3 { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: 20px; line-height: 1.3; letter-spacing: -.005em; }
+  .title-line h3 a { color: var(--ink); }
+  .title-line h3 a:hover { color: var(--accent); text-decoration: none; }
+  .org { color: var(--muted); font-size: 13px; }
+  .byline { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  .byline .sep, .oss-meta .sep { color: var(--line-strong); margin: 0 6px; }
+  .stamp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+  .stamp { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border: 1px solid var(--accent); border-radius: var(--radius); color: var(--accent); font-size: 12px; font-weight: 500; line-height: 1.5; background: transparent; white-space: nowrap; }
+  .stamp .ico { width: 12px; height: 12px; }
+  .year-unstated { font-size: 12px; color: var(--muted); }
+  .year-unstated.warn { color: var(--warn); }
+  .year-unstated .dash { display: inline-block; width: 12px; height: 1px; background: currentColor; vertical-align: middle; margin-right: 6px; opacity: .6; }
+  .pay-line { margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+  .pay-line strong { font-weight: 500; color: var(--ink); }
+  .reasons { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+  .reasons li { position: relative; padding-left: 14px; }
+  .reasons li::before { content: ""; position: absolute; left: 0; top: .62em; width: 5px; height: 1px; background: var(--muted); opacity: .75; }
+  .reasons li.warn { color: var(--warn); }
+  .reasons li.warn::before { background: var(--warn); opacity: 1; }
+  .note { margin: 12px 0 0; padding: 8px 12px; border-left: 2px solid var(--accent); background: var(--surface); font-size: 13px; color: var(--ink-2); }
+  details.more { margin-top: 10px; }
+  details.more > summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  details.more > summary::-webkit-details-marker { display: none; }
+  details.more > summary::before { content: "+"; display: inline-block; width: 10px; }
+  details.more[open] > summary::before { content: "–"; }
+  details.more > summary:hover { color: var(--ink); }
+  .bars { margin: 12px 0 4px; max-width: 420px; display: grid; gap: 6px; }
+  .bar-row { display: grid; grid-template-columns: 100px minmax(0, 1fr) 34px; gap: 8px; align-items: center; font-size: 11px; color: var(--muted); }
+  .bar-track { height: 4px; border-radius: 2px; background: var(--raise); overflow: hidden; }
+  .bar-fill { display: block; height: 100%; border-radius: 2px; background: var(--ink); opacity: .32; }
+  .bar-fill.lead { background: var(--accent); opacity: 1; }
+  .bar-row .val { text-align: right; }
+  .detail-note { margin: 6px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; max-width: 72ch; overflow-wrap: anywhere; }
+  .detail-note .lbl { color: var(--ink-2); }
+  .row-side { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; text-align: right; }
+  .posted { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .side-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
+  .save-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--ctl); background: transparent; color: var(--ink-2); font-size: 12px; }
+  .save-btn:hover { border-color: var(--accent); color: var(--ink); }
+  .save-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .save-btn .ico { width: 14px; height: 14px; }
+  .view-link { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 500; color: var(--accent); white-space: nowrap; }
+  .view-link .ico { width: 14px; height: 14px; }
+  .view-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Paid OSS */
+  .oss-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 0 12px; }
+  .oss-controls .sort { margin-left: 0; }
+  .payfig { display: inline-flex; align-items: baseline; gap: 8px; margin-top: 8px; }
+  .payfig .fig { font-size: 23px; font-weight: 500; line-height: 1.1; letter-spacing: -.01em; }
+  .payfig .figlbl { font-size: 12px; color: var(--muted); }
+  .pay-text { margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+  .oss-meta { display: flex; flex-wrap: wrap; gap: 2px 0; font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .empty { margin: 24px 0 0; padding: 28px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+
+  /* How it works */
+  .how-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; border-top: 1px solid var(--line); padding-top: 20px; }
+  .how-grid h3 { margin: 0 0 10px; font-family: var(--font-display); font-weight: 500; font-size: 19px; }
+  .how-list { list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--ink-2); }
+  .how-list li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .how-list li:last-child { border-bottom: 0; }
+  .how-list strong { font-weight: 500; color: var(--ink); }
+  .how-note { margin: 12px 0 0; font-size: 12px; color: var(--muted); line-height: 1.55; }
+  .weights { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 10px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .weights b { font-weight: 500; color: var(--ink); }
+
+  /* Career pages */
+  .career-links { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 13px; }
+  .career-links a { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); }
+  .career-links .ico { width: 12px; height: 12px; }
+
+  footer { margin-top: 48px; border-top: 1px solid var(--line); padding: 20px 0 40px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+  footer p { margin: 0 0 6px; max-width: 90ch; }
+  footer strong { font-weight: 500; color: var(--ink-2); }
+
+  @media (max-width: 960px) {
+    .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .stat { border-left: 0; padding-left: 0; padding-right: 12px; border-top: 1px solid var(--line); }
+    .stat:nth-child(-n+3) { border-top: 0; }
+    .row { grid-template-columns: 56px minmax(0, 1fr); column-gap: 16px; }
+    .row-side { grid-column: 2; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; text-align: left; margin-top: 14px; }
+    .side-actions { justify-content: flex-start; }
+    .profile-grid { grid-template-columns: 1fr; gap: 20px; }
+  }
+  @media (max-width: 720px) {
+    .wrap { padding: 0 20px; }
+    .head-inner { gap: 8px 16px; padding: 10px 20px; }
+    .toolbar-inner { padding: 10px 20px; }
+    .top-nav { order: 3; flex-basis: 100%; gap: 16px; overflow-x: auto; padding-bottom: 2px; }
+    .hero { padding-top: 28px; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stat:nth-child(3) { border-top: 1px solid var(--line); }
+    .stat:nth-child(-n+2) { border-top: 0; }
+    .how-grid { grid-template-columns: 1fr; gap: 28px; }
+    .sort { margin-left: 0; }
+  }
+  @media (max-width: 480px) {
+    .row { grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; padding: 18px 0; }
+    .score .n { font-size: 25px; }
+    .title-line h3 { font-size: 18px; }
+    .lede { font-size: 14px; }
+  }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    * { transition: none !important; }
+    *, *::before, *::after { transition: none !important; }
   }
 </style>
 </head>
 <body>
-<header class="top">
-  <div class="wrap top-inner">
-    <div class="brand">
-      <h1>Internship Agent</h1>
-      <span>Verified, ranked, and explained — built from your GitHub + LinkedIn profile</span>
-    </div>
-    <div class="top-actions">
-      <span class="pill" id="updated-pill">Updated —</span>
-      <button class="btn" id="theme-btn" type="button" title="Toggle light / dark">Theme</button>
-    </div>
-  </div>
-</header>
-
-<main class="wrap">
-  <section class="hero">
-    <h2 id="hero-title">Your next internship, already filtered.</h2>
-    <p class="sub" id="hero-sub">Loading matches…</p>
-    <div class="stats" id="stats"></div>
-    <p class="legend"><strong>How to read scores:</strong> 70+ strong fit · 55–69 worth a look · under 55 stretch — select any score to open its breakdown</p>
-    <nav class="toc" aria-label="Sections">
-      <a href="#matches">Internship matches</a>
+<header class="site-head">
+  <div class="wrap head-inner">
+    <a class="wordmark" href="#matches">Internship Agent</a>
+    <nav class="top-nav" aria-label="Sections">
+      <a href="#matches" class="current">Matches</a>
       <a href="#paid-oss-section">Paid open-source</a>
       <a href="#careers-section">Career pages</a>
       <a href="#how-section">How it works</a>
     </nav>
+    <div class="head-meta">
+      <span id="updated-pill">Updated —</span>
+      <button class="quiet-btn" id="theme-btn" type="button" title="Switch to light" aria-label="Switch to light">Light</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="wrap hero">
+    <p class="eyebrow" id="hero-eyebrow">2nd year B.Tech CSE · graduating 2029 · India</p>
+    <h1 id="hero-title">Internship and paid-OSS matches</h1>
+    <p class="lede" id="hero-sub">Ranked by skill overlap, source trust and company reputation — with the year gate applied first and every score explained.</p>
+    <div class="stats" id="stats" aria-label="Summary"></div>
   </section>
 
-  <section class="profile panel" id="profile-panel"></section>
+  <section class="profile-band" id="profile-section" aria-label="Profile used for ranking">
+    <div class="wrap profile-grid" id="profile-panel"></div>
+  </section>
 
-  <div class="matches-scope">
-  <div class="toolbar">
-    <div class="toolbar-inner">
+  <section class="toolbar" aria-label="Search and filter matches">
+    <div class="wrap toolbar-inner">
       <div class="search">
         <svg class="ico s-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
-        <input id="search" type="search" placeholder="Search" autocomplete="off" aria-label="Search matches and opportunities">
+        <input id="search" type="search" placeholder="Search matches and opportunities" autocomplete="off" aria-label="Search matches and opportunities">
         <button type="button" class="clear hidden" id="search-clear" aria-label="Clear search" title="Clear search">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </div>
-      <div class="filters" id="filters"></div>
+      <div class="filters" id="filters" role="group" aria-label="Filters"></div>
       <label class="sort">Sort
         <select id="sort" aria-label="Sort matches">
           <option value="score">Best match</option>
@@ -225,19 +296,30 @@ INDEX_HTML = r"""<!doctype html>
           <option value="company">Company A–Z</option>
         </select>
       </label>
+    </div>
+  </section>
+
+  <section class="wrap section" id="matches-section">
+    <div class="sec-head">
+      <h2>Internship matches</h2>
       <span class="count" id="count"></span>
     </div>
-  </div>
+    <details class="gate-info" id="gate-info">
+      <summary id="gate-summary">Year gate</summary>
+      <p id="gate-detail"></p>
+    </details>
+    <div class="ledger" id="matches" aria-live="polite"></div>
+    <div id="empty" class="empty hidden"></div>
+  </section>
 
-  <section id="matches" class="grid" aria-live="polite"></section>
-  <div id="empty" class="empty hidden"></div>
-  </div>
-
-  <section class="section" id="paid-oss-section">
-    <h3>Paid open-source opportunities</h3>
-    <p class="sub" id="oss-sub">Bounties, mentorships, fellowships, sponsored project grants and prize hackathons — ranked by your skills, learning goals and realistic pay.</p>
-    <div class="oss-bar">
-      <div class="filters" id="oss-filters"></div>
+  <section class="wrap section" id="paid-oss-section">
+    <div class="sec-head">
+      <h2>Paid open-source opportunities</h2>
+      <span class="count" id="oss-count"></span>
+    </div>
+    <p class="sec-sub" id="oss-sub">Bounties, mentorships, fellowships, sponsored project grants and prize hackathons — ranked by your skills, learning goals and realistic pay. Pay labels say whether the money is guaranteed, a bounty, selective or a prize.</p>
+    <div class="oss-controls">
+      <div class="filters" id="oss-filters" role="group" aria-label="Filter paid open-source opportunities"></div>
       <label class="sort">Sort
         <select id="oss-sort" aria-label="Sort paid open-source opportunities">
           <option value="score">Best fit</option>
@@ -245,40 +327,44 @@ INDEX_HTML = r"""<!doctype html>
           <option value="pay">Highest pay</option>
         </select>
       </label>
-      <span class="count" id="oss-count"></span>
     </div>
-    <div id="oss-matches" class="grid" aria-live="polite"></div>
+    <div id="oss-matches" class="ledger" aria-live="polite"></div>
     <div id="oss-empty" class="empty hidden"></div>
   </section>
 
-  <section class="section" id="careers-section">
-    <h3>Official career pages worth checking directly</h3>
-    <p class="sub">Big-tech internships often open on their own portals before any free API sees them. These links are official search pages.</p>
+  <section class="wrap section" id="careers-section">
+    <div class="sec-head">
+      <h2>Official career pages worth checking directly</h2>
+      <span class="count" id="career-count"></span>
+    </div>
+    <p class="sec-sub">Big-tech internships often open on their own portals before any free API sees them. These are official search pages.</p>
     <div class="career-links" id="career-links"></div>
   </section>
 
-  <section class="section" id="how-section">
-    <h3>How the ranking works</h3>
-    <p class="sub">Every number here is explainable — open any score tile or breakdown to see the parts.</p>
-    <div class="how">
-      <div class="panel how-panel">
-        <h4>Internship match score (0–100)</h4>
+  <section class="wrap section" id="how-section">
+    <div class="sec-head">
+      <h2>How the ranking works</h2>
+      <span class="count">Heuristic, not a guarantee</span>
+    </div>
+    <div class="how-grid">
+      <div>
+        <h3>Internship match score (0–100)</h3>
         <ul class="how-list">
+          <li><strong>Year gate first</strong> — explicit year mismatches are rejected; unstated years are marked for verification</li>
           <li><strong>Skill overlap</strong> — your profile skills found in the posting</li>
           <li><strong>Semantic fit</strong> — TF-IDF similarity between the role and your profile</li>
           <li><strong>Role match</strong> — internship and level signals in the title</li>
-          <li><strong>Source trust</strong> — official board vs curated vs aggregator</li>
-          <li><strong>Reputation</strong> — whether the company is on the known-good list</li>
-          <li><strong>Freshness</strong> — newer postings rank higher</li>
+          <li><strong>Source trust</strong> — official board, curated board or aggregator</li>
+          <li><strong>Reputation and freshness</strong> — known-good company list; newer postings rank higher</li>
         </ul>
-        <p class="how-note">Only eligible roles above the notify threshold are listed, deduplicated by company + title — that is why the count is small on purpose.</p>
+        <p class="how-note">Scores: 70+ strong fit · 55–69 worth a look · under 55 stretch. Only eligible roles above the score threshold are listed, deduplicated by company and title. Labels such as “2nd year eligible” mean the posting’s stated eligibility matches yours, not that you will be hired.</p>
       </div>
-      <div class="panel how-panel">
-        <h4>Paid OSS fit score (0–100)</h4>
-        <div id="oss-weights"></div>
+      <div>
+        <h3>Paid OSS fit score (0–100)</h3>
+        <div class="weights" id="oss-weights"></div>
         <ul class="how-list">
           <li><strong>Money</strong> — pay certainty × amount; bounties discounted by how many solvers compete</li>
-          <li><strong>Speed and access</strong> — pace, weekly hours, remote and India eligibility</li>
+          <li><strong>Speed and access</strong> — pace, weekly hours, remote work and India eligibility</li>
           <li><strong>Gates</strong> — lower the score when hours exceed your limit, eligibility is conditional, or a grant expects prior experience</li>
         </ul>
         <p class="how-note" id="pay-legend"></p>
@@ -287,7 +373,9 @@ INDEX_HTML = r"""<!doctype html>
     </div>
   </section>
 
-  <footer id="footer"></footer>
+  <footer>
+    <div class="wrap" id="footer"></div>
+  </footer>
 </main>
 
 <script src="matches.js"></script>
@@ -320,21 +408,34 @@ INDEX_HTML = r"""<!doctype html>
     return "$" + r.toLocaleString(undefined, { minimumFractionDigits: r % 1 ? 2 : 0, maximumFractionDigits: 2 });
   }
   function each(list, fn) { Array.prototype.forEach.call(list, fn); }
+  function sepLine(items) {
+    return items.filter(Boolean).map(function (x) { return esc(x); }).join('<span class="sep">·</span>');
+  }
 
   // ---------------- theme toggle ----------------
   var themeBtn = document.getElementById("theme-btn");
+  function isDark() { return document.documentElement.dataset.theme === "dark"; }
+  function syncThemeBtn() {
+    if (!themeBtn) return;
+    var dark = isDark();
+    themeBtn.textContent = dark ? "Light" : "Dark";
+    var title = dark ? "Switch to light" : "Switch to dark";
+    themeBtn.title = title;
+    themeBtn.setAttribute("aria-label", title);
+  }
   try {
     var savedTheme = localStorage.getItem("ia-theme");
-    if (savedTheme === "light" || savedTheme === "dark") document.documentElement.dataset.theme = savedTheme;
-  } catch (e) {}
+    document.documentElement.dataset.theme = (savedTheme === "light" || savedTheme === "dark") ? savedTheme : "dark";
+  } catch (e) {
+    document.documentElement.dataset.theme = "dark";
+  }
+  syncThemeBtn();
   if (themeBtn) {
     themeBtn.addEventListener("click", function () {
-      var root = document.documentElement;
-      var isDark = root.dataset.theme === "dark" ||
-        (!root.dataset.theme && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-      var next = isDark ? "light" : "dark";
-      root.dataset.theme = next;
+      var next = isDark() ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
       try { localStorage.setItem("ia-theme", next); } catch (e) {}
+      syncThemeBtn();
     });
   }
 
@@ -350,6 +451,7 @@ INDEX_HTML = r"""<!doctype html>
   // ---------------- data ----------------
   var profile = DATA.profile || {};
   var stats = DATA.stats || {};
+  var eligibility = DATA.eligibility || {};
   var matches = Array.isArray(DATA.matches) ? DATA.matches : [];
   var ossData = DATA.paid_oss || {};
   var ossItems = Array.isArray(ossData.items) ? ossData.items : [];
@@ -373,12 +475,19 @@ INDEX_HTML = r"""<!doctype html>
 
   var heroTitle = document.getElementById("hero-title");
   if (heroTitle) heroTitle.textContent = profile.name ? "Internship and paid-OSS matches for " + profile.name : "Your best-fit matches";
+  var heroEyebrow = document.getElementById("hero-eyebrow");
+  if (heroEyebrow) {
+    var eb = [];
+    if (eligibility.year_of_study) eb.push((eligibility.year_label || (eligibility.year_of_study + " year")));
+    if (eligibility.degree) eb.push(eligibility.degree);
+    if (eligibility.graduation_year) eb.push("graduating " + eligibility.graduation_year);
+    eb.push(profile.location || "India");
+    heroEyebrow.textContent = eb.join(" · ");
+  }
   var heroSub = document.getElementById("hero-sub");
   if (heroSub) {
-    var bits = [];
-    if (profile.headline) bits.push(profile.headline);
-    bits.push("Ranked by skill overlap, semantic similarity, source trust and company reputation.");
-    heroSub.textContent = bits.join(" · ");
+    heroSub.textContent = "Ranked by skill overlap, source trust and company reputation — with the year gate applied first and every score explained." +
+      (profile.headline ? " Profile: " + profile.headline + "." : "");
   }
 
   function renderStats() {
@@ -386,47 +495,51 @@ INDEX_HTML = r"""<!doctype html>
     if (!el) return;
     var items = [
       { n: stats.jobs_tracked != null ? stats.jobs_tracked : "—", l: "Jobs tracked" },
-      { n: matches.length, l: "Eligible matches shown" },
+      { n: matches.length, l: "Eligible matches", key: true },
       { n: stats.paid_oss_shown != null ? stats.paid_oss_shown : ossItems.length, l: "Paid OSS opportunities" },
       { n: stats.remote_matches != null ? stats.remote_matches : "—", l: "Remote matches" },
       { n: stats.official_matches != null ? stats.official_matches : "—", l: "From official boards" },
       { n: (stats.sources_ok != null && stats.sources_total) ? (stats.sources_ok + "/" + stats.sources_total) : "—", l: "Sources reachable" }
     ];
     el.innerHTML = items.map(function (it) {
-      return '<div class="stat"><div class="n">' + esc(it.n) + '</div><div class="lbl">' + esc(it.l) + "</div></div>";
+      return '<div class="stat' + (it.key ? ' key' : '') + '"><span class="v num">' + esc(it.n) + '</span><span class="lbl">' + esc(it.l) + "</span></div>";
     }).join("");
   }
+
+  var OUT_SVG = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M7 7h10v10"/></svg>';
+  var CHECK_SVG = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+  var SAVE_SVG = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
 
   function renderProfile() {
     var el = document.getElementById("profile-panel");
     if (!el) return;
     var skills = Array.isArray(profile.skills) ? profile.skills : [];
-    var shown = skills.slice(0, 22);
+    var shown = skills.slice(0, 20);
     var extra = skills.length - shown.length;
     var links = profile.links || {};
-    var linkChips = [];
-    if (links.github) linkChips.push('<span class="chip link"><a href="' + escapeAttr(links.github) + '" target="_blank" rel="noopener noreferrer">GitHub ↗</a></span>');
-    if (links.linkedin) linkChips.push('<span class="chip link"><a href="' + escapeAttr(links.linkedin) + '" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></span>');
-    if (links.website) linkChips.push('<span class="chip link"><a href="' + escapeAttr(links.website) + '" target="_blank" rel="noopener noreferrer">Website ↗</a></span>');
+    var linkHtml = "";
+    if (links.github) linkHtml += '<a href="' + escapeAttr(links.github) + '" target="_blank" rel="noopener noreferrer">GitHub ' + OUT_SVG + '</a>';
+    if (links.linkedin) linkHtml += '<a href="' + escapeAttr(links.linkedin) + '" target="_blank" rel="noopener noreferrer">LinkedIn ' + OUT_SVG + '</a>';
+    if (links.website) linkHtml += '<a href="' + escapeAttr(links.website) + '" target="_blank" rel="noopener noreferrer">Website ' + OUT_SVG + '</a>';
     var li = profile.linkedin || {};
     el.innerHTML =
       '<div>' +
-        '<h3>' + esc(profile.name || "Your profile") + '</h3>' +
-        '<div class="headline">' + esc(profile.headline || "") + (profile.location ? " · " + esc(profile.location) : "") + '</div>' +
+        '<h2>' + esc(profile.name || "Your profile") + '</h2>' +
+        '<p class="headline">' + esc(profile.headline || "") + (profile.location ? " · " + esc(profile.location) : "") + '</p>' +
         '<div class="section-label">Skills detected</div>' +
-        '<div class="chips">' +
-          (shown.length ? shown.map(function (s) { return '<span class="chip skill">' + esc(s) + '</span>'; }).join("") : '<span class="chip">No skills detected yet</span>') +
-          (extra > 0 ? '<span class="chip">+' + extra + ' more</span>' : "") +
+        '<div class="skill-list">' +
+          (shown.length ? shown.map(function (s) { return '<span class="skill">' + esc(s) + '</span>'; }).join("") : '<span class="skill">No skills detected yet</span>') +
+          (extra > 0 ? '<span class="skill">+' + extra + ' more</span>' : "") +
         '</div>' +
-        (linkChips.length ? '<div class="section-label">Links</div><div class="chips">' + linkChips.join("") + '</div>' : "") +
+        (linkHtml ? '<div class="section-label">Links</div><div class="profile-links">' + linkHtml + '</div>' : "") +
       '</div>' +
       '<div>' +
         '<dl class="kv">' +
-          '<dt>Projects</dt><dd>' + esc(profile.projects_count != null ? profile.projects_count : (Array.isArray(profile.projects) ? profile.projects.length : 0)) + '</dd>' +
+          '<dt>Projects</dt><dd>' + esc(profile.projects_count != null ? profile.projects_count : 0) + '</dd>' +
           '<dt>Top languages</dt><dd>' + esc((profile.top_languages || []).join(", ") || "—") + '</dd>' +
           '<dt>GitHub</dt><dd>' + esc(profile.github_status || "—") + '</dd>' +
           '<dt>LinkedIn</dt><dd>' + esc(li.note || li.status || "—") + '</dd>' +
-          '<dt>Profile updated</dt><dd>' + esc(DATA.generated_at ? fmtDate(profile.updated_at || DATA.generated_at) : "—") + '</dd>' +
+          '<dt>Profile updated</dt><dd>' + esc(profile.updated_at ? fmtDate(profile.updated_at) : (DATA.generated_at ? fmtDate(DATA.generated_at) : "—")) + '</dd>' +
         '</dl>' +
         (stats.new_this_run ? '<div class="notice">' + esc(stats.new_this_run) + ' new job(s) discovered in the latest run.</div>' : "") +
       '</div>';
@@ -437,13 +550,11 @@ INDEX_HTML = r"""<!doctype html>
     var wEl = document.getElementById("oss-weights");
     if (wEl) {
       var w = (ossData.settings || {}).weights || {};
-      var names = { skill: "skills", learning: "learning", money: "money", speed: "speed", access: "access" };
+      var names = { skill: "Skills", learning: "Learning", money: "Money", speed: "Speed", access: "Access" };
       var parts = Object.keys(names).filter(function (k) { return w[k] != null; }).map(function (k) {
-        return '<span class="chip mono">' + names[k] + " " + Number(w[k]).toFixed(2) + "</span>";
+        return '<span><b>' + names[k] + '</b> ' + Number(w[k]).toFixed(2) + '</span>';
       });
-      wEl.innerHTML = parts.length
-        ? '<div class="chips">' + parts.join("") + "</div>"
-        : "";
+      wEl.innerHTML = parts.length ? parts.join("") : "";
     }
     var pEl = document.getElementById("pay-legend");
     if (pEl) {
@@ -458,8 +569,34 @@ INDEX_HTML = r"""<!doctype html>
       var live = (ossData.live_feeds || {}).opire || {};
       if (live.status === "ok") vBits.push("live Opire board: " + (live.count || 0) + " open bounties");
       else if (live.status === "cached") vBits.push("live bounties from cache");
-      if (vBits.length) vEl.textContent = vBits.join(" · ") + ". Re-check official pages before applying";
+      if (vBits.length) vEl.textContent = vBits.join(" · ") + ". Re-check official pages before applying.";
     }
+  }
+
+  function renderGateInfo() {
+    var summary = document.getElementById("gate-summary");
+    var detail = document.getElementById("gate-detail");
+    if (!summary || !detail) return;
+    var gateOn = eligibility.year_gate && eligibility.year_gate !== "off" && eligibility.year_of_study;
+    var yLabel = eligibility.year_label || (eligibility.year_of_study ? eligibility.year_of_study + " year" : "Year");
+    var yearFiltered = Number(stats.year_filtered_out || 0);
+    var degreeFiltered = Number(stats.degree_filtered_out || 0);
+    if (!gateOn) {
+      summary.textContent = "Year gate off";
+      detail.textContent = "No year-of-study filter is active. Year labels are shown when the posting states them.";
+      return;
+    }
+    summary.textContent = "Year gate · " + yLabel + (eligibility.graduation_year ? ", graduating " + eligibility.graduation_year : "") +
+      " — " + yearFiltered + " role" + (yearFiltered === 1 ? "" : "s") + " filtered";
+    var text = "Roles that explicitly ask for final-year or pre-final-year students, 1st/3rd/4th-year-only students, " +
+      "PhD/Master's/MBA-only students, or a graduating batch other than " + (eligibility.graduation_year || "yours") +
+      " are rejected. Roles that do not state a year stay visible and are marked “Year not stated — verify”.";
+    if (eligibility.degree_gate === "related") {
+      text += " A degree gate also rejects roles that explicitly require a non-CS/IT degree (" + degreeFiltered + " filtered).";
+    }
+    text += " Prior internship/experience and CGPA cut-offs are shown as verify labels only, never as hard gates.";
+    text += " “" + yLabel + " eligible” means the posting’s stated eligibility matches yours — not that you will be hired.";
+    detail.textContent = text;
   }
 
   // ---------------- matches ----------------
@@ -467,11 +604,13 @@ INDEX_HTML = r"""<!doctype html>
     var q = state.q.trim().toLowerCase();
     if (!q) return true;
     var b = m.breakdown || {};
-    var hay = [m.title, m.company, m.companyRaw, m.location, m.source, (m.reasons || []).join(" "), (b.matched_skills || []).join(" "), (m.gaps || []).join(" ")].join(" ").toLowerCase();
+    var hay = [m.title, m.company, m.companyRaw, m.location, m.source, m.yearLabel, m.yearReason, m.yearEvidence,
+      (m.caveats || []).join(" "), (m.reasons || []).join(" "), (b.matched_skills || []).join(" "), (m.gaps || []).join(" ")].join(" ").toLowerCase();
     return q.split(/\s+/).every(function (t) { return hay.indexOf(t) !== -1; });
   }
   function filterOk(m, f) {
     switch (f || state.filter) {
+      case "year_eligible": return m.yearFit === "eligible";
       case "remote": return !!m.remote;
       case "official": return m.tier === "official";
       case "reputed": return !!m.reputable;
@@ -484,18 +623,16 @@ INDEX_HTML = r"""<!doctype html>
     var el = document.getElementById("filters");
     if (!el) return;
     var base = matches.filter(searchOk);
-    var defs = [
-      { k: "all", label: "All" },
-      { k: "remote", label: "Remote" },
-      { k: "official", label: "Official boards" },
-      { k: "reputed", label: "Reputed" },
-      { k: "paid", label: "Paid stated" },
-      { k: "saved", label: "Saved" }
-    ];
+    var defs = [{ k: "all", label: "All" }];
+    if (eligibility.year_of_study && eligibility.year_gate !== "off") {
+      defs.push({ k: "year_eligible", label: (eligibility.year_label || "Year") + " eligible" });
+    }
+    defs.push({ k: "remote", label: "Remote" }, { k: "official", label: "Official boards" },
+      { k: "reputed", label: "Reputed" }, { k: "paid", label: "Paid stated" }, { k: "saved", label: "Saved" });
     el.innerHTML = defs.map(function (d) {
       var n = d.k === "all" ? base.length : base.filter(function (m) { return filterOk(m, d.k); }).length;
       var active = state.filter === d.k;
-      return '<button type="button" data-filter="' + d.k + '" class="' + (active ? "active" : "") + '" aria-pressed="' + active + '">' +
+      return '<button type="button" data-filter="' + d.k + '" class="filter' + (active ? " active" : "") + '" aria-pressed="' + active + '">' +
         esc(d.label) + ' <span class="cnt">' + n + "</span></button>";
     }).join("");
   }
@@ -513,18 +650,28 @@ INDEX_HTML = r"""<!doctype html>
     return list;
   }
 
-  function bar(label, value) {
+  function bar(label, value, lead) {
     var p = pct(value);
-    return '<div class="bar-row"><span>' + esc(label) + '</span><span class="track"><span class="fill" style="width:' + p + '%"></span></span><span class="val">' + p + '</span></div>';
+    return '<div class="bar-row"><span>' + esc(label) + '</span><span class="bar-track"><span class="bar-fill' + (lead ? ' lead' : '') + '" style="width:' + p + '%"></span></span><span class="val">' + p + '</span></div>';
   }
-
-  var SAVE_SVG = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
-  var OUT_SVG = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M7 7h10v10"/></svg>';
 
   function saveBtn(id) {
     var on = saved.has(String(id));
-    return '<button type="button" class="save' + (on ? " on" : "") + '" data-save="' + escapeAttr(id) + '" aria-pressed="' + on + '">' +
+    return '<button type="button" class="save-btn' + (on ? " on" : "") + '" data-save="' + escapeAttr(id) + '" aria-pressed="' + on + '">' +
       SAVE_SVG + (on ? "Saved" : "Save") + "</button>";
+  }
+
+  function yearStamp(m) {
+    if (m.yearFit === "eligible") {
+      return '<span class="stamp" title="' + escapeAttr(m.yearReason || m.yearEvidence || "") + '">' + CHECK_SVG + esc(m.yearLabel || "2nd year eligible") + '</span>';
+    }
+    if (m.yearFit === "unstated") {
+      return '<span class="year-unstated"><span class="dash"></span>' + esc(m.yearLabel || "Year not stated — verify") + '</span>';
+    }
+    if (m.yearFit === "mismatch") {
+      return '<span class="year-unstated warn"><span class="dash"></span>' + esc(m.yearLabel || "Year mismatch — verify") + '</span>';
+    }
+    return "";
   }
 
   function renderCard(m) {
@@ -532,71 +679,95 @@ INDEX_HTML = r"""<!doctype html>
     var score = Math.round(Number(m.score) || 0);
     var scoreCls = score >= 70 ? "high" : (score >= 55 ? "mid" : "");
     var tierLabel = m.tier === "official" ? "Official board" : (m.tier === "curated" ? "Curated board" : "Aggregator");
-    var chips = [];
-    chips.push('<span class="chip">' + (m.remote ? "Remote" : "On-site / hybrid") + '</span>');
-    chips.push('<span class="chip">' + esc(tierLabel) + '</span>');
-    if (m.pay === "paid") chips.push('<span class="chip">Paid signal</span>');
-    else if (m.pay === "unpaid") chips.push('<span class="chip">Unpaid</span>');
-    else chips.push('<span class="chip">Pay not stated</span>');
-    if (m.location) chips.push('<span class="chip">' + esc(m.location) + '</span>');
-    if (m.posted) chips.push('<span class="chip">Posted ' + esc(fmtDate(m.posted)) + '</span>');
+    var metaBits = [];
+    metaBits.push(m.remote ? "Remote" : "On-site / hybrid");
+    if (m.location && !(m.remote && String(m.location).toLowerCase() === "remote")) metaBits.push(m.location);
+    metaBits.push(tierLabel);
+    if (m.pay === "paid") metaBits.push("Paid signal");
+    else if (m.pay === "unpaid") metaBits.push("Unpaid");
+    else metaBits.push("Pay not stated");
 
-    var reasons = (m.reasons || []).map(function (r) {
-      var flag = String(r).charAt(0) === "⚠";
-      return '<li class="' + (flag ? "flag" : "") + '">' + esc(r) + '</li>';
-    }).join("");
+    var plain = [], warns = [];
+    (m.reasons || []).forEach(function (r) {
+      var s = String(r);
+      if (s.charAt(0) === "⚠") {
+        var w = s.replace(/^⚠\s*/, "");
+        if (w && warns.indexOf(w) === -1) warns.push(w);
+      } else if (s) {
+        plain.push(s);
+      }
+    });
+    (m.caveats || []).forEach(function (c) {
+      var s = String(c || "").trim();
+      if (s && warns.indexOf(s) === -1) warns.push(s);
+    });
+    var visiblePlain = plain.slice(0, 4), extraPlain = plain.slice(4);
+    var reasonHtml =
+      visiblePlain.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join("") +
+      warns.map(function (r) { return '<li class="warn">' + esc(r) + '</li>'; }).join("");
 
     var gaps = (m.gaps || []);
     var gapHtml = gaps.length
-      ? '<div class="gaps"><div class="gaps lbl">Also asks for (your gaps)</div><div class="chips">' + gaps.map(function (g) { return '<span class="chip">' + esc(g) + '</span>'; }).join("") + '</div></div>'
+      ? '<p class="detail-note"><span class="lbl">Also asks for (your gaps):</span> ' + esc(gaps.join(", ")) + '</p>'
       : "";
 
     var matched = (b.matched_skills || []);
+    var bars =
+      bar("Skill overlap", b.skill, true) +
+      bar("Semantic fit", b.semantic) +
+      bar("Role match", b.role) +
+      bar("Source trust", b.trust) +
+      bar("Reputation", b.reputation) +
+      bar("Freshness", b.freshness);
+    var yearNote = (m.yearReason || m.yearEvidence)
+      ? '<p class="detail-note"><span class="lbl">Year check:</span> ' + esc(m.yearReason || "") +
+        (m.yearEvidence ? ' — “' + esc(m.yearEvidence) + '”' : "") + '</p>'
+      : "";
+    var priorNote = b.prior_experience_evidence
+      ? '<p class="detail-note"><span class="lbl">Prior experience evidence:</span> “' + esc(b.prior_experience_evidence) + '”</p>'
+      : "";
+    var cgpaNote = b.cgpa_cutoff_evidence
+      ? '<p class="detail-note"><span class="lbl">CGPA cut-off evidence:</span> “' + esc(b.cgpa_cutoff_evidence) + '”</p>'
+      : "";
     var details =
-      '<details class="more"><summary>How this score was computed</summary>' +
-        '<div class="bars">' +
-          bar("Skill overlap", b.skill) +
-          bar("Semantic fit", b.semantic) +
-          bar("Role match", b.role) +
-          bar("Source trust", b.trust) +
-          bar("Reputation", b.reputation) +
-          bar("Freshness", b.freshness) +
-        '</div>' +
-        '<div>Semantic engine: <span class="mono">' + esc(b.semantic_backend || "tfidf") + '</span>' +
-          (b.canonical_company ? ' · Reputation: ' + esc(b.reputation_label || "") : "") + '</div>' +
-        (matched.length ? '<div class="detail-note">Your skills found in this posting: ' + esc(matched.join(", ")) + '</div>' : "") +
-        ((b.soft_flags || []).length ? '<div class="detail-note">Soft flags: ' + esc((b.soft_flags || []).join("; ")) + '</div>' : "") +
-        '<div class="detail-note">Source: <span class="mono">' + esc(m.source || "") + '</span></div>' +
+      '<details class="more"><summary>Score breakdown and caveats</summary>' +
+        '<div class="bars">' + bars + '</div>' +
+        '<p class="detail-note"><span class="lbl">Semantic engine:</span> ' + esc(b.semantic_backend || "tfidf") +
+          (b.canonical_company ? ' · <span class="lbl">Reputation:</span> ' + esc(b.reputation_label || "") : "") + '</p>' +
+        yearNote + priorNote + cgpaNote +
+        (matched.length ? '<p class="detail-note"><span class="lbl">Your skills found in this posting:</span> ' + esc(matched.join(", ")) + '</p>' : "") +
+        (extraPlain.length ? '<ul class="reasons">' + extraPlain.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join("") + '</ul>' : "") +
+        gapHtml +
+        '<p class="detail-note"><span class="lbl">Source:</span> ' + esc(m.source || "") + '</p>' +
       '</details>';
 
     var note = b.llm_note ? '<p class="note">' + esc(b.llm_note) + '</p>' : "";
-    var salary = (m.salary && /\d/.test(String(m.salary))) ? '<p class="payline">Pay: ' + esc(m.salary) + '</p>' : "";
+    var salary = (m.salary && /\d/.test(String(m.salary))) ? '<p class="pay-line"><strong>Pay</strong> ' + esc(m.salary) + '</p>' : "";
     var applyUrl = m.url || "";
-    var applyHtml = applyUrl
-      ? '<a class="apply" href="' + escapeAttr(applyUrl) + '" target="_blank" rel="noopener noreferrer">View &amp; apply ' + OUT_SVG + '</a>'
-      : "";
+    var postedHtml = '<span class="posted">' + (m.posted ? "Posted " + esc(fmtDate(m.posted)) : (m.firstSeen ? "Added " + esc(fmtDate(m.firstSeen)) : "")) + '</span>';
 
-    return '<article class="card">' +
-      '<div class="card-top">' +
-        '<button type="button" class="score ' + scoreCls + '" data-why title="See how this score was calculated"><span class="n">' + score + '</span><span class="l">match</span></button>' +
-        '<div class="card-head">' +
-          '<h3 class="card-title"><a href="' + escapeAttr(applyUrl || "#") + '" target="_blank" rel="noopener noreferrer">' + esc(m.title || "Untitled role") + '</a></h3>' +
-          '<div class="company">' + esc(m.company || "") + '</div>' +
+    return '<article class="row" data-uid="' + escapeAttr(m.uid || "") + '">' +
+      '<div><button type="button" class="score ' + scoreCls + '" data-why title="Open the score breakdown"><span class="n">' + score + '</span><span class="l">match</span></button></div>' +
+      '<div class="row-main">' +
+        '<div class="title-line"><h3><a href="' + escapeAttr(applyUrl || "#") + '" target="_blank" rel="noopener noreferrer">' + esc(m.title || "Untitled role") + '</a></h3></div>' +
+        '<p class="byline"><span class="org">' + esc(m.company || "") + '</span><span class="sep">·</span>' + sepLine(metaBits) + '</p>' +
+        '<div class="stamp-row">' + yearStamp(m) + '</div>' +
+        salary +
+        '<ul class="reasons">' + reasonHtml + '</ul>' +
+        note + details +
+      '</div>' +
+      '<div class="row-side">' + postedHtml +
+        '<div class="side-actions">' + saveBtn(m.uid) +
+          (applyUrl ? '<a class="view-link" href="' + escapeAttr(applyUrl) + '" target="_blank" rel="noopener noreferrer">View role ' + OUT_SVG + '</a>' : "") +
         '</div>' +
       '</div>' +
-      '<div class="meta">' + chips.join("") + '</div>' +
-      salary +
-      '<ul class="reasons">' + reasons + '</ul>' +
-      note +
-      details + gapHtml +
-      '<div class="card-foot"><div class="foot-left"><span class="src">' + esc(m.source || "") + '</span>' + saveBtn(m.uid) + '</div>' + applyHtml + '</div>' +
     '</article>';
   }
 
   function emptyMessage(hasQuery) {
-    if (state.filter === "saved") return "Nothing saved yet — select Save on a card to keep it here";
-    if (hasQuery) return 'No matches for “' + esc(state.q.trim()) + '” — clear the search or switch filters';
-    return 'No matches yet. Run <span class="mono">python -X utf8 -m internship_agent run</span> to fetch and score internships';
+    if (state.filter === "saved") return "Nothing saved yet — select Save on a role to keep it here.";
+    if (hasQuery) return 'No matches for “' + esc(state.q.trim()) + '” — clear the search or switch filters.';
+    return 'No matches yet. Run <span class="mono">python -X utf8 -m internship_agent run</span> to fetch and score internships.';
   }
 
   function render() {
@@ -605,8 +776,12 @@ INDEX_HTML = r"""<!doctype html>
     var empty = document.getElementById("empty");
     var count = document.getElementById("count");
     if (count) {
-      count.textContent = "Showing " + list.length + " of " + matches.length + " eligible" +
-        (stats.jobs_tracked ? " · " + stats.jobs_tracked + " jobs tracked" : "");
+      var bits = ["Showing " + list.length + " of " + matches.length + " eligible"];
+      if (eligibility.year_of_study && eligibility.year_gate !== "off") {
+        bits.push((stats.year_eligible_matches != null ? stats.year_eligible_matches : 0) + " " + (eligibility.year_label || "year") + " eligible");
+      }
+      if (stats.jobs_tracked != null) bits.push(stats.jobs_tracked + " jobs tracked");
+      count.textContent = bits.join(" · ");
     }
     if (empty) {
       empty.innerHTML = emptyMessage(!!state.q.trim());
@@ -620,13 +795,12 @@ INDEX_HTML = r"""<!doctype html>
   function ossKindLabel(it) {
     return it.kind_label || it.kind || "Opportunity";
   }
-
   function ossSearchOk(it) {
     var q = state.q.trim().toLowerCase();
     if (!q) return true;
     var b = it.breakdown || {};
     var hay = [it.title, it.org, ossKindLabel(it), it.pay_text, (it.skills || []).join(" "),
-      (it.reasons || []).join(" "), (b.matched_skills || []).join(" ")].join(" ").toLowerCase();
+      (it.reasons || []).join(" "), (b.matched_skills || []).join(" "), (it.requirements || []).join(" ")].join(" ").toLowerCase();
     return q.split(/\s+/).every(function (t) { return hay.indexOf(t) !== -1; });
   }
   function ossFilterOk(it, f) {
@@ -640,16 +814,16 @@ INDEX_HTML = r"""<!doctype html>
     var base = ossItems.filter(ossSearchOk);
     var counts = {};
     base.forEach(function (it) { counts[it.kind] = (counts[it.kind] || 0) + 1; });
-    var html = '<button type="button" data-oss-filter="all" class="' + (ossState.filter === "all" ? "active" : "") + '" aria-pressed="' + (ossState.filter === "all") + '">All <span class="cnt">' + base.length + "</span></button>";
+    var html = '<button type="button" data-oss-filter="all" class="filter' + (ossState.filter === "all" ? " active" : "") + '" aria-pressed="' + (ossState.filter === "all") + '">All <span class="cnt">' + base.length + "</span></button>";
     Object.keys(counts).forEach(function (k) {
       var label = ossKindLabel(ossItems.filter(function (it) { return it.kind === k; })[0]);
       var active = ossState.filter === k;
-      html += '<button type="button" data-oss-filter="' + esc(k) + '" class="' + (active ? "active" : "") + '" aria-pressed="' + active + '">' +
+      html += '<button type="button" data-oss-filter="' + esc(k) + '" class="filter' + (active ? " active" : "") + '" aria-pressed="' + active + '">' +
         esc(label) + ' <span class="cnt">' + counts[k] + "</span></button>";
     });
     var savedN = base.filter(function (it) { return saved.has(String(it.id)); }).length;
     var savedActive = ossState.filter === "saved";
-    html += '<button type="button" data-oss-filter="saved" class="' + (savedActive ? "active" : "") + '" aria-pressed="' + savedActive + '">Saved <span class="cnt">' + savedN + "</span></button>";
+    html += '<button type="button" data-oss-filter="saved" class="filter' + (savedActive ? " active" : "") + '" aria-pressed="' + savedActive + '">Saved <span class="cnt">' + savedN + "</span></button>";
     el.innerHTML = html;
   }
 
@@ -658,83 +832,79 @@ INDEX_HTML = r"""<!doctype html>
     var score = Math.round(Number(it.score) || 0);
     var scoreCls = score >= 70 ? "high" : (score >= 55 ? "mid" : "");
     var payKind = String(it.pay_kind || "varies");
-    var chips = [];
-    chips.push('<span class="chip">' + esc(ossKindLabel(it)) + '</span>');
-    chips.push('<span class="chip">' + esc(PAY_LABELS[payKind] || "Pay varies — verify") + '</span>');
-    if (it.live) chips.push('<span class="chip">Live bounty</span>');
-    if (it.remote) chips.push('<span class="chip">Remote</span>');
-    if (it.india_eligible === "conditional") chips.push('<span class="chip">Eligibility conditional</span>');
-    else if (it.india_eligible === "check") chips.push('<span class="chip">Check India/payout eligibility</span>');
-    if (it.competition) chips.push('<span class="chip">' + esc(it.competition) + ' solvers competing</span>');
-    if (it.status === "closing_soon" && it.days_left != null) chips.push('<span class="chip">Closes in ' + esc(it.days_left) + ' day(s)</span>');
-    else if (it.deadline) chips.push('<span class="chip">Due ' + esc(fmtDate(it.deadline)) + '</span>');
-    else if (it.status === "rolling" || it.status === "open") chips.push('<span class="chip">Open now</span>');
-    else if (it.status === "tba") chips.push('<span class="chip">Dates TBA</span>');
+    var metaBits = [ossKindLabel(it), PAY_LABELS[payKind] || "Pay varies — verify"];
+    if (it.live) metaBits.push("Live bounty");
+    if (it.remote) metaBits.push("Remote");
+    if (it.india_eligible === "conditional") metaBits.push("Eligibility conditional");
+    else if (it.india_eligible === "check") metaBits.push("Check India/payout eligibility");
+    if (it.competition) metaBits.push(it.competition + " solvers competing");
+    if (it.deadline_text) metaBits.push(it.deadline_text);
+    else if (it.deadline) metaBits.push("Due " + fmtDate(it.deadline));
 
     var figAmt = Number(it.pay_usd_est);
-    var fig = figAmt > 0
+    var figHtml = figAmt > 0
       ? '<div class="payfig"><span class="fig">' + esc(money(figAmt)) + '</span><span class="figlbl">' + esc(PAY_LABELS[payKind] || "Pay varies") + '</span></div>'
       : "";
-    var payLine = (!fig && it.pay_text) ? '<p class="payline">Pay: ' + esc(it.pay_text) + '</p>' : "";
+    var payHtml = (!figHtml && it.pay_text) ? '<p class="pay-text">' + esc(it.pay_text) + '</p>' : "";
+    var when = it.timeline || it.weekly_hours || "";
+    var whenHtml = when ? '<p class="pay-text">' + esc(when) + '</p>' : "";
 
-    var reasons = (it.reasons || []).map(function (r) {
-      var flag = /^Time gate:|^Eligibility gate:|^Deadline has passed/.test(String(r));
-      return '<li class="' + (flag ? "flag" : "") + '">' + esc(r) + '</li>';
-    }).join("");
-
-    var when = it.deadline_text || it.timeline || it.weekly_hours || "";
-    var whenHtml = when ? '<p class="payline">' + esc(when) + '</p>' : "";
+    var plain = [], warns = [];
+    (it.reasons || []).forEach(function (r) {
+      var s = String(r);
+      if (/^(?:Time gate:|Eligibility gate:|Deadline has passed)/.test(s)) warns.push(s);
+      else if (s) plain.push(s);
+    });
+    var visiblePlain = plain.slice(0, 2), extraPlain = plain.slice(2);
+    var reasonHtml =
+      visiblePlain.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join("") +
+      warns.map(function (r) { return '<li class="warn">' + esc(r) + '</li>'; }).join("");
 
     var requirements = it.requirements || [];
-    var caveats = (it.pay_text ? '<p class="detail-note">Pay: ' + esc(it.pay_text) + '</p>' : "") +
-      (requirements.length
-        ? '<ul class="reasons" style="margin-top:8px;">' + requirements.map(function (r) { return '<li class="flag">' + esc(r) + '</li>'; }).join("") + '</ul>'
-        : "");
-    var reqHtml = caveats
-      ? '<details class="more"><summary>Eligibility, effort and payout caveats</summary>' + caveats + '</details>'
-      : "";
-
     var gaps = (it.gaps || []);
     var gapHtml = gaps.length
-      ? '<div class="gaps"><div class="lbl">Also mentions (your gaps)</div><div class="chips">' + gaps.map(function (g) { return '<span class="chip">' + esc(g) + '</span>'; }).join("") + '</div></div>'
+      ? '<p class="detail-note"><span class="lbl">Also mentions (your gaps):</span> ' + esc(gaps.join(", ")) + '</p>'
       : "";
-
     var matched = (b.matched_skills || []);
     var matchedLearning = (b.matched_learning || []);
+    var bars =
+      bar("Skill fit", b.skill, true) +
+      bar("Learning fit", b.learning) +
+      bar("Money fit", b.money) +
+      bar("Speed fit", b.speed) +
+      bar("Access fit", b.access);
     var details =
-      '<details class="more"><summary>How this fit score was computed</summary>' +
-        '<div class="bars">' +
-          bar("Skill fit", b.skill) +
-          bar("Learning fit", b.learning) +
-          bar("Money fit", b.money) +
-          bar("Speed fit", b.speed) +
-          bar("Access fit", b.access) +
-        '</div>' +
-        (matched.length ? '<div class="detail-note">Your skills found here: ' + esc(matched.join(", ")) + '</div>' : "") +
-        (matchedLearning.length ? '<div class="detail-note">Learning goals covered: ' + esc(matchedLearning.join(", ")) + '</div>' : "") +
-        (b.multiplier != null && Number(b.multiplier) < 1 ? '<div class="detail-note">Fit adjustment: ×' + esc(b.multiplier) + (b.raw_score != null ? ' (raw ' + esc(b.raw_score) + ')' : '') + '</div>' : "") +
-        '<div class="detail-note">Source: <span class="mono">' + esc(it.source || "") + '</span>' + (it.verified_on ? ' · facts verified ' + esc(it.verified_on) : '') + '</div>' +
+      '<details class="more"><summary>Fit breakdown and payout caveats</summary>' +
+        '<div class="bars">' + bars + '</div>' +
+        (matched.length ? '<p class="detail-note"><span class="lbl">Your skills found here:</span> ' + esc(matched.join(", ")) + '</p>' : "") +
+        (matchedLearning.length ? '<p class="detail-note"><span class="lbl">Learning goals covered:</span> ' + esc(matchedLearning.join(", ")) + '</p>' : "") +
+        (b.multiplier != null && Number(b.multiplier) < 1 ? '<p class="detail-note"><span class="lbl">Fit adjustment:</span> ×' + esc(b.multiplier) + (b.raw_score != null ? ' (raw ' + esc(b.raw_score) + ')' : '') + '</p>' : "") +
+        (it.pay_text ? '<p class="detail-note"><span class="lbl">Pay:</span> ' + esc(it.pay_text) + '</p>' : "") +
+        (requirements.length ? '<ul class="reasons">' + requirements.map(function (r) { return '<li class="warn">' + esc(r) + '</li>'; }).join("") + '</ul>' : "") +
+        (extraPlain.length ? '<ul class="reasons">' + extraPlain.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join("") + '</ul>' : "") +
+        gapHtml +
+        '<p class="detail-note"><span class="lbl">Source:</span> ' + esc(it.source || "curated") + (it.verified_on ? ' · facts verified ' + esc(it.verified_on) : "") + '</p>' +
       '</details>';
 
     var applyUrl = it.apply_url || it.url || "";
-    var applyHtml = applyUrl
-      ? '<a class="apply" href="' + escapeAttr(applyUrl) + '" target="_blank" rel="noopener noreferrer">Open / apply ' + OUT_SVG + '</a>'
-      : "";
+    var sideStatus = it.status === "upcoming" ? "Upcoming" : it.status === "rolling" ? "Rolling" :
+      (it.status === "closing_soon" && it.days_left != null ? "Closes in " + it.days_left + " day(s)" :
+      (it.status === "tba" ? "Dates TBA" : "Open now"));
 
-    return '<article class="card">' +
-      '<div class="card-top">' +
-        '<button type="button" class="score ' + scoreCls + '" data-why title="See how this score was calculated"><span class="n">' + score + '</span><span class="l">fit</span></button>' +
-        '<div class="card-head">' +
-          '<h3 class="card-title"><a href="' + escapeAttr(applyUrl || "#") + '" target="_blank" rel="noopener noreferrer">' + esc(it.title || "Opportunity") + '</a></h3>' +
-          '<div class="company">' + esc(it.org || "") + '</div>' +
-        '</div>' +
-        fig +
+    return '<article class="row" data-uid="' + escapeAttr(it.id || "") + '">' +
+      '<div><button type="button" class="score ' + scoreCls + '" data-why title="Open the fit breakdown"><span class="n">' + score + '</span><span class="l">fit</span></button></div>' +
+      '<div class="row-main">' +
+        '<div class="title-line"><h3><a href="' + escapeAttr(applyUrl || "#") + '" target="_blank" rel="noopener noreferrer">' + esc(it.title || "Opportunity") + '</a></h3><span class="org">' + esc(it.org || "") + '</span></div>' +
+        '<div class="oss-meta">' + sepLine(metaBits) + '</div>' +
+        figHtml + payHtml + whenHtml +
+        '<ul class="reasons">' + reasonHtml + '</ul>' +
+        details +
       '</div>' +
-      '<div class="meta">' + chips.join("") + '</div>' +
-      payLine + whenHtml +
-      '<ul class="reasons">' + reasons + '</ul>' +
-      details + reqHtml + gapHtml +
-      '<div class="card-foot"><div class="foot-left"><span class="src">' + esc(it.source || "") + '</span>' + saveBtn(it.id) + '</div>' + applyHtml + '</div>' +
+      '<div class="row-side"><span class="posted">' + esc(sideStatus) + '</span>' +
+        '<div class="side-actions">' + saveBtn(it.id) +
+          (applyUrl ? '<a class="view-link" href="' + escapeAttr(applyUrl) + '" target="_blank" rel="noopener noreferrer">Open ' + OUT_SVG + '</a>' : "") +
+        '</div>' +
+      '</div>' +
     '</article>';
   }
 
@@ -769,9 +939,9 @@ INDEX_HTML = r"""<!doctype html>
     var list = sortedOss();
     if (count) count.textContent = "Showing " + list.length + " of " + ossItems.length;
     if (empty) {
-      if (state.q.trim()) empty.innerHTML = 'No opportunities for “' + esc(state.q.trim()) + '” — clear the search or switch filters';
-      else if (ossState.filter === "saved") empty.innerHTML = "Nothing saved yet — select Save on a card to keep it here";
-      else empty.innerHTML = 'No paid open-source opportunities yet. Run <span class="mono">python -X utf8 -m internship_agent oss</span> to refresh';
+      if (state.q.trim()) empty.innerHTML = 'No opportunities for “' + esc(state.q.trim()) + '” — clear the search or switch filters.';
+      else if (ossState.filter === "saved") empty.innerHTML = "Nothing saved yet — select Save on an opportunity to keep it here.";
+      else empty.innerHTML = 'No paid open-source opportunities yet. Run <span class="mono">python -X utf8 -m internship_agent oss</span> to refresh.';
       empty.classList.toggle("hidden", list.length !== 0);
     }
     if (box) box.innerHTML = list.map(renderOssCard).join("");
@@ -783,8 +953,10 @@ INDEX_HTML = r"""<!doctype html>
     if (!el) return;
     var links = Array.isArray(DATA.career_links) ? DATA.career_links : [];
     el.innerHTML = links.map(function (l) {
-      return '<a href="' + escapeAttr(l.url) + '" target="_blank" rel="noopener noreferrer">' + esc(l.name) + ' ↗</a>';
+      return '<a href="' + escapeAttr(l.url) + '" target="_blank" rel="noopener noreferrer">' + esc(l.name) + ' ' + OUT_SVG + '</a>';
     }).join("");
+    var count = document.getElementById("career-count");
+    if (count) count.textContent = links.length + " link" + (links.length === 1 ? "" : "s");
   }
 
   function renderFooter() {
@@ -795,8 +967,8 @@ INDEX_HTML = r"""<!doctype html>
       ? '<p>Unreachable sources this run: ' + esc(failed.slice(0, 12).map(function (f) { return f.source; }).join(", ")) + (failed.length > 12 ? " …" : "") + '</p>'
       : "";
     el.innerHTML =
-      "<p><strong>Verify before you apply.</strong> Scores are heuristic rankings, not guarantees. Always open the posting on the company's official careers page. <strong>Never pay any fee</strong> for an internship (registration, training, kit, deposit) and never share Aadhaar/PAN/bank details before a written offer.</p>" +
-      '<p>Generated ' + esc(DATA.generated_at || "") + ' · Pipeline: GitHub + LinkedIn profile → official ATS boards and free remote feeds → TF-IDF similarity + scam filtering → static page. No paid services, no external trackers.</p>' +
+      "<p><strong>Verify before you apply.</strong> Scores are heuristic rankings, not guarantees. Always open the posting on the company’s official careers page. <strong>Never pay any fee</strong> for an internship (registration, training, kit, deposit) and never share Aadhaar/PAN/bank details before a written offer.</p>" +
+      '<p>Generated ' + esc(DATA.generated_at ? fmtDate(DATA.generated_at) : "") + ' · Pipeline: GitHub + LinkedIn profile → official ATS boards and free feeds → eligibility gates + TF-IDF similarity + scam filtering → static page. No paid services, no external trackers.</p>' +
       failedHtml;
   }
 
@@ -872,7 +1044,7 @@ INDEX_HTML = r"""<!doctype html>
     ossSortEl.addEventListener("change", function (e) { ossState.sort = e.target.value; syncHash(); renderOss(); });
   }
 
-  // score tile opens the breakdown; save buttons shortlist
+  // score opens the breakdown; save buttons shortlist
   document.addEventListener("click", function (e) {
     var t = e.target;
     if (!t.closest) return;
@@ -911,19 +1083,21 @@ INDEX_HTML = r"""<!doctype html>
 
   // section nav highlight
   function setupToc() {
-    var links = document.querySelectorAll(".toc a");
+    var links = document.querySelectorAll(".top-nav a");
     if (!links.length || !("IntersectionObserver" in window)) return;
     var byId = {};
     each(links, function (a) { byId[a.getAttribute("href").slice(1)] = a; });
+    var ids = ["matches-section", "paid-oss-section", "careers-section", "how-section"];
     var obs = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (!en.isIntersecting) return;
         each(links, function (a) { a.classList.remove("current"); });
-        var a = byId[en.target.id];
+        var href = en.target.id === "matches-section" ? "matches" : en.target.id;
+        var a = byId[href] || byId[en.target.id];
         if (a) a.classList.add("current");
       });
     }, { rootMargin: "-25% 0px -60% 0px" });
-    Object.keys(byId).forEach(function (id) {
+    ids.forEach(function (id) {
       var el = document.getElementById(id);
       if (el) obs.observe(el);
     });
@@ -939,6 +1113,7 @@ INDEX_HTML = r"""<!doctype html>
   renderStats();
   renderProfile();
   renderHow();
+  renderGateInfo();
   renderOssFilters();
   renderOss();
   renderCareer();

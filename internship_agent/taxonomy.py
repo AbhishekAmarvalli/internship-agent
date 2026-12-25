@@ -354,6 +354,477 @@ def is_tech_role(title: str, description: str = "") -> tuple[bool, bool]:
 
 
 # --------------------------------------------------------------------------- #
+# Year-of-study, degree and experience eligibility
+# --------------------------------------------------------------------------- #
+_YEAR_ORDINALS = {1: "1st", 2: "2nd", 3: "3rd", 4: "4th"}
+
+
+def year_ordinal(n: int) -> str:
+    """Return "1st" .. "4th" (or "5th" ...) for a year of study."""
+    n = int(n or 0)
+    if n <= 0:
+        return ""
+    return _YEAR_ORDINALS.get(n) or f"{n}th"
+
+
+def year_label(n: int) -> str:
+    """"2nd year" style label for the configured year of study."""
+    ordn = year_ordinal(n)
+    return f"{ordn} year" if ordn else ""
+
+
+@dataclass(frozen=True)
+class YearFit:
+    """Result of comparing a posting's stated year-of-study rules with yours."""
+
+    status: str = "unstated"  # eligible | unstated | mismatch
+    category: str = ""        # graduation_year | explicit | all_years | final_year | other_year | graduate_only | high_school
+    reason: str = ""
+    evidence: str = ""
+
+
+@dataclass(frozen=True)
+class DegreeFit:
+    ok: bool = True
+    reason: str = ""
+    evidence: str = ""
+
+
+_ABBREV_FIXES = (
+    ("ph.d.", "phd"),
+    ("m.b.a.", "mba"),
+    ("m.s.", "ms"),
+    ("b.s.", "bs"),
+    ("b.a.", "ba"),
+    ("m.a.", "ma"),
+    ("b.tech.", "btech"),
+    ("b.tech", "btech"),
+    ("m.tech.", "mtech"),
+    ("m.tech", "mtech"),
+    ("b.e.", "be degree"),
+)
+
+
+def _elig_norm(text: str) -> str:
+    t = (text or "").lower()
+    t = (
+        t.replace("\u2019", "'").replace("\u2018", "'")
+        .replace("\u2013", "-").replace("\u2014", "-").replace("\u00a0", " ")
+    )
+    for src, dst in _ABBREV_FIXES:
+        t = t.replace(src, dst)
+    return t
+
+
+def _sentences(text: str) -> list[str]:
+    return [
+        s.strip()
+        for s in re.split(r"(?<=[.!?])\s+|\n+|\s+[•|]\s+", text)
+        if s.strip()
+    ]
+
+
+def _clip(text: str, limit: int = 180) -> str:
+    s = one_line(text)
+    return s if len(s) <= limit else s[: limit - 1] + "…"
+
+
+_GRAD_TRIGGER_RE = re.compile(
+    r"\b(?:graduat(?:ing|ion)|graduate\s+(?:in|by|with|from)|class\s+of|batch\s+of|"
+    r"passing\s+out(?:\s+in)?|passed\s+out(?:\s+in)?|graduates?\s+(?:in|by|of))\b"
+    r"|\b20\d\d\s+(?:graduates?|batch|passouts?)\b"
+)
+_GRAD_YEAR_RE = re.compile(r"\b(20\d{2})\b")
+_GRAD_WINDOW = 130
+# "graduating 2027 or later", "from 2027", "after July 2027", "graduating
+# between 2028 and 2030": these are open-ended or ranges, not a single batch.
+_GRAD_INCLUSIVE_LOWER_RE = re.compile(
+    r"\b(20\d{2})\s*(?:\+|(?:or|and)\s+(?:later|after|beyond|above|newer)|onwards?|onward)\b"
+    r"|\b(?:from|since|starting(?:\s+in)?|no\s+earlier\s+than|not\s+before|"
+    r"earliest(?:\s+(?:of|in))?|minimum(?:\s+(?:of|graduation\s+year))?)\s+"
+    r"(?:[a-z]{3,9}\s+){0,2}(20\d{2})\b"
+)
+_GRAD_EXCLUSIVE_LOWER_RE = re.compile(
+    r"\b(?:later\s+than|after)\s+(?:[a-z]{3,9}\s+){0,2}(20\d{2})\b"
+)
+_GRAD_RANGE_RE = re.compile(
+    r"\bbetween\s+(?:[a-z]{3,9}\s+){0,2}(20\d{2})\s*(?:-|to|and|through|thru)\s+"
+    r"(?:[a-z]{3,9}\s+){0,2}(20\d{2})\b"
+)
+# A graduation year explicitly marked as a preference is not a hard mismatch.
+_GRAD_PREF_AFTER_RE = re.compile(
+    r"^\s*(?:\(\s*)?(?:is\s+|are\s+)?(?:(?:graduates?|students?|batch)\s+)?"
+    r"(?:preferred|desired|a\s+plus|an?\s+advantage|optional|nice\s+to\s+have)\b"
+)
+_GRAD_PREF_BEFORE_RE = re.compile(
+    r"(?:\bprefer(?:red|ably)?|\bdesired|\bideally)\s*[:,-]?\s*"
+    r"(?:(?:candidates?|applicants?|students?)\s+)?"
+    r"(?:(?:who\s+are\s+)?graduat(?:ing|ion)\s+(?:in|of|by)?\s*)?"
+    r"(?:(?:graduation\s+)?(?:year|date|class|batch)\s*(?:of|in|:)?\s*)?$"
+)
+# Pre-university / high-school roles are below the configured degree level.
+_HIGH_SCHOOL_RE = re.compile(
+    r"\bhigh[\s-]school\s+(?:interns?|internships?|students?|scholars?|fellows?|"
+    r"seniors?|juniors?|sophomores?|freshm[ae]n|graduates?)\b"
+    r"|\bhigh[\s-]schoolers?\b"
+    r"|\b(?:currently\s+)?(?:enrolled|attending)\s+(?:in\s+)?(?:a\s+)?high[\s-]school\b"
+)
+_FINAL_YEAR_RE = re.compile(r"\b(?:pre[\s-]?final|penultimate|final)[\s-]?year\b")
+_FINAL_NOT_YEAR_RE = re.compile(
+    r"^\s*(?:project|thesis|dissertation|capstone|seminar|exam)\b"
+)
+_PREFERENCE_RE = re.compile(
+    r"\b(?:preferred|prefer|a\s+plus|advantage|encouraged|welcome|optional|"
+    r"not\s+required|need\s+not)\b"
+)
+_NEGATED_RE = re.compile(
+    r"\b(?:not|no|never|open\s+to\s+all|regardless|irrespective|except)\b[^.\n]{0,35}$"
+)
+_YEAR_WORD_RE = r"(?:first|1st|second|2nd|third|3rd|fourth|4th)"
+_YEAR_MENTION_RE = re.compile(
+    r"\b(first|1st|second|2nd|third|3rd|fourth|4th)\s*[-]?\s*year\b"
+    r"|\byear\s+(1|2|3|4)\b"
+    # Also pick up each ordinal in lists like "2nd and 3rd year" or
+    # "first, second or third year" so an accepted year is not missed.
+    rf"|\b({_YEAR_WORD_RE})\b(?=(?:\s*(?:,|and|or|/|&|-|to)\s*{_YEAR_WORD_RE})*\s*[-]?\s*year\b)"
+)
+_YEAR_TOKEN = {
+    "first": 1, "1st": 1, "second": 2, "2nd": 2,
+    "third": 3, "3rd": 3, "fourth": 4, "4th": 4,
+    "1": 1, "2": 2, "3": 3, "4": 4,
+}
+_YEAR_CONTEXT_RE = re.compile(
+    r"\b(?:students?|undergrads?|undergraduates?|bachelors?|colleges?|"
+    r"universit(?:y|ies)|univ|pursuing|enrolled|engineering|btech|degree|"
+    r"academic|semester|coursework|cohort|batch|candidates?|applicants?|"
+    r"sophomores?|freshm[ae]n|juniors?|seniors?)\b"
+)
+_ALL_YEARS_RE = re.compile(
+    r"\b(?:all\s+(?:years|batches|graduation\s+years|academic\s+years|student\s+years)|"
+    r"any\s+(?:year|batch|graduation\s+year)|all\s+students|open\s+to\s+all|"
+    r"no\s+(?:year|batch)\s+restriction|first\s+to\s+fourth\s+year|"
+    r"1st\s*(?:-|to|through|thru)\s*(?:4th|fourth)\s+year)\b"
+)
+# Description-level graduate-only rules (narrow on purpose; title-level PhD/MBA
+# rules are handled separately by is_graduate_only_title).
+_GRAD_ONLY_DESC_RE = re.compile(
+    r"\b(?:only\s+(?:open\s+)?(?:to|for)\s+(?:phd|doctoral|master'?s|mba|graduate)\b|"
+    r"(?:phd|doctoral|master'?s|mba|graduate)\s+(?:students?|candidates?)\s+only\b|"
+    r"(?:must\s+be\s+(?:currently\s+)?(?:enrolled|pursuing)|currently\s+(?:enrolled|pursuing))\s+"
+    r"(?:in\s+)?(?:a\s+|an\s+)?(?:phd|doctoral|master'?s|mba|ms|graduate)\b"
+    r"(?!\s*(?:or|/)\s*(?:a\s+)?(?:bachelor|bs|undergrad)))"
+)
+
+
+def assess_year_eligibility(
+    title: str,
+    description: str,
+    *,
+    year_of_study: int,
+    graduation_year: int = 0,
+) -> YearFit:
+    """Compare a posting's stated year/batch rules with the student's year.
+
+    The check is deliberately evidence-based:
+      * explicit final/pre-final-year, other-year-only, graduate-only or
+        graduating-batch (not your graduation year) signals -> ``mismatch``
+      * explicit acceptance of your year, all-years wording or your graduation
+        year -> ``eligible``
+      * nothing stated -> ``unstated`` (stays visible, marked "verify")
+    """
+    n = int(year_of_study or 0)
+    if n <= 0:
+        return YearFit(status="unstated", reason="Year of study not configured")
+    grad_year = int(graduation_year or 0)
+    title_norm = _elig_norm(title or "")
+    text = f"{title_norm}\n{_elig_norm(description or '')}"
+
+    grad_bad: list[tuple[str, list[int], str]] = []
+    grad_yes: list[str] = []
+    grad_only: list[str] = []
+    high_school: list[str] = []
+    final_bad: list[str] = []
+    other_bad: list[tuple[str, list[int]]] = []
+    yes: list[tuple[str, str]] = []
+
+    for sent in _sentences(text):
+        if _GRAD_ONLY_DESC_RE.search(sent):
+            grad_only.append(sent)
+        if _HIGH_SCHOOL_RE.search(sent):
+            high_school.append(sent)
+        if _ALL_YEARS_RE.search(sent):
+            yes.append(("all_years", sent))
+
+        gm = _GRAD_TRIGGER_RE.search(sent)
+        if gm and grad_year > 0:
+            window = sent[gm.start(): gm.end() + _GRAD_WINDOW]
+            years: list[int] = []
+            for ym in _GRAD_YEAR_RE.finditer(window):
+                abs_start = gm.start() + ym.start()
+                abs_end = gm.start() + ym.end()
+                before = sent[max(0, abs_start - 40): abs_start]
+                after = sent[abs_end: abs_end + 40]
+                if _GRAD_PREF_AFTER_RE.match(after) or _GRAD_PREF_BEFORE_RE.search(before):
+                    continue
+                years.append(int(ym.group(1)))
+            if years:
+                inclusive_lower = [
+                    int(m.group(1) or m.group(2))
+                    for m in _GRAD_INCLUSIVE_LOWER_RE.finditer(window)
+                ]
+                exclusive_lower = [
+                    int(m.group(1)) for m in _GRAD_EXCLUSIVE_LOWER_RE.finditer(window)
+                ]
+                ranges = [
+                    tuple(sorted((int(m.group(1)), int(m.group(2)))))
+                    for m in _GRAD_RANGE_RE.finditer(window)
+                ]
+                lower_ok = any(grad_year >= y for y in inclusive_lower) or any(
+                    grad_year > y for y in exclusive_lower
+                )
+                range_ok = any(lo <= grad_year <= hi for lo, hi in ranges)
+                equal_exclusive = grad_year in exclusive_lower and not any(
+                    grad_year >= y for y in inclusive_lower
+                )
+                if inclusive_lower or exclusive_lower:
+                    qualifies = lower_ok or range_ok or (
+                        grad_year in years and not equal_exclusive and lower_ok
+                    )
+                else:
+                    qualifies = grad_year in years or range_ok
+                if qualifies:
+                    grad_yes.append(sent)
+                else:
+                    detail = ""
+                    if equal_exclusive:
+                        detail = f"Posting asks for graduates after {grad_year}; you graduate in {grad_year}"
+                    elif inclusive_lower or exclusive_lower:
+                        bound = max(inclusive_lower + exclusive_lower)
+                        word = "after" if bound in exclusive_lower and bound not in inclusive_lower else "from"
+                        detail = f"Posting asks for graduates {word} {bound}; you graduate in {grad_year}"
+                    grad_bad.append((sent, years, detail))
+
+        mentions: list[int] = []
+        for ym in _YEAR_MENTION_RE.finditer(sent):
+            token = ym.group(1) or ym.group(2) or ym.group(3) or ""
+            value = _YEAR_TOKEN.get(token)
+            if not value:
+                continue
+            ctx = sent[max(0, ym.start() - 65): ym.end() + 65]
+            in_title = bool(title_norm) and ym.group(0) in title_norm
+            if not in_title and not _YEAR_CONTEXT_RE.search(ctx):
+                continue
+            after = sent[ym.end(): ym.end() + 35]
+            if _PREFERENCE_RE.search(after):
+                continue
+            mentions.append(value)
+        has_own_year = n in mentions
+        if has_own_year:
+            yes.append(("explicit", sent))
+
+        for fm in _FINAL_YEAR_RE.finditer(sent):
+            after_raw = sent[fm.end():]
+            if _FINAL_NOT_YEAR_RE.match(after_raw):
+                continue
+            after = after_raw[:45]
+            before = sent[max(0, fm.start() - 55): fm.start()]
+            if _PREFERENCE_RE.search(after) or _NEGATED_RE.search(before):
+                continue
+            # "final-year" is the last year; fine only when this sentence also
+            # names the candidate's year (e.g. "2nd and final year students").
+            if has_own_year or n == 4:
+                continue
+            final_bad.append(sent)
+
+        other = sorted({v for v in mentions if v != n})
+        if other and not has_own_year and n != 4:
+            other_bad.append((sent, other))
+
+    if grad_only:
+        return YearFit(
+            "mismatch", "graduate_only",
+            "Posting is limited to PhD / Master's / MBA students",
+            _clip(grad_only[0]),
+        )
+    if high_school:
+        return YearFit(
+            "mismatch", "high_school",
+            "Posting is limited to high-school students",
+            _clip(high_school[0]),
+        )
+    explicit_yes = any(category in {"explicit", "all_years"} for category, _ in yes)
+    if final_bad and not explicit_yes:
+        return YearFit(
+            "mismatch", "final_year",
+            "Posting asks for final-year or pre-final-year students",
+            _clip(final_bad[0]),
+        )
+    if other_bad and not explicit_yes:
+        sent, years = other_bad[0]
+        yrs = ", ".join(f"{year_ordinal(y)} year" for y in years)
+        return YearFit(
+            "mismatch", "other_year",
+            f"Posting is limited to {yrs} students; you are in {year_label(n)}",
+            _clip(sent),
+        )
+    if grad_bad and not grad_yes:
+        sent, years, detail = grad_bad[0]
+        joined = "/".join(str(y) for y in sorted(set(years)))
+        return YearFit(
+            "mismatch", "graduation_year",
+            detail or f"Posting asks for {joined} graduates; you graduate in {grad_year}",
+            _clip(sent),
+        )
+    if grad_yes:
+        return YearFit(
+            "eligible", "graduation_year",
+            f"Posting accepts {grad_year} graduates", _clip(grad_yes[0]),
+        )
+    for category, sent in yes:
+        if category == "explicit":
+            return YearFit(
+                "eligible", "explicit",
+                f"Posting explicitly accepts {year_label(n)} students",
+                _clip(sent),
+            )
+    for category, sent in yes:
+        return YearFit(
+            "eligible", "all_years", "Posting is open to all years", _clip(sent)
+        )
+    return YearFit("unstated", "", "", "")
+
+
+def _year_gate_label(n: int) -> str:
+    return f"{year_label(n)} eligible" if year_ordinal(n) else "Year eligible"
+
+
+# Degree gate: reject only explicit degree-field requirements that exclude
+# B.Tech/B.E. CS/IT students. Conservative: optional/preferred degrees and
+# "any discipline" wording are never rejected.
+_DEGREE_FIELD_RE = re.compile(
+    r"(?:degree|major|bachelor(?:'s)?(?:\s+degree)?|master(?:'s)?(?:\s+degree)?|"
+    r"btech|mtech|be\s+degree|bsc|bs|ba|ms|mba|phd|doctorate|undergraduate)"
+    r"\s+(?:in|of)\s+([^.;\n]{2,90})"
+    r"|(?:pursuing|enrolled(?:\s+in)?|studying(?:\s+for)?|working\s+tow(?:a|ar)ds?)\s+"
+    r"(?:a\s+|an\s+)?(?:bachelor(?:'s)?|master(?:'s)?|degree|btech|mtech|be\s+degree|"
+    r"bsc|bs|ba|ms|mba|phd|doctorate)"
+    r"[^.;\n]{0,25}?\b(?:in|of)\s+([^.;\n]{2,90})"
+)
+_DEGREE_PREFIX_RE = re.compile(
+    r"^(?:science|arts|technology|engineering|commerce|business\s+administration)\s+in\s+"
+)
+_DEGREE_ALLOWED_RE = re.compile(
+    r"\b(?:computer|software|information\s+technology|\bit\b|data\s+science|"
+    r"artificial\s+intelligence|machine\s+learning|technical|stem|"
+    r"mathematics?|maths|statistics|statistical|quantitative|physics|analytics|"
+    r"information\s+systems|informatics|any\s+discipline|any\s+field|"
+    r"all\s+disciplines|equivalent|interdisciplinary|electrical|electronics|"
+    r"communication)\b"
+)
+_DEGREE_DISALLOWED_RE = re.compile(
+    r"\b(?:law|legal|juris\s+doctor|accounting|accountancy|finance|financial|"
+    r"economics|business\s+administration|business|commerce|marketing|"
+    r"communications?|journalism|public\s+relations|graphic\s+design|design|"
+    r"fashion|fine\s+arts?|art|architecture|nursing|medicine|medical|pharmacy|"
+    r"public\s+health|psychology|sociology|social\s+work|hospitality|tourism|"
+    r"human\s+resources|supply\s+chain|logistics|procurement|mechanical|"
+    r"civil|chemical|aerospace|aeronautical|petroleum|mining|metallurg\w*)\b"
+)
+
+
+def assess_degree_fit(title: str, description: str) -> DegreeFit:
+    """Reject postings that explicitly require a non-CS/IT degree field."""
+    text = _elig_norm(f"{title or ''}\n{description or ''}")
+    for sent in _sentences(text):
+        for m in _DEGREE_FIELD_RE.finditer(sent):
+            field = (m.group(1) or m.group(2) or "").strip()
+            if not field:
+                continue
+            field = _DEGREE_PREFIX_RE.sub("", field).strip(" ,:")
+            around = sent[max(0, m.start() - 20): m.end() + 45]
+            if _PREFERENCE_RE.search(around):
+                continue
+            if _DEGREE_ALLOWED_RE.search(field):
+                continue
+            if not _DEGREE_DISALLOWED_RE.search(field):
+                continue
+            return DegreeFit(
+                False,
+                f"posting asks for a degree in {_clip(field, 90)}",
+                _clip(sent),
+            )
+    return DegreeFit(True)
+
+
+_PRIOR_EXP_PATTERNS = (
+    re.compile(
+        r"\b(?:prior|previous)\s+(?:internship|work|professional|industry|relevant|"
+        r"full[- ]time)(?:\s+[a-z]+)?\s+experience\b[^.\n]{0,40}?"
+        r"\b(?:required|necessary|essential|mandatory|expected)\b"
+    ),
+    re.compile(
+        r"\b(?:must|should)\s+(?:have|possess)\s+(?:prior|previous|some|relevant|"
+        r"professional|industry|hands[- ]on|practical)?\s*(?:[a-z]+\s+){0,2}"
+        r"(?:experience|internship)"
+    ),
+    re.compile(
+        r"\b(?:at\s+least|minimum(?:\s+of)?|min\.?)\s+(?:[1-9]|one|two|three|\d)\+?\s*"
+        r"(?:-\s*\d+\s*)?years?\s+(?:of\s+)?(?:[a-z]+\s+){0,3}experience\b"
+    ),
+    re.compile(
+        r"\b(?:[1-9]|one|two|three)\+?\s*(?:-\s*[0-9]+\s*)?years?\s+(?:of\s+)?"
+        r"(?:professional|industry|work|relevant|full[- ]time|hands[- ]on|software|"
+        r"engineering|development)\s+(?:[a-z]+\s+){0,2}experience\b"
+    ),
+    re.compile(
+        r"\b(?:prior|previous)\s+internship(?:\s+experience)?\b[^.\n]{0,30}?"
+        r"\b(?:required|mandatory|necessary|essential)\b"
+    ),
+    re.compile(
+        r"\b(?:required|must\s+have|need)\b[^.\n]{0,25}?"
+        r"\b(?:prior|previous)\s+internship\b"
+    ),
+)
+_PRIOR_EXP_NEG_RE = re.compile(
+    r"\b(?:no|not|without|none|zero)\b[^.\n]{0,35}\b(?:prior|previous|experience|internship)\b"
+    r"|\b(?:prior|previous|professional|work|relevant|internship|experience)\b"
+    r"[^.\n]{0,35}\bnot\s+(?:required|necessary|needed|mandatory)\b"
+    r"|\bno\s+experience\s+(?:required|needed)\b|\bfreshers?\b|\b0\s*-\s*[12]\s*years?\b"
+)
+_CGPA_PATTERNS = (
+    re.compile(r"\b(?:cgpa|gpa)\b[^.\n]{0,35}?\b(\d+(?:\.\d+)?)\b"),
+    re.compile(r"\b(\d+(?:\.\d+)?)\s*(?:\+\s*)?(?:cgpa|gpa)\b"),
+)
+
+
+def detect_prior_experience(text: str) -> str:
+    """Return evidence when a posting explicitly asks for prior experience."""
+    for sent in _sentences(_elig_norm(text or "")):
+        if _PRIOR_EXP_NEG_RE.search(sent):
+            continue
+        for pat in _PRIOR_EXP_PATTERNS:
+            m = pat.search(sent)
+            if m:
+                return _clip(m.group(0), 90)
+    return ""
+
+
+def detect_cgpa_cutoff(text: str) -> str:
+    """Return evidence when a posting mentions a CGPA/GPA requirement."""
+    for sent in _sentences(_elig_norm(text or "")):
+        for pat in _CGPA_PATTERNS:
+            m = pat.search(sent)
+            if m:
+                return _clip(m.group(0), 60)
+    return ""
+
+
+def year_gate_label(year_of_study: int) -> str:
+    """Human label for an eligible posting: "2nd year eligible"."""
+    return _year_gate_label(year_of_study)
+
+
+# --------------------------------------------------------------------------- #
 # Scam / fee / pay signals
 # --------------------------------------------------------------------------- #
 SCAM_PATTERNS: tuple[tuple[str, re.Pattern[str], bool], ...] = (

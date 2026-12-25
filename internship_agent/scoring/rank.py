@@ -6,7 +6,18 @@ from datetime import datetime
 
 from ..config import Config
 from ..models import Job, Match, Profile
-from ..taxonomy import is_graduate_only_title, is_internship_title, is_tech_role
+from ..taxonomy import (
+    YearFit,
+    assess_degree_fit,
+    assess_year_eligibility,
+    detect_cgpa_cutoff,
+    detect_prior_experience,
+    is_graduate_only_title,
+    is_internship_title,
+    is_tech_role,
+    year_gate_label,
+    year_label,
+)
 from ..textutil import days_since, parse_datetime_any, utc_now
 from .keywords import match_skills
 from .llm import LlmExplainer
@@ -68,6 +79,10 @@ def score_jobs(
 
     matches: dict[str, Match] = {}
     candidates: list[tuple[Job, bool]] = []  # (job, strong_title_match)
+    elig = cfg.eligibility
+    year_active = elig.year_gate_active
+    degree_active = elig.degree_gate_active
+    year_fits: dict[str, YearFit] = {}
 
     # ---- hard gates before any expensive work -------------------------------
     for job in jobs:
@@ -87,6 +102,42 @@ def score_jobs(
                 updated_at=now.isoformat(),
             )
             continue
+        if degree_active:
+            dfit = assess_degree_fit(job.title, job.description)
+            if not dfit.ok:
+                matches[job.uid] = Match(
+                    job_uid=job.uid, score=0.0, eligible=False,
+                    reject_reason=f"Degree mismatch: {dfit.reason}",
+                    breakdown={
+                        "gate": "degree",
+                        "degree_evidence": dfit.evidence,
+                    },
+                    updated_at=now.isoformat(),
+                )
+                continue
+        if year_active:
+            yfit = assess_year_eligibility(
+                job.title,
+                job.description,
+                year_of_study=elig.year_of_study,
+                graduation_year=elig.graduation_year,
+            )
+            year_fits[job.uid] = yfit
+            if yfit.status == "mismatch" and elig.year_gate == "reject_explicit":
+                matches[job.uid] = Match(
+                    job_uid=job.uid, score=0.0, eligible=False,
+                    reject_reason=f"Year mismatch: {yfit.reason}",
+                    breakdown={
+                        "gate": "year_of_study",
+                        "year_fit": yfit.status,
+                        "year_label": "Year mismatch — verify",
+                        "year_category": yfit.category,
+                        "year_reason": yfit.reason,
+                        "year_evidence": yfit.evidence,
+                    },
+                    updated_at=now.isoformat(),
+                )
+                continue
         tech, strong = is_tech_role(job.title, job.description)
         if not tech:
             matches[job.uid] = Match(
@@ -122,6 +173,52 @@ def score_jobs(
     for idx, (job, strong) in enumerate(candidates):
         text = docs[idx]
         verify = verify_job(job, cfg)
+
+        # ---- eligibility labels/caveats (year, degree, experience, CGPA) ----
+        elig_caveats: list[str] = []
+        job_text = f"{job.title}\n{job.description}"
+        prior_ev = detect_prior_experience(job_text) if elig.flag_prior_experience else ""
+        cgpa_ev = detect_cgpa_cutoff(job_text) if elig.flag_cgpa_cutoff else ""
+        if prior_ev:
+            caveat = "Prior internship/experience requested — verify you meet it"
+            elig_caveats.append(caveat)
+            verify.flags_soft.append(caveat)
+        if cgpa_ev:
+            caveat = f"CGPA cut-off mentioned ({cgpa_ev}) — verify you meet it"
+            elig_caveats.append(caveat)
+            verify.flags_soft.append(caveat)
+        yfit: YearFit | None = year_fits.get(job.uid) if year_active else None
+        if year_active and yfit is None:
+            yfit = assess_year_eligibility(
+                job.title,
+                job.description,
+                year_of_study=elig.year_of_study,
+                graduation_year=elig.graduation_year,
+            )
+        if year_active and yfit is not None:
+            if yfit.status == "eligible":
+                year_fit_status = "eligible"
+                y_label = year_gate_label(elig.year_of_study)
+                year_note = f"{y_label} — {yfit.reason}"
+            elif yfit.status == "mismatch":
+                year_fit_status = "mismatch"
+                y_label = "Year mismatch — verify"
+                year_note = f"Year mismatch — {yfit.reason}"
+                caveat = f"Year mismatch: {yfit.reason} — verify before applying"
+                elig_caveats.append(caveat)
+                verify.flags_soft.append(caveat)
+            else:
+                year_fit_status = "unstated"
+                y_label = "Year not stated — verify"
+                year_note = (
+                    "Year not stated — verify the posting accepts "
+                    f"{year_label(elig.year_of_study)} students"
+                )
+        else:
+            year_fit_status = "off"
+            y_label = "Year gate off"
+            year_note = ""
+
         skill_score, matched, gaps = match_skills(text, profile_skills, weights)
         semantic = engine.score(text, index=idx)
         role_score = 1.0 if strong else 0.7
@@ -138,7 +235,9 @@ def score_jobs(
         location_adj = loc_fit.adjustment
 
         freshness = _freshness(job.posted_at, now, sc.freshness_grace_days)
-        score = _clamp((100.0 * base + location_adj) * freshness)
+        # Round before applying the threshold so the stored/displayed score and
+        # the "Below minimum match score" decision can never disagree.
+        score = round(_clamp((100.0 * base + location_adj) * freshness), 1)
 
         reasons: list[str] = []
         if matched:
@@ -164,6 +263,8 @@ def score_jobs(
             reasons.append(loc_fit.note)
         for soft in verify.flags_soft:
             reasons.append(f"⚠ {soft}")
+        if year_note:
+            reasons.insert(0, year_note)
 
         prefs = cfg.preferences
         location_blocked = False
@@ -212,6 +313,16 @@ def score_jobs(
             "soft_flags": verify.flags_soft,
             "hard_flags": verify.flags_hard,
             "pay_evidence": verify.pay_evidence,
+            "year_fit": year_fit_status,
+            "year_label": y_label,
+            "year_reason": yfit.reason if (year_active and yfit is not None) else "",
+            "year_evidence": yfit.evidence if (year_active and yfit is not None) else "",
+            "year_category": yfit.category if (year_active and yfit is not None) else "",
+            "prior_experience_flag": bool(prior_ev),
+            "prior_experience_evidence": prior_ev,
+            "cgpa_cutoff_flag": bool(cgpa_ev),
+            "cgpa_cutoff_evidence": cgpa_ev,
+            "eligibility_caveats": elig_caveats,
         }
 
         match = Match(
