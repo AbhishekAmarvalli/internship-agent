@@ -9,6 +9,7 @@ from .config import Config
 from .dashboard import write_dashboard
 from .models import SourceReport
 from .notify.digest import send_digest
+from .oss import build_oss_results, write_oss_results
 from .profile.builder import load_or_build_profile
 from .scoring.rank import score_jobs
 from .sources import fetch_all_sources
@@ -103,15 +104,29 @@ def run_once(
             "top_score": max((m.score for m in above), default=0.0),
         }
 
+        # 3b) paid open-source opportunities (curated + live bounties) ------
+        oss_results = build_oss_results(cfg, profile, now=score_now, offline=not fetch)
+        write_oss_results(cfg, oss_results)
+        oss_summary = oss_results.get("summary") or {}
+        summary["paid_oss"] = {
+            "enabled": bool(oss_results.get("enabled", True)),
+            "eligible": oss_summary.get("eligible", 0),
+            "shown": oss_summary.get("shown", 0),
+            "live_active": oss_summary.get("live_active", 0),
+            "live_feeds": oss_results.get("live_feeds") or {},
+        }
+
         # 4) digest ----------------------------------------------------------
         if send_email_flag or dry_run:
-            digest_result = send_digest(cfg, store, profile, dry_run=dry_run, now=score_now)
+            digest_result = send_digest(
+                cfg, store, profile, dry_run=dry_run, now=score_now, oss_results=oss_results
+            )
         else:
             digest_result = {"status": "skipped"}
         summary["digest"] = digest_result
 
         # 5) dashboard -------------------------------------------------------
-        dash = write_dashboard(cfg, store, profile, reports, summary, score_now)
+        dash = write_dashboard(cfg, store, profile, reports, summary, score_now, oss_results=oss_results)
         summary["dashboard"] = dash
 
         store.finish_run(run_id, "ok", summary, to_iso(utc_now()))

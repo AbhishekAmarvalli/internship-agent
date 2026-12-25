@@ -188,6 +188,14 @@
   <section id="matches" class="grid" aria-live="polite"></section>
   <div id="empty" class="empty hidden">No matches yet. Run <span class="mono">python -m internship_agent run</span> to fetch and score internships.</div>
 
+  <section class="section" id="paid-oss-section">
+    <h3>Paid open-source opportunities</h3>
+    <p class="sub" id="oss-sub">Bounties, mentorships, fellowships, sponsored project grants and prize hackathons — ranked by your skills, learning goals and realistic pay.</p>
+    <div class="filters" id="oss-filters" style="margin:0 0 14px;"></div>
+    <div id="oss-matches" class="grid" aria-live="polite"></div>
+    <div id="oss-empty" class="empty hidden">No paid open-source opportunities yet. Run <span class="mono">python -m internship_agent oss</span> to refresh.</div>
+  </section>
+
   <section class="section">
     <h3>Official career pages worth checking directly</h3>
     <p class="sub">Big-tech internships often open on their own portals before any free API sees them. These links are official search pages.</p>
@@ -239,6 +247,16 @@
   var profile = DATA.profile || {};
   var stats = DATA.stats || {};
   var matches = Array.isArray(DATA.matches) ? DATA.matches : [];
+  var ossData = DATA.paid_oss || {};
+  var ossItems = Array.isArray(ossData.items) ? ossData.items : [];
+  var ossState = { filter: "all" };
+  var PAY_LABELS = {
+    guaranteed: "Guaranteed stipend",
+    bounty: "Cash bounty",
+    varies: "Pay varies — verify",
+    select: "Stipend may be selective",
+    prize: "Prize, not guaranteed"
+  };
 
   var updatedEl = document.getElementById("updated-pill");
   if (updatedEl) updatedEl.textContent = "Updated " + (DATA.generated_at ? fmtDate(DATA.generated_at) : "—");
@@ -261,6 +279,7 @@
     var items = [
       { n: stats.jobs_tracked != null ? stats.jobs_tracked : "—", l: "Jobs tracked" },
       { n: matches.length, l: "Verified matches shown" },
+      { n: stats.paid_oss_shown != null ? stats.paid_oss_shown : ossItems.length, l: "Paid OSS opportunities" },
       { n: stats.remote_matches != null ? stats.remote_matches : "—", l: "Remote matches" },
       { n: stats.official_matches != null ? stats.official_matches : "—", l: "From official boards" },
       { n: stats.sources_ok != null ? (stats.sources_ok + "/" + (stats.sources_total || 0)) : "—", l: "Sources reachable" }
@@ -414,6 +433,119 @@
     if (empty) empty.classList.toggle("hidden", list.length !== 0);
   }
 
+  // ---------------- paid open-source opportunities ----------------
+  function ossKindLabel(it) {
+    return it.kind_label || it.kind || "Opportunity";
+  }
+
+  function renderOssFilters() {
+    var el = document.getElementById("oss-filters");
+    if (!el) return;
+    var counts = {};
+    ossItems.forEach(function (it) { counts[it.kind] = (counts[it.kind] || 0) + 1; });
+    var kinds = Object.keys(counts);
+    var html = '<button type="button" data-oss-filter="all"' + (ossState.filter === "all" ? ' class="active"' : '') + '>All (' + ossItems.length + ')</button>';
+    kinds.forEach(function (k) {
+      var label = ossKindLabel(ossItems.filter(function (it) { return it.kind === k; })[0]);
+      html += '<button type="button" data-oss-filter="' + esc(k) + '"' + (ossState.filter === k ? ' class="active"' : '') + '>' + esc(label) + ' (' + counts[k] + ')</button>';
+    });
+    el.innerHTML = html;
+  }
+
+  function renderOssCard(it) {
+    var b = it.breakdown || {};
+    var score = Math.round(Number(it.score) || 0);
+    var scoreCls = score >= 70 ? "high" : (score >= 55 ? "mid" : "");
+    var chips = [];
+    chips.push('<span class="chip">' + esc(ossKindLabel(it)) + '</span>');
+    var payKind = String(it.pay_kind || "varies");
+    chips.push('<span class="chip ' + (payKind === "guaranteed" || payKind === "bounty" ? "pay-paid" : "warn") + '">' + esc(PAY_LABELS[payKind] || "Pay varies — verify") + '</span>');
+    if (it.live) chips.push('<span class="chip remote">Live bounty</span>');
+    if (it.remote) chips.push('<span class="chip remote">Remote</span>');
+    if (it.india_eligible === "conditional") chips.push('<span class="chip warn">Eligibility conditional</span>');
+    else if (it.india_eligible === "check") chips.push('<span class="chip warn">Check India/payout eligibility</span>');
+    if (it.competition) chips.push('<span class="chip warn">' + esc(it.competition) + ' solvers competing</span>');
+    if (it.status === "closing_soon" && it.days_left != null) chips.push('<span class="chip warn">Closes in ' + esc(it.days_left) + ' day(s)</span>');
+    else if (it.deadline) chips.push('<span class="chip">Due ' + esc(fmtDate(it.deadline)) + '</span>');
+    else if (it.status === "rolling" || it.status === "open") chips.push('<span class="chip">Open now</span>');
+    else if (it.status === "tba") chips.push('<span class="chip warn">Dates TBA</span>');
+
+    var reasons = (it.reasons || []).map(function (r) {
+      var flag = /^Time gate:|^Eligibility gate:|^Deadline has passed/.test(String(r));
+      return '<li class="' + (flag ? "flag" : "") + '">' + esc(r) + '</li>';
+    }).join("");
+
+    var pay = it.pay_text ? '<p class="llm-note"><strong>Pay:</strong> ' + esc(it.pay_text) + '</p>' : "";
+    var when = it.deadline_text || it.timeline || it.weekly_hours || "";
+    var whenHtml = when ? '<div class="src" style="color:var(--muted);font-size:12.5px;">' + esc(when) + '</div>' : "";
+
+    var requirements = it.requirements || [];
+    var reqHtml = requirements.length
+      ? '<details class="more"><summary>Eligibility, effort &amp; payout caveats</summary><ul class="reasons" style="margin-top:6px;">' +
+          requirements.map(function (r) { return '<li class="flag">' + esc(r) + '</li>'; }).join("") + '</ul></details>'
+      : "";
+
+    var gaps = (it.gaps || []);
+    var gapHtml = gaps.length
+      ? '<div class="gaps"><div class="lbl">Also mentions (your gaps)</div><div class="chips">' + gaps.map(function (g) { return '<span class="chip">' + esc(g) + '</span>'; }).join("") + '</div></div>'
+      : "";
+
+    var matched = (b.matched_skills || []);
+    var matchedLearning = (b.matched_learning || []);
+    var details =
+      '<details class="more"><summary>Fit breakdown: skills · learning · money · speed · access</summary>' +
+        '<div class="bars">' +
+          bar("Skill fit", b.skill) +
+          bar("Learning fit", b.learning) +
+          bar("Money fit", b.money) +
+          bar("Speed fit", b.speed) +
+          bar("Access fit", b.access) +
+        '</div>' +
+        (matched.length ? '<div>Your skills found here: ' + esc(matched.join(", ")) + '</div>' : "") +
+        (matchedLearning.length ? '<div>Learning goals covered: ' + esc(matchedLearning.join(", ")) + '</div>' : "") +
+        (b.multiplier != null && Number(b.multiplier) < 1 ? '<div>Fit adjustment: ×' + esc(b.multiplier) + (b.raw_score != null ? ' (raw ' + esc(b.raw_score) + ')' : '') + '</div>' : "") +
+        '<div style="margin-top:6px">Source: <span class="mono">' + esc(it.source || "") + '</span>' + (it.verified_on ? ' · facts verified ' + esc(it.verified_on) : '') + '</div>' +
+      '</details>';
+
+    var applyUrl = it.apply_url || it.url || "";
+    var applyHtml = applyUrl
+      ? '<a class="apply" href="' + escapeAttr(applyUrl) + '" target="_blank" rel="noopener noreferrer">Open / apply ↗</a>'
+      : "";
+
+    return '<article class="card">' +
+      '<div class="card-top">' +
+        '<div class="score ' + scoreCls + '" title="Paid OSS fit score out of 100 (skills, learning, money + speed/access)"><span class="n">' + score + '</span><span class="l">fit</span></div>' +
+        '<div style="min-width:0">' +
+          '<h3 class="card-title"><a href="' + escapeAttr(applyUrl || "#") + '" target="_blank" rel="noopener noreferrer">' + esc(it.title || "Opportunity") + '</a></h3>' +
+          '<div class="company">' + esc(it.org || "") + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="meta">' + chips.join("") + '</div>' +
+      pay + whenHtml +
+      '<ul class="reasons">' + reasons + '</ul>' +
+      details + reqHtml + gapHtml +
+      '<div class="card-foot"><span class="src">' + esc(it.source || "") + '</span>' + applyHtml + '</div>' +
+    '</article>';
+  }
+
+  function renderOss() {
+    var box = document.getElementById("oss-matches");
+    var empty = document.getElementById("oss-empty");
+    var sub = document.getElementById("oss-sub");
+    if (sub) {
+      var live = (ossData.live_feeds || {}).opire || {};
+      var bits = ["Ranked by your skills, learning goals and realistic pay (bounties use expected value after competition)."];
+      if (ossData.catalog_verified_on) bits.push("Curated facts verified " + ossData.catalog_verified_on + "; always re-check official pages.");
+      if (live.status === "ok") bits.push("Live Opire board connected (" + (live.count || 0) + " open bounties).");
+      else if (live.status === "cached") bits.push("Showing cached live bounties.");
+      sub.textContent = bits.join(" ");
+    }
+    if (!box) return;
+    var list = ossItems.filter(function (it) { return ossState.filter === "all" || it.kind === ossState.filter; });
+    box.innerHTML = list.map(renderOssCard).join("");
+    if (empty) empty.classList.toggle("hidden", list.length !== 0);
+  }
+
   function renderCareer() {
     var el = document.getElementById("career-links");
     if (!el) return;
@@ -457,9 +589,21 @@
   if (sortEl) {
     sortEl.addEventListener("change", function (e) { state.sort = e.target.value; render(); });
   }
+  var ossFiltersEl = document.getElementById("oss-filters");
+  if (ossFiltersEl) {
+    ossFiltersEl.addEventListener("click", function (e) {
+      var btn = e.target.closest("button[data-oss-filter]");
+      if (!btn) return;
+      ossState.filter = btn.getAttribute("data-oss-filter") || "all";
+      renderOssFilters();
+      renderOss();
+    });
+  }
 
   renderStats();
   renderProfile();
+  renderOssFilters();
+  renderOss();
   renderCareer();
   renderFooter();
   render();

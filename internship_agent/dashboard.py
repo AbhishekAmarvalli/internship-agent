@@ -11,6 +11,7 @@ from .config import Config
 from .dashboard_template import INDEX_HTML
 from .models import Profile, SourceReport
 from .notify.digest import dedupe_matches
+from .oss import build_oss_results, load_oss_results
 from .storage import Store
 from .textutil import to_iso, utc_now
 
@@ -92,11 +93,26 @@ def build_dashboard_data(
     reports: list[SourceReport] | None,
     run_summary: dict[str, Any] | None,
     now: datetime,
+    *,
+    oss_results: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     reports = reports or []
     raw = store.get_matches(min_score=cfg.scoring.min_match_score, eligible_only=True)
     picked = dedupe_matches(raw, limit=cfg.scoring.max_dashboard_items)
     matches = [_compact_match(m) for m in picked]
+
+    if oss_results is None:
+        oss_results = load_oss_results(cfg)
+    if oss_results is None and cfg.paid_oss.enabled:
+        # No cached paid-OSS result yet: build offline so dashboard never blocks on the network.
+        oss_results = build_oss_results(cfg, profile, now=now, offline=True)
+    oss_items = (oss_results or {}).get("items") or []
+    oss_summary = (oss_results or {}).get("summary") or {}
+    if oss_results is not None:
+        # Keep the public data file small: dashboard honours max_dashboard_items.
+        oss_results = dict(oss_results)
+        oss_results["items"] = list(oss_items)[: max(0, int(cfg.paid_oss.max_dashboard_items))]
+        oss_items = oss_results["items"]
 
     base_stats = store.stats(cfg.scoring.notify_min_score)
     ok_reports = [r for r in reports if r.ok]
@@ -144,8 +160,11 @@ def build_dashboard_data(
             "sources_total": len(reports),
             "notified_total": base_stats.get("notified", 0),
             "notify_ready": base_stats.get("notify_ready", 0),
+            "paid_oss_shown": len(oss_items),
+            "paid_oss_live": int(oss_summary.get("live_active") or 0),
         },
         "matches": matches,
+        "paid_oss": oss_results or {"enabled": False, "items": [], "summary": {}},
         "sources_failed": [{"source": r.source, "error": r.error} for r in failed],
         "career_links": CAREER_LINKS,
     }
@@ -159,9 +178,11 @@ def write_dashboard(
     reports: list[SourceReport] | None,
     run_summary: dict[str, Any] | None,
     now: datetime | None = None,
+    *,
+    oss_results: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     now = now or utc_now()
-    data = build_dashboard_data(cfg, store, profile, reports, run_summary, now)
+    data = build_dashboard_data(cfg, store, profile, reports, run_summary, now, oss_results=oss_results)
     docs = Path(cfg.docs_dir)
     docs.mkdir(parents=True, exist_ok=True)
     (docs / "matches.json").write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -174,4 +195,5 @@ def write_dashboard(
         "docs_dir": str(docs),
         "index": str(docs / "index.html"),
         "matches": len(data["matches"]),
+        "paid_oss": len((data.get("paid_oss") or {}).get("items") or []),
     }

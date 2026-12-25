@@ -127,6 +127,53 @@ class WebConfig:
 
 
 @dataclass
+class PaidOssConfig:
+    enabled: bool = True
+    include_in_digest: bool = True
+    include_live_feeds: bool = True
+    min_score: float = 35.0
+    max_dashboard_items: int = 24
+    digest_items: int = 3
+    cli_items: int = 15
+    timeout_seconds: float = 20.0
+    focus_skills: list[str] = field(
+        default_factory=lambda: ["Python", "ML/AI", "SQL/pandas", "Java", "C/C++"]
+    )
+    learning_goals: list[str] = field(
+        default_factory=lambda: [
+            "ML/AI research",
+            "backend/APIs",
+            "data engineering",
+            "cloud/DevOps",
+            "security/privacy",
+            "systems/C++",
+        ]
+    )
+    domains: list[str] = field(
+        default_factory=lambda: [
+            "AI/ML tools",
+            "developer tools",
+            "data & analytics",
+            "databases/infra",
+            "security/privacy",
+            "science/health/social good",
+            "web/full-stack",
+        ]
+    )
+    location: str = "India"
+    experience_level: str = "none"
+    preferred_start: str = "immediate"
+    availability_term_hours: int = 10
+    availability_break_hours: int = 20
+    prefer_microtasks: bool = True
+    skill_weight: float = 0.35
+    learning_weight: float = 0.25
+    money_weight: float = 0.20
+    speed_weight: float = 0.12
+    access_weight: float = 0.08
+
+
+@dataclass
 class Config:
     base_dir: Path
     data_dir: Path
@@ -140,6 +187,7 @@ class Config:
     llm: LlmConfig
     notify: NotifyConfig
     web: WebConfig
+    paid_oss: PaidOssConfig = field(default_factory=PaidOssConfig)
 
     # -- derived paths ------------------------------------------------------
     @property
@@ -166,6 +214,14 @@ class Config:
     @property
     def profile_path(self) -> Path:
         return self.data_dir / "profile.json"
+
+    @property
+    def oss_matches_path(self) -> Path:
+        return self.data_dir / "oss_matches.json"
+
+    @property
+    def oss_live_path(self) -> Path:
+        return self.data_dir / "oss_live.json"
 
     @property
     def llm_model_path(self) -> Path:
@@ -290,6 +346,33 @@ def load_config(
         port=int(we.get("port", 8765)),
     )
 
+    po = _sec(raw, "paid_oss")
+    po_defaults = PaidOssConfig()
+    paid_oss = PaidOssConfig(
+        enabled=bool(po.get("enabled", True)),
+        include_in_digest=bool(po.get("include_in_digest", True)),
+        include_live_feeds=bool(po.get("include_live_feeds", True)),
+        min_score=float(po.get("min_score", 35.0)),
+        max_dashboard_items=int(po.get("max_dashboard_items", 24)),
+        digest_items=int(po.get("digest_items", 3)),
+        cli_items=int(po.get("cli_items", 15)),
+        timeout_seconds=float(po.get("timeout_seconds", 20.0)),
+        focus_skills=_list_str(po.get("focus_skills", po_defaults.focus_skills)) or po_defaults.focus_skills,
+        learning_goals=_list_str(po.get("learning_goals", po_defaults.learning_goals)) or po_defaults.learning_goals,
+        domains=_list_str(po.get("domains", po_defaults.domains)) or po_defaults.domains,
+        location=str(po.get("location", "India")),
+        experience_level=str(po.get("experience_level", "none")),
+        preferred_start=str(po.get("preferred_start", "immediate")),
+        availability_term_hours=int(po.get("availability_term_hours", 10)),
+        availability_break_hours=int(po.get("availability_break_hours", 20)),
+        prefer_microtasks=bool(po.get("prefer_microtasks", True)),
+        skill_weight=float(po.get("skill_weight", 0.35)),
+        learning_weight=float(po.get("learning_weight", 0.25)),
+        money_weight=float(po.get("money_weight", 0.20)),
+        speed_weight=float(po.get("speed_weight", 0.12)),
+        access_weight=float(po.get("access_weight", 0.08)),
+    )
+
     data_env = os.environ.get("INTERN_AGENT_DATA_DIR", "").strip()
     data_dir = Path(data_env).expanduser() if data_env else base / "data"
     if not data_dir.is_absolute():
@@ -313,6 +396,7 @@ def load_config(
         llm=llm,
         notify=notify,
         web=web,
+        paid_oss=paid_oss,
     )
     cfg.ensure_dirs()
     return cfg

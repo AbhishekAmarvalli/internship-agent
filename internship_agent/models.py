@@ -64,6 +64,65 @@ class SourceReport:
 
 
 @dataclass
+class OssOpportunity:
+    """A paid open-source opportunity: bounty, microtask, mentorship, fellowship, grant or hackathon."""
+    id: str
+    kind: str  # mentorship | bounty | fellowship | sponsored_project | hackathon
+    title: str
+    org: str
+    url: str
+    apply_url: str = ""
+    description: str = ""
+    pay_text: str = ""
+    pay_kind: str = "varies"  # guaranteed | bounty | varies | select | prize
+    pay_usd_est: float | None = None
+    pace: str = "cohort"  # microtask | cohort | project
+    intensity: str = "unknown"  # flexible | part_time | full_time | unknown
+    weekly_hours: str = ""
+    remote: bool = True
+    india_eligible: str = "yes"  # yes | conditional | check
+    student_ok: bool = True
+    experience_required: bool = False
+    availability: str = "upcoming"  # open | upcoming | tba
+    deadline: str | None = None
+    deadline_text: str = ""
+    timeline: str = ""
+    skills: list[str] = field(default_factory=list)
+    learning: list[str] = field(default_factory=list)
+    domains: list[str] = field(default_factory=list)
+    requirements: list[str] = field(default_factory=list)
+    source: str = "curated"
+    verified_on: str = ""
+    live: bool = False
+    competition: int = 0  # live feeds: number of solvers already trying/claiming
+
+    def search_text(self) -> str:
+        return " ".join(
+            p
+            for p in (
+                self.title,
+                self.org,
+                self.description,
+                " ".join(self.skills),
+                " ".join(self.learning),
+                " ".join(self.domains),
+                self.pay_text,
+                self.timeline,
+                self.weekly_hours,
+            )
+            if p
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "OssOpportunity":
+        allowed = {f for f in cls.__dataclass_fields__}  # type: ignore[attr-defined]
+        return cls(**{k: v for k, v in (data or {}).items() if k in allowed})
+
+
+@dataclass
 class Profile:
     name: str = ""
     headline: str = ""

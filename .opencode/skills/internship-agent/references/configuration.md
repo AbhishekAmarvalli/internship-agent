@@ -77,6 +77,46 @@ Networking keys: `timeout_seconds = 25`, `max_jobs_per_feed = 500`, `max_details
 - LinkedIn merge fills name/headline/location/summary/experience/education when present; skills are detected from LinkedIn + GitHub text with `internship_agent/taxonomy.py` (Python, Java, C++, SQL, Pandas, Machine Learning, LLM & Agents, Kotlin, DSA, ...).
 - If no inbox export is available (e.g. clean CI checkout), the builder preserves LinkedIn-derived fields/skills from committed `data/profile.json` and records `sources.linkedin.status = "cached"`, `source = "profile.json"`. Never replace cached data with empty data.
 
+## Paid open-source (`[paid_oss]`)
+
+Recorded preferences: skills `Python, ML/AI, SQL/pandas, Java, C/C++`; 5–10 h/week during term; 10–20 h/week during breaks; start immediately; prefer microtasks (days); remote from India only; no paid OSS experience yet; minimum compensation "any paid work" (learning + first paid experience focus).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | `true` | Turn the paid OSS module on/off |
+| `include_in_digest` | `true` | Include top picks in sent digests (only when new matches send) |
+| `include_live_feeds` | `true` | Fetch live Opire bounties; `false` uses curated catalog only |
+| `min_score` | `35.0` | Minimum fit score shown |
+| `max_dashboard_items` / `digest_items` / `cli_items` | `24` / `3` / `15` | Display caps |
+| `timeout_seconds` | `20` | Live Opire API timeout |
+| `focus_skills` | Python, ML/AI, SQL/pandas, Java, C/C++ | Extra skills considered a match alongside profile skills |
+| `learning_goals` | ML/AI research, backend/APIs, data engineering, cloud/DevOps, security/privacy, systems/C++ | Learning-fit goals |
+| `domains` | AI/ML tools, developer tools, data & analytics, databases/infra, security/privacy, science/health/social good, web/full-stack | Domain-fit labels |
+| `location` / `experience_level` / `preferred_start` | `India` / `none` / `immediate` | Context for gates (experience gate applies when `experience_level` is `none`/empty and a project grant needs a track record) |
+| `availability_term_hours` / `availability_break_hours` | `10` / `20` | Weekly-hour limits; full-time/30h roles trigger a time gate |
+| `prefer_microtasks` | `true` | Boosts microtask pace when true |
+| `skill_weight` / `learning_weight` / `money_weight` / `speed_weight` / `access_weight` | `0.35 / 0.25 / 0.20 / 0.12 / 0.08` | Weights, normalized to sum to 1 |
+
+### Paid OSS score
+
+```
+raw = 100 * (skill_w*skill_fit + learning_w*learning_fit + money_w*money_fit
+             + speed_w*speed_fit + access_w*access_fit)
+score = clamp(raw * gate_multiplier, 0, 100)
+```
+
+- `skill_fit`: weighted profile skills found in title/org/description/skills/pay/timeline text (≈4 weighted skills = 1.0).
+- `learning_fit`: matched learning goals (patterns over text, 2 goals = full) + small domain bonus.
+- `money_fit`: `0.55*pay_certainty + 0.45*amount_fit*competition_odds`; certainty guaranteed 1.0, bounty 0.8, varies 0.65, select 0.55, prize 0.4; `competition_odds = 1 / (1 + competition/4)`.
+- `speed_fit`: pace (microtask 1.0, cohort 0.55, project 0.35), intensity (flexible 1.0, part-time 0.8, unknown 0.6, full-time 0.3), availability (open 1.0, upcoming 0.85, tba 0.45), weekly-hours fit (≤ term 1.0, ≤ break 0.45, above break 0.05, unknown 0.75/0.5).
+- `access_fit`: remote, India eligibility (yes 1.0, check 0.75, conditional 0.25), student-friendly, no experience required.
+- `gate_multiplier`: time gate ×0.72 (hours above break limit, e.g. 30 h/week), eligibility gate ×0.85 (conditional India eligibility, e.g. Outreachy), experience gate ×0.85 (project grant needing track record when `experience_level = "none"`).
+- Expired deadlines are flagged and excluded from `build_oss_results`; items still reading TBA/upcoming are marked in the UI. `catalog_verified_on` currently `2026-12-25`.
+
+### Live Opire feed
+
+`https://app.opire.dev/api/backend/rewards` (keyless JSON). Fields used: `id`, `title`, `url`, `organization`, `project`, `programmingLanguages`, `pendingPrice` (USD cents), `claimerUsers`, `tryingUsers`. Competition = max(claimers, trying); tasks matching spam/abuse patterns (captcha/credential/finance scams) are skipped. Cache path `data/oss_live.json` is git-ignored; offline mode uses it when present.
+
 ## Embeddings, LLM, notifications, web
 
 | Section / key | Default | Meaning |

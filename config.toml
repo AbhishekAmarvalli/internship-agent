@@ -109,3 +109,43 @@ timezone = "Asia/Kolkata"
 [web]
 host = "127.0.0.1"
 port = 8765
+
+# ============================================================================
+# Paid open-source opportunities (bounties, mentorships, fellowships, grants,
+# grants/sponsored projects, hackathons). Ranked by skills + learning + money,
+# then speed and access. Curated entries were verified on 2026-12-25; live
+# Opire bounties are fetched from its public JSON endpoint when online.
+# ============================================================================
+[paid_oss]
+enabled = true
+# Include the top picks in the twice-daily digest when a digest is sent.
+include_in_digest = true
+# Fetch live Opire open-source bounties (falls back to cached data/oss_live.json).
+include_live_feeds = true
+min_score = 35.0
+max_dashboard_items = 24
+digest_items = 3
+cli_items = 15
+timeout_seconds = 20.0
+# Your recorded paid-OSS preferences from the questionnaire:
+focus_skills = ["Python", "ML/AI", "SQL/pandas", "Java", "C/C++"]
+learning_goals = [
+  "ML/AI research", "backend/APIs", "data engineering",
+  "cloud/DevOps", "security/privacy", "systems/C++",
+]
+domains = [
+  "AI/ML tools", "developer tools", "data & analytics", "databases/infra",
+  "security/privacy", "science/health/social good", "web/full-stack",
+]
+location = "India"
+experience_level = "none"        # no paid OSS experience yet
+preferred_start = "immediate"    # prefer microtasks that can start now
+availability_term_hours = 10     # 5-10 h/week during term
+availability_break_hours = 20    # 10-20 h/week during breaks
+prefer_microtasks = true
+# Ranking weights (skills, learning, money, speed, access). Sum is normalised.
+skill_weight = 0.35
+learning_weight = 0.25
+money_weight = 0.20
+speed_weight = 0.12
+access_weight = 0.08

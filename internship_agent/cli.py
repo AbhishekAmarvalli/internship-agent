@@ -13,6 +13,7 @@ from .config import Config, load_config
 from .dashboard import write_dashboard
 from .notify.digest import send_digest
 from .notify.email import email_config_status, send_email
+from .oss import build_oss_results, load_oss_results, write_oss_results
 from .pipeline import fetch_jobs, run_once
 from .profile.builder import build_profile, load_profile
 from .scoring.rank import score_jobs
@@ -127,7 +128,12 @@ def _cmd_score(cfg: Config, args: argparse.Namespace) -> int:
         now = utc_now()
         matches = score_jobs(profile, jobs, cfg, now=now)
         store.save_matches(matches, utc_now_iso())
-        write_dashboard(cfg, store, profile, reports=[], run_summary={"fetch": {"skipped": True}}, now=now)
+        oss_results = build_oss_results(cfg, profile, now=now, offline=True)
+        write_oss_results(cfg, oss_results)
+        write_dashboard(
+            cfg, store, profile, reports=[], run_summary={"fetch": {"skipped": True}},
+            now=now, oss_results=oss_results,
+        )
         ranked = sorted((m for m in matches if m.eligible), key=lambda m: -m.score)
         jobs_by_uid = {j.uid: j for j in jobs}
         top = []
@@ -145,6 +151,71 @@ def _cmd_score(cfg: Config, args: argparse.Namespace) -> int:
     finally:
         store.close()
     _print_json(summary)
+    return 0
+
+
+def _print_oss(results: dict[str, Any], limit: int) -> None:
+    items = results.get("items") or []
+    summary = results.get("summary") or {}
+    live = (results.get("live_feeds") or {}).get("opire") or {}
+    print(
+        f"Paid open-source opportunities — {summary.get('eligible', len(items))} active matches "
+        f"(curated facts verified {results.get('catalog_verified_on', '?')}; "
+        f"live Opire: {live.get('status', 'off')}"
+        + (f", {live.get('count')} open" if live.get("count") else "")
+        + ")"
+    )
+    print("Ranked by skills · learning · money (then speed and access). Verify pay/dates on the official page.")
+    print("")
+    if not items:
+        print("No paid open-source opportunities matched yet. Run without --offline once to refresh live feeds.")
+        return
+    for i, it in enumerate(items[:limit], 1):
+        b = it.get("breakdown") or {}
+        print(f"{i:2d}. [{it.get('score', 0):5.1f}] {it.get('title', '')}")
+        print(f"    {it.get('kind_label', it.get('kind', ''))} · {it.get('org', '')} · {it.get('status', '')}")
+        print(f"    Pay: {it.get('pay_text', '')}")
+        timing = it.get("deadline_text") or it.get("timeline") or it.get("weekly_hours") or ""
+        if timing:
+            print(f"    When: {timing}")
+        print(
+            "    Fit: "
+            f"skills {b.get('skill', 0):.2f} · learning {b.get('learning', 0):.2f} · "
+            f"money {b.get('money', 0):.2f} · speed {b.get('speed', 0):.2f} · access {b.get('access', 0):.2f}"
+        )
+        for r in (it.get("reasons") or [])[:4]:
+            print(f"    - {r}")
+        reqs = it.get("requirements") or []
+        if reqs:
+            print(f"    Caveats: {'; '.join(reqs[:3])}")
+        print(f"    Apply/info: {it.get('apply_url') or it.get('url', '')}")
+        print("")
+    remaining = len(items) - limit
+    if remaining > 0:
+        print(f"… {remaining} more in data/oss_matches.json (use --limit {len(items)} or --json).")
+
+
+def _cmd_oss(cfg: Config, args: argparse.Namespace) -> int:
+    profile = load_profile(cfg)
+    if profile is None:
+        print("No profile yet — run `python -m internship_agent profile` first.", file=sys.stderr)
+        return 1
+    results = build_oss_results(cfg, profile, offline=bool(args.offline))
+    write_oss_results(cfg, results)
+    items = list(results.get("items") or [])
+    if args.kind:
+        items = [it for it in items if it.get("kind") == args.kind]
+    if args.live:
+        items = [it for it in items if it.get("live")]
+    limit = int(args.limit) if args.limit is not None else int(cfg.paid_oss.cli_items)
+    if args.json:
+        out = dict(results)
+        out["items"] = items[:limit] if limit >= 0 else items
+        _print_json(out)
+    else:
+        filtered = dict(results)
+        filtered["items"] = items
+        _print_oss(filtered, limit)
     return 0
 
 
@@ -167,9 +238,15 @@ def _cmd_dashboard(cfg: Config, args: argparse.Namespace) -> int:
     if profile is None:
         print("No profile yet — run `python -m internship_agent profile` first.", file=sys.stderr)
         return 1
+    now = utc_now()
+    oss_results = build_oss_results(cfg, profile, now=now, offline=bool(getattr(args, "offline", False)))
+    write_oss_results(cfg, oss_results)
     store = Store(cfg.db_path)
     try:
-        result = write_dashboard(cfg, store, profile, reports=[], run_summary={"fetch": {"skipped": True}})
+        result = write_dashboard(
+            cfg, store, profile, reports=[], run_summary={"fetch": {"skipped": True}},
+            now=now, oss_results=oss_results,
+        )
     finally:
         store.close()
     _print_json(result)
@@ -211,6 +288,7 @@ def _cmd_status(cfg: Config, args: argparse.Namespace) -> int:
         store.close()
     profile = load_profile(cfg)
     ec = email_config_status()
+    oss = load_oss_results(cfg)
     out = {
         "version": __version__,
         "base_dir": str(cfg.base_dir),
@@ -246,6 +324,12 @@ def _cmd_status(cfg: Config, args: argparse.Namespace) -> int:
             "notify_min_score": cfg.scoring.notify_min_score,
             "prefer_remote": cfg.preferences.prefer_remote,
             "unpaid_only_reputable": cfg.preferences.unpaid_only_reputable,
+        },
+        "paid_oss": {
+            "enabled": cfg.paid_oss.enabled,
+            "summary": (oss or {}).get("summary") or {},
+            "live_feeds": (oss or {}).get("live_feeds") or {},
+            "results_file": str(cfg.oss_matches_path),
         },
         "docs": {"index_exists": (cfg.docs_dir / "index.html").exists(), "docs_dir": str(cfg.docs_dir)},
     }
@@ -289,12 +373,22 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("score", help="re-score cached jobs + rebuild dashboard")
     sp.set_defaults(func=_cmd_score)
 
+    sp = sub.add_parser("oss", help="rank paid open-source opportunities by skills + learning + money")
+    sp.add_argument("--offline", action="store_true", help="use cached live bounties only (no network)")
+    sp.add_argument("--kind", choices=["mentorship", "bounty", "fellowship", "sponsored_project", "hackathon"], default=None,
+                    help="only show one opportunity type")
+    sp.add_argument("--live", action="store_true", help="only show live fetched bounties (e.g. Opire)")
+    sp.add_argument("--limit", type=int, default=None, help="max items to print")
+    sp.add_argument("--json", action="store_true", help="print full JSON")
+    sp.set_defaults(func=_cmd_oss)
+
     sp = sub.add_parser("digest", help="send the digest for unnotified matches (or --dry-run)")
     sp.add_argument("--dry-run", action="store_true", help="write preview only, do not send")
     sp.add_argument("--limit", type=int, default=None, help="max matches in this digest")
     sp.set_defaults(func=_cmd_digest)
 
-    sp = sub.add_parser("dashboard", help="rebuild docs/index.html from the database")
+    sp = sub.add_parser("dashboard", help="rebuild docs/index.html from the database + paid OSS")
+    sp.add_argument("--offline", action="store_true", help="use cached live OSS bounties only")
     sp.set_defaults(func=_cmd_dashboard)
 
     sp = sub.add_parser("web", help="serve the dashboard locally")

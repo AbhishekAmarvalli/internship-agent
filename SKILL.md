@@ -13,7 +13,7 @@ Use this skill to operate it safely for Abhishek (2nd-year B.Tech CSE, India-bas
 - **Project-local skill copy:** `.opencode/skills/internship-agent/SKILL.md` points back to this file.
 - **Supporting references** (in `.opencode/skills/internship-agent/references/`):
   - `operations.md` — commands, pipeline steps, data files, git/Actions playbook
-  - `configuration.md` — all config keys, scoring formula, location policy, sources, gates
+  - `configuration.md` — all config keys, scoring formulas (jobs + paid OSS), location policy, sources, gates
   - `troubleshooting.md` — common failures and exact fixes
 
 ## Locate the workspace
@@ -32,7 +32,7 @@ python -X utf8 -m internship_agent status
 ## Hard rules
 
 1. **Never expose secrets.** Never print, echo, commit, or paste values from `.env` or GitHub secrets (`SMTP_PASS`, `RESEND_API_KEY`, `GITHUB_TOKEN`, etc.). Check `gh secret list` for **names only**. Never add `set -x` or SMTP debug logging around credentials.
-2. **Never commit ignored data.** `.env`, `data/inbox/*` (except `README.md`), `data/agent.db*`, `data/outbox/`, `data/raw/`, `logs/`, `models/`, and `*.log` are git-ignored. Only `data/profile.json` and `docs/` are committed runtime outputs.
+2. **Never commit ignored data.** `.env`, `data/inbox/*` (except `README.md`), `data/agent.db*`, `data/oss_live.json`, `data/oss_matches.json`, `data/outbox/`, `data/raw/`, `logs/`, `models/`, and `*.log` are git-ignored. Only `data/profile.json` and `docs/` are committed runtime outputs.
 3. **Do not send real email unless the user asks or a scheduled workflow is already configured.** Prefer `run --dry-run` first; it writes previews and marks nothing notified. `test-email` also sends a real message.
 4. **Jobs are not guaranteed genuine.** Never claim a listing is verified. Show caveats (pay not stated, company not on reputable list, work-authorization caveat). Never pay any fee; apply via the official careers page. The agent never auto-applies and never bypasses logins/anti-bot blocks.
 5. **Keep the location policy unless asked to change it.** Current policy: India-based; remote roles outside India are allowed with a penalty and caveat; on-site/hybrid roles outside India are rejected.
@@ -48,7 +48,7 @@ git status --short
 python -X utf8 -m internship_agent status
 ```
 
-`status` reports profile, DB stats, email-configured booleans (not secret values), thresholds, and source counts. Also read `docs/matches.json` (`stats` and `matches`) for the live dashboard state.
+`status` reports profile, DB stats, email-configured booleans (not secret values), thresholds, source counts, and paid-OSS summary. Also read `docs/matches.json` (`stats`, `matches`, `paid_oss`) for the live dashboard state.
 
 ### 2. Refresh the profile
 
@@ -84,6 +84,21 @@ After a dry run, inspect the JSON summary and:
 - `sources_ok` vs `sources_total`, `eligible`, `shown`, `digest.count`, `digest.status`, `digest.detail`, `digest.notified`.
 
 `digest --dry-run` and `digest --limit N` also exist. If sending fails, `status` is `outbox_only` / `error`, **nothing is marked notified**, and pending items will be sent once email works. `run --offline`, `run --no-email`, `run --no-profile-refresh`, `run --no-linkedin-refresh`, `run --no-public-scrape` are available; see `operations.md`.
+
+### 3b. Rank paid open-source opportunities
+
+```powershell
+python -X utf8 -m internship_agent oss                  # curated + live Opire, top 15
+python -X utf8 -m internship_agent oss --offline        # cached live feed + curated only
+python -X utf8 -m internship_agent oss --kind bounty --live
+python -X utf8 -m internship_agent oss --json --limit 50
+```
+
+- The catalog lives in `internship_agent/oss/catalog.py`; facts carry `verified_on` (currently `2026-12-25`) and must be re-checked on official pages before being quoted as current.
+- `paid_oss/feeds.py` parses Opire's keyless JSON (`https://app.opire.dev/api/backend/rewards`), converts cents → USD, tracks competition, skips spam/abuse tasks, and caches to `data/oss_live.json` (git-ignored). Failure falls back to cache or curated-only; `run --offline` never hits the network.
+- `paid_oss/rank.py` scores `0.35*skills + 0.25*learning + 0.20*money + 0.12*speed + 0.08*access` times a gate multiplier (time over break limit, conditional eligibility, overdue deadline, project grant needing experience). `money` discounts bounties by competition. Keep guaranteed / cash bounty / varies / select / prize labels accurate; never imply a prize or selective stipend is guaranteed.
+- Outputs: `data/oss_matches.json` (git-ignored cache), `docs/matches.json` `paid_oss` (sliced to `max_dashboard_items`), dashboard section, top `digest_items` in email digests when new internship matches send, and `status.paid_oss`. `pipeline.run_once` refreshes OSS after scoring jobs.
+- Paid-OSS user preferences are recorded in `[paid_oss]` in `config.toml`: skills `Python, ML/AI, SQL/pandas, Java, C/C++`; 5–10 h/week term, 10–20 h/week break; start immediately; prefer microtasks; remote from India; no paid OSS experience yet; any paid work acceptable (learning/first paid experience priority). Do not change these without asking.
 
 ### 4. Change ranking or policy
 
@@ -127,7 +142,7 @@ Current recommendation for GitHub Actions is **Resend HTTPS API**; Gmail SMTP wo
 
 ### 7. Maintenance notes
 
-- Source adapters and taxonomy/gates live under `internship_agent/` (`sources/`, `scoring/`, `profile/`, `notify/`, `storage.py`, `taxonomy.py`, `pipeline.py`).
+- Source adapters and taxonomy/gates live under `internship_agent/` (`sources/`, `scoring/`, `profile/`, `notify/`, `oss/`, `storage.py`, `taxonomy.py`, `pipeline.py`). Paid OSS has catalog, live feed and ranking under `oss/`; its tests are `tests/test_paid_oss.py`.
 - `docs/` is generated; do not hand-edit generated dashboard files.
 - `data/agent.db` is local state; after cloud runs, local DB may lag the remote cache — run `fetch`/`score` locally if you need fresh local data.
 - For a clean-room test of cached LinkedIn behavior, keep `data/profile.json` but remove `data/inbox/linkedin_profile.*` and `data/raw/linkedin.json`; `profile` should report `linkedin.status = "cached"`.

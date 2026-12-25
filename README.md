@@ -1,9 +1,9 @@
 # Internship Agent
 
-A zero-cost, offline-capable internship matcher that builds a profile from your **GitHub + LinkedIn export**, pulls internships from **official company career boards and free remote-job feeds**, filters out scams / PhD-only / non-tech roles, ranks what is left for a 2nd-year B.Tech CSE student based in India, and sends a twice-daily email digest plus a static dashboard.
+A zero-cost, offline-capable internship matcher that builds a profile from your **GitHub + LinkedIn export**, pulls internships from **official company career boards and free remote-job feeds**, filters out scams / PhD-only / non-tech roles, ranks what is left for a 2nd-year B.Tech CSE student based in India, and sends a twice-daily email digest plus a static dashboard. It also ranks **paid open-source opportunities** — bounties/microtasks, mentorship programs, paid fellowships, sponsored project grants and prize hackathons — by your skills, learning goals and realistic pay.
 
 - **Core runtime cost: $0.** The core agent uses only the Python 3.11+ standard library — no pip packages, no API keys, no paid services, no cloud LLM.
-- **Offline-capable.** Profile and jobs are cached in SQLite (`data/agent.db`). `run --offline` and `score` work with no network; if every source fails, cached jobs are kept.
+- **Offline-capable.** Profile and jobs are cached in SQLite (`data/agent.db`). `run --offline`, `score` and `oss --offline` work with no network; if every source fails, cached jobs are kept, and live bounties fall back to a local cache (or the curated catalog).
 - **Honest about limits.** "Free hosting for life" cannot be literally guaranteed (see [Free hosting caveats](#free-hosting-caveats)). Every match is a heuristic recommendation, not a guarantee of legitimacy — always open the official careers page and **never pay any fee**.
 
 ---
@@ -139,9 +139,46 @@ score     = clamp( (100 * (0.70 * relevance + 0.30 * quality) + location_adjust)
 - **Semantic backend**: pure-Python TF-IDF works everywhere with zero installs. If `sentence-transformers` is installed (`requirements-optional.txt`), `mode = "auto"` uses MiniLM embeddings on CPU instead and falls back to TF-IDF on any failure.
 - **Optional local LLM**: TinyLlama explanations are **off by default** (`[llm] enabled = false`) and never required for scoring.
 
+### Paid open-source opportunities (`oss`)
+
+The agent keeps a source-verified catalog (facts checked **2026-12-25**) covering all five paid-OSS routes, plus a live **Opire** bounty feed:
+
+| Type | Examples in the catalog | Pay realism |
+|---|---|---|
+| Mentorship programs | Google Summer of Code 2027, LFX Mentorship Spring 2027 (incl. RV-Sparse PyTorch on RISC-V), Summer of Bitcoin, C4GT Dedicated Mentoring Program | Guaranteed or program-defined stipends; some dates TBA |
+| Bounties & microtasks | Opire live board (issues with USD rewards, fetched from its keyless JSON API) | Paid only when the maintainer accepts your solution; competition counted |
+| Paid OSS fellowships | MLH Fellowship Open Source (Spring 2027), Outreachy (May 2027 cohort) | MLH stipend is *select/not guaranteed*; Outreachy $7,000 but 30 h/week + eligibility criteria |
+| Sponsored project work / grants | NLnet NGI Zero (next deadline Jan 3, 2027), OpenSats (rolling) | Project/proposal grants, usually expect a track record |
+| Hackathons with prizes | FOSS Hack 2027 (Feb 1–28, 2027, ₹5,00,000 prize pool) | Prize, not a guaranteed stipend |
+
+Ranking uses your recorded paid-OSS profile (`Python`, `ML/AI`, `SQL/pandas`, `Java`, `C/C++`; 5–10 h/week during term, 10–20 h/week during breaks; start immediately; prefer microtasks; remote from India):
+
+```
+score = 100 * (0.35*skill_fit + 0.25*learning_fit + 0.20*money_fit + 0.12*speed_fit + 0.08*access_fit)
+        * gate_multiplier
+```
+
+- **skill_fit** matches opportunity text against your profile skills + focus skills (≈4 weighted skills = full fit).
+- **learning_fit** rewards your goals (ML/AI research, backend/APIs, data engineering, cloud/DevOps, security/privacy, systems/C++) and preferred domains.
+- **money_fit** distinguishes guaranteed stipends, cash bounties, variable/select stipends and prizes; bounties are discounted for competition (a $100 issue with 30 solvers is not worth $100 in expectation).
+- **speed_fit / access_fit** reward microtasks, flexible hours, immediate availability, remote, India eligibility and student-friendliness.
+- **Gate penalties** surface and down-rank time conflicts (e.g. 30 h/week when your break limit is 20), conditional eligibility (e.g. Outreachy) and project grants that expect prior experience.
+- Live Opire tasks with spam/abuse signals (captcha solving etc.) are filtered out; each live task keeps its source URL and a "verify still open/funded + check payout for India" caveat.
+- **Never trust a score blindly**: pay amounts, dates and eligibility change; every item links to the official page and is labelled guaranteed / cash bounty / varies / selective / prize. `catalog_verified_on` is shown on the dashboard and stored in `data/oss_matches.json`.
+
+```powershell
+python -X utf8 -m internship_agent oss                  # top ranked, live Opire + curated
+python -X utf8 -m internship_agent oss --offline        # cached live feed + curated only
+python -X utf8 -m internship_agent oss --kind bounty    # bounty | mentorship | fellowship | sponsored_project | hackathon
+python -X utf8 -m internship_agent oss --live           # only live fetched bounties
+```
+
+The dashboard gets a **Paid open-source opportunities** section (filter by kind, score breakdown, caveats, apply links) and the digest includes the top `digest_items` picks when it sends. `run`/`score`/`dashboard` refresh `data/oss_matches.json` and embed the picks in `docs/`.
+
 ### Email digest
 
 - Includes only **new, eligible** matches at or above `notify_min_score`, deduplicated by company + normalized title, capped at 20 per digest.
+- When enabled (`[paid_oss] include_in_digest = true`), the email also lists the top paid-OSS picks with explicit pay-kind labels, competition, caveats and official links. No separate OSS-only email is sent when there are no new internship matches.
 - Every card states source, matched skills, caveats ("Pay not stated — verify", "Company not on the reputable list", soft flags) and ends with the anti-fraud reminder.
 - **Only the items actually sent are marked notified** — including their cross-source duplicates; items beyond the digest limit stay pending for the next run.
 - If no email credentials are configured (or sending fails), the digest is saved to `data/outbox/digest_<timestamp>.html` + `digest_latest.html` and **nothing is marked notified**, so pending matches are sent once email is configured.
@@ -160,10 +197,13 @@ python -m internship_agent profile
 # 2. Full run without sending email — writes digest preview + dashboard
 python -m internship_agent run --dry-run
 
-# 3. Check status (profile, DB, email config, thresholds)
+# 3. Rank paid open-source opportunities (curated + live Opire bounties)
+python -m internship_agent oss --offline
+
+# 4. Check status (profile, DB, email config, thresholds, paid OSS)
 python -m internship_agent status
 
-# 4. View the dashboard locally at http://127.0.0.1:8765
+# 5. View the dashboard locally at http://127.0.0.1:8765
 python -m internship_agent web
 ```
 
@@ -248,6 +288,13 @@ Copy `.env.example` to `.env` (already git-ignored) and pick **one** option:
 | `[llm] enabled` | `false` | Optional TinyLlama explanations (requires `llama-cpp-python` + a local GGUF) |
 | `[notify] enabled`, `send_empty`, `timezone` | `true`, `false`, `Asia/Kolkata` | Digest behaviour and display timezone |
 | `[web] host`, `port` | `127.0.0.1`, `8765` | Local dashboard server |
+| `[paid_oss] enabled`, `include_in_digest`, `include_live_feeds` | `true`, `true`, `true` | Toggle the paid open-source module, digest picks, and live Opire fetch |
+| `[paid_oss] min_score`, `max_dashboard_items`, `digest_items`, `cli_items` | `35`, `24`, `3`, `15` | Score floor and display caps |
+| `[paid_oss] focus_skills`, `learning_goals`, `domains` | recorded questionnaire answers | Skills, learning goals and domains used for OSS ranking |
+| `[paid_oss] location`, `experience_level`, `preferred_start` | `India`, `none`, `immediate` | Context for eligibility/project-grant gates |
+| `[paid_oss] availability_term_hours`, `availability_break_hours`, `prefer_microtasks` | `10`, `20`, `true` | Weekly-hours limits and microtask preference used for time gates |
+| `[paid_oss] skill_weight`, `learning_weight`, `money_weight`, `speed_weight`, `access_weight` | `0.35`, `0.25`, `0.20`, `0.12`, `0.08` | Ranking weights (normalized) |
+| `[paid_oss] timeout_seconds` | `20` | Live Opire API timeout |
 
 Environment overrides (optional): `INTERN_AGENT_DATA_DIR`, `INTERN_AGENT_DOCS_DIR`, `INTERN_AGENT_HOME`. Credentials live only in `.env` / host secrets: `MAIL_TO`, `MAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `SMTP_PASS`, `RESEND_API_KEY`, `GITHUB_TOKEN`.
 
@@ -326,12 +373,13 @@ Run `python -m internship_agent run` twice a day with Windows Task Scheduler, cr
 | `run --offline` | No network at all: cached profile + cached jobs |
 | `profile [--offline --no-github --no-linkedin --no-public-scrape]` | Build/refresh `data/profile.json` |
 | `fetch` | Fetch all enabled sources into SQLite (no scoring) |
-| `score` | Re-score cached active jobs, rebuild dashboard |
-| `digest [--dry-run] [--limit N]` | Send/print the digest for unnotified matches |
-| `dashboard` | Rebuild `docs/index.html`, `docs/matches.json`, `docs/matches.js` |
+| `score` | Re-score cached active jobs, rebuild dashboard (paid OSS offline from cache/curated) |
+| `oss [--offline] [--kind KIND] [--live] [--limit N] [--json]` | Rank paid open-source opportunities by skills + learning + money |
+| `digest [--dry-run] [--limit N]` | Send/print the digest for unnotified matches (includes top paid-OSS picks) |
+| `dashboard [--offline]` | Rebuild `docs/index.html`, `docs/matches.json`, `docs/matches.js` (refreshes paid OSS) |
 | `web [--host --port]` | Serve `docs/` locally |
 | `test-email` | Send a test email to confirm credentials |
-| `status` | Show profile, DB stats, email config, thresholds, source counts |
+| `status` | Show profile, DB stats, email config, thresholds, source counts, paid OSS summary |
 
 Global flags: `--config PATH`, `-v/--verbose`, `--version`.
 
@@ -364,8 +412,9 @@ OpenCode discovers `~/.config/opencode/skills/internship-agent/SKILL.md`. If you
 python -m unittest discover -s tests -t .
 ```
 
-**108 unit tests**, standard library `unittest` only, all HTTP mocked — no network access needed. Coverage includes:
+**124 unit tests**, standard library `unittest` only, all HTTP mocked — no network access needed. Coverage includes:
 
+- paid OSS: curated catalog completeness/verification dates, Opire JSON parsing (cents → USD, spam filtering, competition), offline cache/failure fallback, skill/learning/money/speed/access scoring, time/eligibility/experience gates, expired deadline filtering, limits, CLI output, dashboard section, digest picks with HTML escaping, notify bookkeeping unchanged;
 - text/date/normalisation utilities and remote-detection heuristics (boilerplate vs explicit role-level statements);
 - taxonomy: skill detection, internship/graduate/tech role gates, reputation lookup, scam detection including anti-scam disclaimers and negated clauses;
 - scoring: TF-IDF similarity, IDF weighting, location-fit classification, freshness decay, verification gates (unpaid rules, fee/URL exclusions, priority/excluded companies), score composition, remote-only outside India policy (remote-restricted allowed with penalty, on-site abroad blocked);
@@ -395,15 +444,16 @@ internship_agent/
   taxonomy.py                Skills, reputation list, role gates, scam/pay detection
   textutil.py                HTML→text, dates, normalisation, remote detection
   http.py                    urllib helpers with retries, timeouts, gzip, size caps
-  models.py                  Job, Match, Profile, SourceReport dataclasses
+  models.py                  Job, Match, Profile, SourceReport, OssOpportunity dataclasses
   storage.py                 SQLite schema and queries (jobs, matches, runs)
-  pipeline.py                Profile → fetch → score → digest → dashboard orchestration
-  dashboard.py               Builds docs/ data and writes the static page
+  pipeline.py                Profile → fetch → score → paid OSS → digest → dashboard orchestration
+  dashboard.py               Builds docs/ data (matches + paid OSS) and writes the static page
   dashboard_template.py      Self-contained HTML/CSS/JS dashboard (no CDN/trackers)
   web.py                     Local static file server
   profile/                   github.py, linkedin.py, pdf_text.py, builder.py
   sources/                   ats.py (Greenhouse/Lever/Ashby), amazon.py, feeds.py, base.py
   scoring/                   keywords.py, similarity.py, verify.py, location_fit.py, rank.py, llm.py
+  oss/                       catalog.py (verified paid OSS), feeds.py (live Opire), rank.py (scoring/gates)
   notify/                    email.py (SMTP/Resend), digest.py (render/dedupe/send)
 tests/                       unittest suite + fixtures (no network)
 deploy/                      Oracle setup script, systemd units, crontab, Dockerfile
@@ -428,6 +478,12 @@ These numbers will change as boards update; they illustrate what to expect when 
 - On-site/hybrid roles in the US/Europe (Stripe, Airbnb, Coinbase, Databricks, Notion, Ramp, …) are intentionally rejected because you can't work there on-site; remote roles outside India are welcome with the work-authorization caveat and penalty.
 - This is why the agent's value is filtering + honest caveats, not flooding you with 100 "matches" you cannot take.
 
+### Paid OSS snapshot (25 Dec 2026)
+
+- **Curated catalog verified**: GSoC 2027 (contributor applications Mar 15–30; India stipends $750/$1,500/$3,000), LFX Mentorship Spring 2027 (applications Jan 8–Feb 7; stipend varies), LFX RV-Sparse PyTorch on RISC-V, C4GT DMP 2027 (₹1,00,000 stipend; 2027 dates TBA), MLH Fellowship Spring 2027 (20 h/week; stipend select), Outreachy May 2027 ($7,000; 30 h/week + eligibility criteria; dates TBA), Summer of Bitcoin 2027 (dates TBA), FOSS Hack 2027 (Feb 1–28; ₹5,00,000 prize pool; registrations open Jan 15), NLnet (Jan 3 2027 deadline), OpenSats (rolling).
+- **Live Opire API**: 5 usable open rewards after filtering spam (`hcapcha`) — two agent402 `Example:` tasks at $100/$50 with 20–37 competing solvers, a Rust $42 task, a $100 task with no language/labels, and the Opire board itself. Competition is discounted in money fit so a crowded `Example:` task does not outrank GSoC/LFX.
+- Every ranking is a snapshot; deadlines and payouts change. Re-run `oss` before acting and confirm on the official page.
+
 ---
 
 ## Honest limitations & safety
@@ -441,6 +497,8 @@ These numbers will change as boards update; they illustrate what to expect when 
 - **LinkedIn** public scraping is blocked by LinkedIn (HTTP 999); the agent never bypasses authentication. Use the official "Save to PDF" or copy-paste export.
 - **Email deliverability**: Gmail App Passwords require 2-Step Verification, and Gmail may disconnect GitHub-hosted runners during SMTP AUTH (use Resend there); Resend without a verified domain must send from `onboarding@resend.dev` to your own address.
 - **No paid data, no scraping behind logins, no auto-applying.** The agent only reads public JSON APIs/RSS/HTML and suggests links for you to apply yourself.
+- **Paid OSS is not guaranteed income.** Stipends vary by project; hackathon prizes are competitive; bounty payment depends on maintainer acceptance; Outreachy is aimed at people facing under-representation and requires 30 h/week; MLH's stipend is select and ~20 h/week; NLnet/OpenSats expect a technical proposal and track record. Eligibility (18+, student status, country, payout rails, full-time hours) must be checked on official pages. Never pay any fee to participate in a bounty or program.
+- **Catalog dates go stale.** Facts were verified on 2026-12-25; some 2027 dates (C4GT, Summer of Bitcoin, Outreachy May cohort) are not yet published and are labelled TBA. Live Opire items can close, change reward or gain competition at any time.
 
 ---
 

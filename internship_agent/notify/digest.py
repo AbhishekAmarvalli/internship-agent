@@ -8,6 +8,7 @@ from typing import Any
 
 from ..config import Config
 from ..models import Profile
+from ..oss import load_oss_results
 from ..storage import Store
 from ..textutil import format_date_short, norm_company, norm_title, to_iso, utc_now
 from .email import send_email
@@ -52,11 +53,21 @@ def _e(value: Any) -> str:
     return html.escape(str(value if value is not None else ""), quote=True)
 
 
+_PAY_KIND_LABEL = {
+    "guaranteed": "Guaranteed stipend",
+    "bounty": "Cash bounty",
+    "varies": "Pay varies — verify",
+    "select": "Stipend may be selective",
+    "prize": "Prize, not guaranteed",
+}
+
+
 def render_digest(
     profile: Profile,
     matches: list[dict[str, Any]],
     now: datetime,
     tz_name: str = "Asia/Kolkata",
+    oss_picks: list[dict[str, Any]] | None = None,
 ) -> tuple[str, str, str]:
     """Return (subject, html_body, text_body)."""
     local = now.astimezone(_local_tz(tz_name))
@@ -64,6 +75,9 @@ def render_digest(
     n = len(matches)
     first_name = (profile.name or "there").split(" ")[0]
     subject = f"Internship Agent: {n} new match{'es' if n != 1 else ''} for you ({date_str})"
+    picks = list(oss_picks or [])
+    if picks:
+        subject += f" + {len(picks)} paid OSS pick{'s' if len(picks) != 1 else ''}"
 
     # ---------------- plain text ----------------
     lines = [
@@ -96,8 +110,28 @@ def render_digest(
         if m.get("url"):
             lines.append(f"   Apply: {m['url']}")
         lines.append("")
+    if picks:
+        lines += [
+            "PAID OPEN-SOURCE PICKS (ranked by skills, learning, money):",
+            "",
+        ]
+        for i, p in enumerate(picks, 1):
+            lines.append(f"O{i}. [{float(p.get('score') or 0):.0f}/100] {p.get('title', '')} — {p.get('org', '')}")
+            lines.append(f"   {p.get('kind_label', p.get('kind', ''))} · {_PAY_KIND_LABEL.get(str(p.get('pay_kind')), 'Pay varies — verify')}")
+            if p.get("pay_text"):
+                lines.append(f"   Pay: {p['pay_text']}")
+            when = p.get("deadline_text") or p.get("timeline") or ""
+            if when:
+                lines.append(f"   When: {when}")
+            for r in (p.get("reasons") or [])[:3]:
+                lines.append(f"   - {r}")
+            if p.get("requirements"):
+                lines.append(f"   Caveats: {'; '.join(p['requirements'][:3])}")
+            lines.append(f"   Info/apply: {p.get('apply_url') or p.get('url', '')}")
+            lines.append("")
     lines += [
         "Verify every posting on the company's official careers page before applying.",
+        "Paid OSS pay/dates/eligibility change often — always verify on the official program page and never pay any fee.",
         "Never pay any registration / training / deposit fee, and never share Aadhaar/PAN/bank details before a written offer.",
         "",
         "— Internship Agent (automated, zero-cost, free open-source sources only)",
@@ -159,6 +193,76 @@ def render_digest(
             "</div>"
         )
 
+    oss_html = ""
+    if picks:
+        oss_cards: list[str] = []
+        chip_style = (
+            'display:inline-block;padding:3px 9px;border-radius:999px;background:#eef0ec;'
+            'color:#1c2b25;font-size:12px;margin:0 5px 5px 0;'
+        )
+        for p in picks:
+            score = float(p.get("score") or 0)
+            score_color = "#0e6f5c" if score >= 70 else ("#8a6a1c" if score >= 55 else "#555")
+            chips = [
+                f'<span style="{chip_style}">{_e(p.get("kind_label") or p.get("kind") or "")}</span>',
+                f'<span style="{chip_style}color:#0e6f5c;font-weight:600;">'
+                f'{_e(_PAY_KIND_LABEL.get(str(p.get("pay_kind")), "Pay varies — verify"))}</span>',
+            ]
+            if p.get("live"):
+                chips.append(f'<span style="{chip_style}">Live bounty</span>')
+            if p.get("competition"):
+                chips.append(f'<span style="{chip_style}">{int(p["competition"])} solvers competing</span>')
+            reasons_html = "".join(
+                f'<li style="margin:0 0 4px 0;">{_e(r)}</li>' for r in (p.get("reasons") or [])[:3]
+            )
+            pay_line = (
+                f'<p style="margin:8px 0 0 0;font-size:13px;color:#222;"><strong>Pay:</strong> {_e(p.get("pay_text", ""))}</p>'
+                if p.get("pay_text") else ""
+            )
+            when = p.get("deadline_text") or p.get("timeline") or ""
+            when_line = (
+                f'<p style="margin:3px 0 0 0;font-size:13px;color:#222;"><strong>When:</strong> {_e(when)}</p>'
+                if when else ""
+            )
+            reqs = p.get("requirements") or []
+            caveat_line = (
+                '<p style="margin:8px 0 0 0;font-size:12.5px;color:#666;">Caveats: '
+                + _e("; ".join(str(x) for x in reqs[:3])) + "</p>"
+                if reqs else ""
+            )
+            url = str(p.get("apply_url") or p.get("url") or "")
+            link = (
+                f'<a href="{_e(url)}" style="display:inline-block;margin-top:10px;padding:8px 14px;'
+                'background:#0e6f5c;color:#ffffff;border-radius:8px;text-decoration:none;font-weight:600;'
+                'font-size:13px;">Open / apply ↗</a>'
+                if url else ""
+            )
+            oss_cards.append(
+                '<div style="background:#ffffff;border:1px solid #e4e1d8;border-radius:12px;padding:15px 18px;margin:0 0 12px 0;">'
+                '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
+                f'<td width="56" valign="top"><div style="width:48px;height:48px;border-radius:11px;border:1px solid #e4e1d8;'
+                f'text-align:center;line-height:1.1;padding-top:7px;color:{score_color};font-weight:700;font-size:16px;">{score:.0f}'
+                '<div style="font-size:8.5px;letter-spacing:1px;color:#777;font-weight:500;text-transform:uppercase;">fit</div></div></td>'
+                '<td valign="top" style="padding-left:6px;">'
+                f'<div style="font-size:15.5px;font-weight:700;line-height:1.3;color:#16181b;">{_e(p.get("title", ""))}</div>'
+                f'<div style="font-size:13px;color:#5f646b;margin-top:2px;">{_e(p.get("org", ""))}</div>'
+                "</td></tr></table>"
+                f'<div style="margin-top:9px;">{"".join(chips)}</div>'
+                f"{pay_line}{when_line}"
+                f'<ul style="margin:9px 0 0 0;padding:0 0 0 18px;font-size:13px;line-height:1.5;color:#222;">{reasons_html}</ul>'
+                f"{caveat_line}{link}"
+                "</div>"
+            )
+        oss_html = (
+            '<tr><td style="font-family:Arial,sans-serif;padding:14px 4px 8px 4px;">'
+            '<div style="font-family:Georgia,serif;font-size:19px;font-weight:700;color:#16181b;">Paid open-source picks</div>'
+            '<div style="font-size:12.5px;color:#6b6f75;margin-top:2px;line-height:1.5;">Ranked by skills, learning and money. '
+            "Guaranteed stipends, cash bounties, selective stipends and prizes are labelled separately — verify pay, "
+            "eligibility and deadlines on the official page before investing time.</div>"
+            "</td></tr>"
+            f'<tr><td>{"".join(oss_cards)}</td></tr>'
+        )
+
     html_body = (
         '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         f"<title>{_e(subject)}</title></head>"
@@ -174,6 +278,7 @@ def render_digest(
         f"Hi {_e(first_name)}, here {'are' if n != 1 else 'is'} your new verified internship match{'es' if n != 1 else ''}, "
         "ranked by skill overlap, semantic fit, source trust and company reputation.</td></tr>"
         f'<tr><td>{"".join(cards)}</td></tr>'
+        f"{oss_html}"
         '<tr><td style="font-family:Arial,sans-serif;font-size:12px;color:#6b6f75;line-height:1.6;padding:6px 4px 0 4px;">'
         "<p style=\"margin:0 0 6px 0;\"><strong>Verify before you apply.</strong> Scores are heuristic rankings, not guarantees. "
         "Always open the posting on the company's official careers page.</p>"
@@ -193,6 +298,7 @@ def send_digest(
     dry_run: bool = False,
     limit: int | None = None,
     now: datetime | None = None,
+    oss_results: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build and send the digest for unnotified matches. Returns a summary dict."""
     now = now or utc_now()
@@ -208,7 +314,17 @@ def send_digest(
     if not selected and not cfg.notify.send_empty:
         return {"status": "no_new_matches", "count": 0, "threshold": cfg.scoring.notify_min_score}
 
-    subject, html_body, text_body = render_digest(profile, selected, now, cfg.notify.timezone)
+    oss_picks: list[dict[str, Any]] = []
+    if cfg.paid_oss.enabled and cfg.paid_oss.include_in_digest and cfg.paid_oss.digest_items > 0:
+        source = oss_results if oss_results is not None else load_oss_results(cfg)
+        if source:
+            oss_picks = [
+                it for it in (source.get("items") or []) if not it.get("expired")
+            ][: int(cfg.paid_oss.digest_items)]
+
+    subject, html_body, text_body = render_digest(
+        profile, selected, now, cfg.notify.timezone, oss_picks=oss_picks
+    )
     stamp = now.strftime("%Y%m%d_%H%M%S")
     dated = outbox / f"digest_{stamp}.html"
     dated.write_text(html_body, encoding="utf-8")
@@ -224,6 +340,10 @@ def send_digest(
         "top": [
             {"score": m.get("score"), "title": m.get("title"), "company": m.get("company")}
             for m in selected[:5]
+        ],
+        "oss_picks": [
+            {"score": p.get("score"), "title": p.get("title"), "org": p.get("org")}
+            for p in oss_picks
         ],
     }
 

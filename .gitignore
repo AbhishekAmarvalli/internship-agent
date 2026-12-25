@@ -17,6 +17,8 @@ data/inbox/*
 !data/inbox/README.md
 data/raw/
 data/agent.db*
+data/oss_live.json
+data/oss_matches.json
 models/
 
 # OS / editors
