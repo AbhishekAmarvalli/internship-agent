@@ -83,6 +83,10 @@ weworkremotely = true
 himalayas = true
 jobicy = true
 workingnomads = true
+# Astra (useastra.in) — India-first internship board with stipend figures.
+# Public listing pages (server-rendered HTML, no key); links open the Astra detail page.
+useastra = true
+useastra_pages = ["/data/internships", "/internships/region/india"]
 # Networking limits (keeps runs fast and polite on free servers).
 timeout_seconds = 25
 max_jobs_per_feed = 500

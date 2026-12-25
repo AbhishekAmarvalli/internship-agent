@@ -12,6 +12,7 @@ from .amazon import fetch_amazon
 from .ats import fetch_ats
 from .base import SOURCE_TRUST, SOURCE_TIER_LABEL
 from .feeds import FEEDS
+from .useastra import fetch_useastra
 
 log = logging.getLogger(__name__)
 
@@ -48,6 +49,8 @@ def fetch_all_sources(cfg: Config) -> tuple[list[Job], list[SourceReport]]:
     feed_tasks: list[tuple[str, str, Callable[[], list[Job]]]] = []
     if cfg.sources.amazon:
         feed_tasks.append(("amazon", "official", lambda: fetch_amazon(cfg)))
+    if cfg.sources.useastra:
+        feed_tasks.append(("useastra", "curated", lambda: fetch_useastra(cfg)))
     for name, tier, fn, attr in FEEDS:
         if getattr(cfg.sources, attr, False):
             feed_tasks.append((name, tier, lambda f=fn: f(cfg)))

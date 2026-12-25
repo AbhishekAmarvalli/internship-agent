@@ -56,7 +56,7 @@ score     = clamp((100 * (0.70 * relevance + 0.30 * quality) + location_adjust) 
 
 Anti-scam boilerplate (e.g. "we will never ask you to pay a fee", "recruiters will never ask for bank details") is neutralized clause-by-clause before flags, so honest disclaimers do not trigger flags while a real request in a later sentence still does. Soft flags (free email contact, Aadhaar/PAN/bank docs mentioned) remain warnings in the digest.
 
-## Sources (`[sources]` — 64 free, keyless)
+## Sources (`[sources]` — 65 free, keyless)
 
 | Source | Count | Tier |
 |---|---|---|
@@ -65,9 +65,10 @@ Anti-scam boilerplate (e.g. "we will never ask you to pay a fee", "recruiters wi
 | Lever official board (`palantir`) | 1 | official |
 | Amazon Jobs search API (`base_query=intern`) | 1 | official |
 | Remotive, We Work Remotely, Himalayas, Jobicy, Working Nomads, RemoteOK | 6 | curated |
+| Astra (`useastra` / `useastra_pages`, public listing HTML) | 1 | curated |
 | Arbeitnow | 1 | aggregator |
 
-Networking keys: `timeout_seconds = 25`, `max_jobs_per_feed = 500`, `max_details_per_board = 60`, `arbeitnow_pages = 2`. A failing source is isolated and listed in `sources_failed` in `docs/matches.json`; old jobs from failed sources stay active up to 7 days. LinkedIn public URL is best-effort and normally returns HTTP 999 — never a failure of the run.
+Astra notes: no JSON API; the adapter parses the internships embedded in the server-rendered listing pages (defaults: `/data/internships` and `/internships/region/india`), skips `is_expired` rows, builds the URL as `https://useastra.in/internships/<publicSlug>`, and formats stipends with `(estimated)` when they come from Astra's estimate fields. Networking keys: `timeout_seconds = 25`, `max_jobs_per_feed = 500`, `max_details_per_board = 60`, `arbeitnow_pages = 2`. A failing source is isolated and listed in `sources_failed` in `docs/matches.json`; old jobs from failed sources stay active up to 7 days. LinkedIn public URL is best-effort and normally returns HTTP 999 — never a failure of the run.
 
 ## Profile and inbox (`[profile]`)
 

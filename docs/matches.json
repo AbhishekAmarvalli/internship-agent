@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-25T08:52:40.666Z",
+ "generated_at": "2026-12-25T10:56:50.709Z",
  "profile": {
   "name": "Abhishek",
   "headline": "Building practical software skills through hands-on projects",
@@ -50,17 +50,17 @@
   }
  },
  "stats": {
-  "jobs_tracked": 699,
-  "eligible_matches": 3,
+  "jobs_tracked": 721,
+  "eligible_matches": 4,
   "remote_matches": 2,
   "official_matches": 3,
   "reputed_matches": 3,
-  "paid_stated": 1,
-  "new_this_run": 15,
-  "sources_ok": 64,
-  "sources_total": 64,
-  "notified_total": 2,
-  "notify_ready": 0,
+  "paid_stated": 2,
+  "new_this_run": 24,
+  "sources_ok": 65,
+  "sources_total": 65,
+  "notified_total": 0,
+  "notify_ready": 3,
   "paid_oss_shown": 17,
   "paid_oss_live": 5
  },
@@ -79,7 +79,7 @@
    "pay": "unknown",
    "salary": "",
    "posted": "2026-12-14T00:00:00.000Z",
-   "firstSeen": "2026-12-24T11:07:05.481Z",
+   "firstSeen": "2026-12-24T08:44:44Z",
    "reasons": [
     "Matches 5 of your skills: Python, C++, DSA, Java, OOP",
     "Official career board (amazon) — trustworthy source",
@@ -116,6 +116,57 @@
    }
   },
   {
+   "uid": "8e7d5c11da93c2e3462d",
+   "score": 64.2,
+   "title": "Software Intern",
+   "company": "ReOrbit",
+   "companyRaw": "ReOrbit",
+   "location": "Bangalore, India",
+   "remote": false,
+   "url": "https://useastra.in/internships/reorbit-software-intern-4422",
+   "source": "useastra",
+   "tier": "curated",
+   "pay": "paid",
+   "salary": "₹40,000–₹75,000/month (estimated)",
+   "posted": "2026-12-25T04:14:34.264Z",
+   "firstSeen": "2026-12-25T10:56:23.859Z",
+   "reasons": [
+    "Matches 6 of your skills: Python, Artificial Intelligence, C++, DSA, Java (+1 more)",
+    "Listed on useastra (curated board) — verify on the company site",
+    "Company not on the reputable list — verify its legitimacy",
+    "Pay signal: ₹40,000–₹75,000/month (estimated)",
+    "On-site / hybrid in India"
+   ],
+   "gaps": [
+    "Machine Learning",
+    "PyTorch",
+    "TensorFlow",
+    "MATLAB"
+   ],
+   "reputable": false,
+   "breakdown": {
+    "skill": 0.7,
+    "semantic": 0.243,
+    "role": 1.0,
+    "trust": 0.65,
+    "reputation": 0.45,
+    "freshness": 1.0,
+    "matched_skills": [
+     "Python",
+     "Artificial Intelligence",
+     "C++",
+     "DSA",
+     "Java",
+     "SQL"
+    ],
+    "soft_flags": [],
+    "semantic_backend": "tfidf",
+    "reputation_label": "Unverified company (curated board)",
+    "canonical_company": "ReOrbit",
+    "llm_note": ""
+   }
+  },
+  {
    "uid": "7ed1006342d2c274eaa0",
    "score": 59.5,
    "title": "Software Engineer Intern, AI Enablement (USA)",
@@ -129,7 +180,7 @@
    "pay": "paid",
    "salary": "salary",
    "posted": "2026-12-07T17:07:52.000Z",
-   "firstSeen": "2026-12-24T11:07:05.481Z",
+   "firstSeen": "2026-12-24T07:52:09Z",
    "reasons": [
     "Matches 8 of your skills: Python, Artificial Intelligence, C++, DSA, Java (+3 more)",
     "Official career board (greenhouse) — trustworthy source",
@@ -179,7 +230,7 @@
    "pay": "unknown",
    "salary": "",
    "posted": "2026-11-09T19:47:56.000Z",
-   "firstSeen": "2026-12-24T11:07:05.481Z",
+   "firstSeen": "2026-12-24T07:52:09Z",
    "reasons": [
     "Matches 6 of your skills: Python, Artificial Intelligence, Java, SQL, Backend (+1 more)",
     "Official career board (greenhouse) — trustworthy source",
@@ -199,7 +250,7 @@
     "role": 1.0,
     "trust": 1.0,
     "reputation": 0.9,
-    "freshness": 0.874,
+    "freshness": 0.873,
     "matched_skills": [
      "Python",
      "Artificial Intelligence",
@@ -217,7 +268,7 @@
   }
  ],
  "paid_oss": {
-  "generated_at": "2026-12-25T08:52:40.666865+00:00",
+  "generated_at": "2026-12-25T10:56:50.709026+00:00",
   "enabled": true,
   "catalog_verified_on": "2026-12-25",
   "live_feeds": {

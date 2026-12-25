@@ -67,7 +67,7 @@ python -X utf8 -m internship_agent status
 ### 3. Fetch, score, preview, then send
 
 ```powershell
-# Full dry run: profile -> fetch 64 sources -> score -> preview digest -> rebuild dashboard
+# Full dry run: profile -> fetch 65 sources -> score -> preview digest -> rebuild dashboard
 python -X utf8 -m internship_agent run --dry-run
 
 # Re-score cached jobs only (after changing preferences/thresholds)
@@ -156,12 +156,12 @@ Regenerate with `python -X utf8 -m internship_agent dashboard --offline` (or `ru
 - State (query, filters, sorts) mirrors into the URL hash (`#q=...&f=remote`) via `history.replaceState`; Save buttons shortlist items in `localStorage` under `ia-saved` with a Saved filter.
 - Score tiles toggle their breakdown bars; "How the ranking works" renders the live weights from `settings.weights` plus the pay-label legend.
 - Editable test anchors in `tests/test_paid_oss.py` must survive template rewrites: the string `Paid open-source opportunities`, `id="oss-matches"`, `renderOssCard`, and `docs/matches.js` starting with `window.AGENT_DATA = `.
-- After editing the template: extract the inline `<script>` and run `node --check`, regenerate `docs/`, then `python -X utf8 -m unittest discover -s tests -t .` (124 tests).
+- After editing the template: extract the inline `<script>` and run `node --check`, regenerate `docs/`, then `python -X utf8 -m unittest discover -s tests -t .` (129 tests).
 
 ## Known live deployment (verify with `status` / Actions before relying on it)
 
 - Repo is **public**; Actions runs twice daily and commits `data/profile.json` + `docs/`.
 - First real digest was delivered via **Resend** (`sent_resend`) after Gmail SMTP was disconnected from the GitHub runner. An old `SMTP_PASS` secret may still exist; Resend takes precedence.
 - LinkedIn export has not been added yet at last check; `data/profile.json` currently reports LinkedIn `missing`.
-- Current snapshot: 64/64 sources reachable, ~705 active jobs, 4 dashboard matches (Amazon, Pinterest, Ritual, Brex), 3 notified pending matches were sent in the first digest. Always re-check live counts.
+- Current snapshot (25 Dec 2026 local dry run, after adding Astra): 65/65 sources reachable, 721 active jobs, 4 dashboard matches (Amazon 65.8, ReOrbit 64.2 via Astra, Pinterest 59.5, Brex 44.3). Astra added 23 listings; ReOrbit's description asks for final-year students and its stipend is an Astra estimate — both are shown as caveats. Always re-check live counts.
 - Current preferences: `allow_jobs_outside_india = true`, `allow_onsite_outside_india = false`, `remote_boost = 5`, `remote_restricted_penalty = 20`, `onsite_abroad_penalty = 25`, `min_match_score = 40`, `notify_min_score = 45`.

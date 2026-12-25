@@ -23,11 +23,11 @@ flowchart LR
     GH --> PROF["data/profile.json<br/>skills · projects · experience"]
 
     %% ---------- 2 · Sources & fetch ----------
-    subgraph SOURCES["2 · 64 free, keyless job sources"]
+    subgraph SOURCES["2 · 65 free, keyless job sources"]
         direction TB
         ATS["Official ATS boards<br/>Greenhouse 36 · Ashby 19 · Lever 1"]
         AMZ["Amazon Jobs API<br/>base_query=intern"]
-        FEEDS["Curated & aggregator feeds<br/>RemoteOK · Remotive · Himalayas · ..."]
+        FEEDS["Curated & aggregator feeds<br/>Astra · RemoteOK · Remotive · Himalayas · ..."]
     end
 
     PROF --> FETCH["Fetch & normalise<br/>concurrent · timeouts · failures isolated"]
@@ -90,7 +90,7 @@ flowchart LR
 
 > **Legend:** solid arrows = data flow · dotted arrows = automation or best-effort inputs. The agent is heuristic, not a guarantee of legitimacy — always verify on the official careers page and **never pay any fee**.
 
-### Sources (64, all free and keyless)
+### Sources (65, all free and keyless)
 
 | Source | Count | Tier |
 |---|---|---|
@@ -99,9 +99,12 @@ flowchart LR
 | Lever official board (`palantir`) | 1 | official |
 | Amazon Jobs search API (`base_query=intern`) | 1 | official |
 | Remotive, We Work Remotely, Himalayas, Jobicy, Working Nomads, RemoteOK | 6 | curated |
+| Astra (useastra.in) internship listings | 1 | curated |
 | Arbeitnow | 1 | aggregator |
 
 All board lists are in [`config.toml`](config.toml) under `[sources]` and were verified live (HTTP 200, public JSON, no API key). Sources that are down or rate-limited fail in isolation and are listed in `sources_failed` in `docs/matches.json`. LinkedIn's public profile URL is attempted best-effort but is usually blocked by LinkedIn (HTTP 999) — that is expected and never breaks a run.
+
+**Astra (`useastra.in`)** has no public JSON API; the adapter reads the server-rendered internship objects embedded in the public listing pages (`useastra` and `useastra_pages` in `[sources]`; defaults: all latest internships + the India region page) and links every result to its Astra detail page. Astra keeps the company's final apply link behind its own sign-in, so that page is the honest destination — and the stipend shown as `(estimated)` is Astra's estimate, not a company guarantee.
 
 ### Verification & hard gates
 
@@ -224,7 +227,7 @@ python -m internship_agent web
 
 On Windows PowerShell, prefix with `-X utf8` if your console uses a legacy code page: `python -X utf8 -m internship_agent status`. On Linux/macOS the `intern-agent` console script is also available if you run `pip install -e .` (optional; no third-party dependencies).
 
-First run takes roughly 1–2 minutes (64 sources fetched concurrently, limited per-source timeouts). Later runs are similar; `score` alone is a few seconds.
+First run takes roughly 1-2 minutes (65 sources fetched concurrently, limited per-source timeouts). Later runs are similar; `score` alone is a few seconds.
 
 ### Your profile
 
@@ -297,7 +300,8 @@ Copy `.env.example` to `.env` (already git-ignored) and pick **one** option:
 | `freshness_grace_days` | `14` | Days before gentle score decay starts |
 | `skill_weight` / `semantic_weight` / `role_weight` | `0.55 / 0.25 / 0.20` | Relevance weights (normalized if they don't sum to 1) |
 | `[sources] greenhouse / lever / ashby` | 36 / 1 / 19 boards | Official ATS boards |
-| `amazon`, `remotive`, `arbeitnow`, `remoteok`, `weworkremotely`, `himalayas`, `jobicy`, `workingnomads` | `true` | Toggle individual sources |
+| `amazon`, `remotive`, `arbeitnow`, `remoteok`, `weworkremotely`, `himalayas`, `jobicy`, `workingnomads`, `useastra` | `true` | Toggle individual sources |
+| `useastra_pages` | `["/data/internships", "/internships/region/india"]` | Astra listing pages scraped for the latest internships |
 | `timeout_seconds`, `max_jobs_per_feed`, `max_details_per_board`, `arbeitnow_pages` | `25`, `500`, `60`, `2` | Politeness / runtime limits |
 | `[embeddings] mode` | `"auto"` | `"off"` forces pure-Python TF-IDF; otherwise uses sentence-transformers if installed |
 | `[llm] enabled` | `false` | Optional TinyLlama explanations (requires `llama-cpp-python` + a local GGUF) |
@@ -427,13 +431,13 @@ OpenCode discovers `~/.config/opencode/skills/internship-agent/SKILL.md`. If you
 python -m unittest discover -s tests -t .
 ```
 
-**124 unit tests**, standard library `unittest` only, all HTTP mocked — no network access needed. Coverage includes:
+**129 unit tests**, standard library `unittest` only, all HTTP mocked — no network access needed. Coverage includes:
 
 - paid OSS: curated catalog completeness/verification dates, Opire JSON parsing (cents → USD, spam filtering, competition), offline cache/failure fallback, skill/learning/money/speed/access scoring, time/eligibility/experience gates, expired deadline filtering, limits, CLI output, dashboard section, digest picks with HTML escaping, notify bookkeeping unchanged;
 - text/date/normalisation utilities and remote-detection heuristics (boilerplate vs explicit role-level statements);
 - taxonomy: skill detection, internship/graduate/tech role gates, reputation lookup, scam detection including anti-scam disclaimers and negated clauses;
 - scoring: TF-IDF similarity, IDF weighting, location-fit classification, freshness decay, verification gates (unpaid rules, fee/URL exclusions, priority/excluded companies), score composition, remote-only outside India policy (remote-restricted allowed with penalty, on-site abroad blocked);
-- source adapters: Greenhouse (detail fetch + failure tolerance), Lever, Ashby (`workplaceType` vs `isRemote`), Remotive, RemoteOK, Arbeitnow, We Work Remotely RSS, Jobicy, Himalayas, Working Nomads, Amazon Jobs (entity naming, "not a remote internship" text), cross-source dedupe;
+- source adapters: Greenhouse (detail fetch + failure tolerance), Lever, Ashby (`workplaceType` vs `isRemote`), Remotive, RemoteOK, Arbeitnow, We Work Remotely RSS, Jobicy, Himalayas, Working Nomads, Astra (embedded Next.js flight payload, stipend estimates, page-failure tolerance), Amazon Jobs (entity naming, "not a remote internship" text), cross-source dedupe;
 - storage: upsert tier precedence, per-source deactivation, notification bookkeeping, runs history;
 - digest: dedupe/limit, only-selected notification marking (including cross-source duplicates), outbox fallback, HTML escaping, disclaimer;
 - email: Resend-first dispatch, sandbox sender default when `MAIL_FROM` is empty, HTTPS error reporting, SMTP fallback/from defaults, missing-credential handling;

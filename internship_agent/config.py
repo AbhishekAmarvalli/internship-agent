@@ -95,6 +95,10 @@ class SourcesConfig:
     himalayas: bool = True
     jobicy: bool = True
     workingnomads: bool = True
+    useastra: bool = True
+    useastra_pages: list[str] = field(
+        default_factory=lambda: ["/data/internships", "/internships/region/india"]
+    )
     timeout_seconds: int = 25
     max_jobs_per_feed: int = 500
     max_details_per_board: int = 60
@@ -315,6 +319,8 @@ def load_config(
         himalayas=bool(so.get("himalayas", True)),
         jobicy=bool(so.get("jobicy", True)),
         workingnomads=bool(so.get("workingnomads", True)),
+        useastra=bool(so.get("useastra", True)),
+        useastra_pages=_list_str(so.get("useastra_pages", [])) or SourcesConfig().useastra_pages,
         timeout_seconds=int(so.get("timeout_seconds", 25)),
         max_jobs_per_feed=int(so.get("max_jobs_per_feed", 500)),
         max_details_per_board=int(so.get("max_details_per_board", 60)),

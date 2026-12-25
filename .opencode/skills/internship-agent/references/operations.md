@@ -32,7 +32,7 @@ GitHub public API (profile + repos)  ─┐
 LinkedIn export in data/inbox/       ├─► data/profile.json
 LinkedIn public URL (usually HTTP 999)┘          │
                                                   ▼
-64 free sources (Greenhouse 36, Ashby 19, Lever 1, Amazon 1, 7 remote feeds)
+65 free sources (Greenhouse 36, Ashby 19, Lever 1, Amazon 1, 7 remote feeds, Astra)
         │
         ▼
 SQLite data/agent.db ──► verify → hard gates → score → dedupe

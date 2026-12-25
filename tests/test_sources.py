@@ -9,6 +9,7 @@ from unittest.mock import patch
 from internship_agent.http import HttpError
 from internship_agent.sources import amazon as amazon_mod
 from internship_agent.sources import ats, feeds
+from internship_agent.sources import useastra as useastra_mod
 
 from tests.helpers import make_config
 
@@ -441,6 +442,122 @@ class AmazonTests(SourceTestBase):
         other = by_title["Applied Scientist Intern"]
         self.assertEqual(other.company, "Some Other Company")
         self.assertTrue(other.remote)
+
+
+def _astra_html(*objs: dict) -> str:
+    """Synthetic Astra listing page with a Next.js flight payload."""
+    payload = "1f:[" + ",".join(json.dumps(o) for o in objs) + "]\n"
+    return (
+        '<html><script>self.__next_f.push([1,"'
+        + json.dumps(payload)[1:-1]
+        + '"])</script></html>'
+    )
+
+
+class UseAstraTests(SourceTestBase):
+    def _obj(self, oid: int, **extra) -> dict:
+        base = {
+            "id": oid,
+            "company_name": "Acme AI",
+            "role_name": "Software Engineer Intern",
+            "category": "AI/ML",
+            "location": "Bengaluru, India",
+            "work_mode": "Hybrid",
+            "job_description": "Build ML services with Python and SQL.",
+            "skills": ["Python", "SQL"],
+            "stipend": None,
+            "stipend_estimate_min": 40000,
+            "stipend_estimate_max": 75000,
+            "posted_at": "2026-12-25T04:00:00+00:00",
+            "publicSlug": f"acme-ai-software-engineer-intern-{oid}",
+            "is_expired": False,
+            "isPublic": True,
+        }
+        base.update(extra)
+        return base
+
+    def test_maps_fields_and_filters(self) -> None:
+        page = _astra_html(
+            self._obj(101),
+            self._obj(
+                102,
+                company_name="Remote Co",
+                role_name="Data Science Intern",
+                location="Remote",
+                work_mode="Remote",
+                skills=None,
+                stipend=25000,
+                publicSlug="remote-co-data-science-intern-102",
+            ),
+            self._obj(103, is_expired=True),
+            self._obj(104, role_name="Account Executive"),
+            self._obj(105, company_name="MLCo", role_name="ML Intern", publicSlug=None, skills="$39:0:1:skills"),
+        )
+        with patch.object(useastra_mod, "fetch_text", return_value=page):
+            jobs = useastra_mod.fetch_useastra(self.cfg)
+        self.assertEqual(len(jobs), 3)
+        first = next(j for j in jobs if "101" in j.url)
+        self.assertEqual(first.source, "useastra")
+        self.assertEqual(first.source_tier, "curated")
+        self.assertEqual(first.company, "Acme AI")
+        self.assertEqual(first.title, "Software Engineer Intern")
+        self.assertEqual(first.location, "Bengaluru, India")
+        self.assertFalse(first.remote)  # hybrid
+        self.assertEqual(first.salary, "₹40,000–₹75,000/month (estimated)")
+        self.assertIn("Python", first.tags)
+        self.assertIn("AI/ML", first.tags)
+        self.assertIn("Python and SQL", first.description)
+        self.assertEqual(first.url, "https://useastra.in/internships/acme-ai-software-engineer-intern-101")
+        self.assertEqual(first.apply_url, first.url)
+        self.assertIsNotNone(first.posted_at)
+        second = next(j for j in jobs if "102" in j.url)
+        self.assertTrue(second.remote)
+        self.assertEqual(second.salary, "₹25,000/month")
+        third = next(j for j in jobs if j.title == "ML Intern")
+        self.assertEqual(third.url, "https://useastra.in/internships/mlco-ml-intern-105")
+        self.assertNotIn("skills", " ".join(third.tags))
+
+    def test_multiple_pages_dedupe_and_page_flag(self) -> None:
+        cfg = make_config(
+            self.tmp.name,
+            '[sources]\nuseastra_pages = ["/data/internships", "/internships/region/india"]\n',
+        )
+        a = self._obj(201, publicSlug="acme-201")
+        b = self._obj(202, publicSlug="acme-202")
+        c = self._obj(203, publicSlug="acme-203")
+        pages = [_astra_html(a, b), _astra_html(b, c)]
+        with patch.object(useastra_mod, "fetch_text", side_effect=pages) as mocked:
+            jobs = useastra_mod.fetch_useastra(cfg)
+        self.assertEqual(mocked.call_count, 2)
+        self.assertEqual(
+            [call.args[0] for call in mocked.call_args_list],
+            ["https://useastra.in/data/internships", "https://useastra.in/internships/region/india"],
+        )
+        self.assertEqual(len(jobs), 3)
+
+    def test_one_page_failing_keeps_other_jobs(self) -> None:
+        cfg = make_config(
+            self.tmp.name,
+            '[sources]\nuseastra_pages = ["/bad", "/good"]\n',
+        )
+        with patch.object(
+            useastra_mod,
+            "fetch_text",
+            side_effect=[HttpError("HTTP 500", status=500, url="bad"), _astra_html(self._obj(301))],
+        ):
+            jobs = useastra_mod.fetch_useastra(cfg)
+        self.assertEqual(len(jobs), 1)
+        self.assertIn("301", jobs[0].url)
+
+    def test_all_pages_failing_raises(self) -> None:
+        with patch.object(useastra_mod, "fetch_text", side_effect=HttpError("HTTP 503", status=503)):
+            with self.assertRaises(RuntimeError):
+                useastra_mod.fetch_useastra(self.cfg)
+
+    def test_source_can_be_disabled(self) -> None:
+        cfg = make_config(self.tmp.name, "[sources]\nuseastra = false\n")
+        self.assertFalse(cfg.sources.useastra)
+        self.assertTrue(self.cfg.sources.useastra)
 
 
 class DedupeTests(unittest.TestCase):
