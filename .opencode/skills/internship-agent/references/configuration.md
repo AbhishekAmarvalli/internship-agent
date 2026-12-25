@@ -136,6 +136,40 @@ score = clamp(raw * gate_multiplier, 0, 100)
 
 `https://app.opire.dev/api/backend/rewards` (keyless JSON). Fields used: `id`, `title`, `url`, `organization`, `project`, `programmingLanguages`, `pendingPrice` (USD cents), `claimerUsers`, `tryingUsers`. Competition = max(claimers, trying); tasks matching spam/abuse patterns (captcha/credential/finance scams) are skipped. Cache path `data/oss_live.json` is git-ignored; offline mode uses it when present.
 
+## Hackathons (`[hackathons]`)
+
+Upcoming hackathons aggregated from five keyless public sources for the dashboard (not the email digest): Devpost (`devpost.com/api/hackathons?status[]=open`), Devfolio (listing `__NEXT_DATA__` plus `https://{slug}.devfolio.co/` detail pages), MLH season markdown (`https://www.mlh.com/seasons/{season}/events.md` plus per-event `.md`; season auto-rolls to next year from August), Unstop (`unstop.com/api/public/opportunity/search-new?opportunity=hackathons`), and DoraHacks (`dorahacks.io/api/v1/hub/hackathons`). Per-source cache: `data/hackathons_cache.json`; ranked output: `data/hackathons_matches.json` (both git-ignored). `--offline` uses the cache only and never touches the network.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | `true` | Toggle the Hackathons section |
+| `min_score` | `25.0` | Minimum hackathon score shown |
+| `max_dashboard_items` | `60` | Best-fit card cap on the dashboard; every eligible near-you event is kept beyond the cap |
+| `cli_items` | `15` | Default rows printed by `hackathons` |
+| `home_country` / `home_city` / `home_region` | `"India"` / `""` / `""` | Home base for “Near you”; empty city means country-level near me (India offline/hybrid counts as near, with a caveat) |
+| `timeout_seconds` | `20.0` | Per-request timeout |
+| `devpost` / `devpost_pages` | `true` / `6` | Devpost open hackathons API pages |
+| `devfolio` / `devfolio_detail_limit` | `true` / `24` | Devfolio listings + up to N detail pages for venue/mode/fee enrichment |
+| `mlh` / `mlh_season` / `mlh_detail_limit` | `true` / `""` / `60` | MLH season listings + up to N event pages (registration link, prizes); empty season = auto |
+| `unstop` / `unstop_pages` | `true` / `2` | Unstop search pages (10 per page, newest first) |
+| `dorahacks` / `dorahacks_pages` | `true` / `2` | DoraHacks hub pages (50 per page) |
+
+### Hackathon labels and score
+
+- **Mode**: `online`, `offline` (in person), `hybrid`, or `unknown`; Devfolio `is_online`/`is_hybrid` and description wording (“Online Preliminary Round + Offline Final Round”) are read before defaulting. Unknown mode is labelled “Format not stated — verify”.
+- **Fee**: `free` or `paid` only when the listing/platform explicitly states it (Unstop `isPaid`/payment services, Devfolio detail/FAQ fee text, MLH/Devpost wording); otherwise `unknown` → **“Fee not stated — verify on the official page”**. The symbolised/currency amount is shown only when parsed (e.g. Unstop `₹299`, Devfolio `€25`). When merged sources disagree, cost becomes `unknown` with “Sources disagree on the fee — verify on the official page”.
+- **Near me**: `online` (join from anywhere — not counted as near), `near` (offline/hybrid in home country; city-matched when `home_city` is set, region-matched when `home_region` is set), `home_country` (in country but outside saved city/region), `abroad`, `unknown` (location not stated). Hybrid abroad shows an online-option note. Devfolio description venue hints (e.g. “Final Venue: Karpagam Academy of Higher Education (KAHE), Coimbatore, Tamil Nadu”) resolve country/venue instead of guessing.
+- **Score (0–100)**:
+  ```
+  raw = 100 * (0.34*skills + 0.16*relevance + 0.22*access + 0.12*cost
+               + 0.09*timing + 0.07*beginner)
+  score = clamp(raw * multiplier, 0, 100)
+  ```
+  `access` rewards free/online/near-you and Indian eligibility; gates reduce score for invite-only (`×0.55`) and passed registration or ended events (`×0.5`). Eligibility restrictions (high-school-only, professionals-only, postgraduate-only, etc.) are verify caveats, not rejections.
+- **Dates/status**: `upcoming`, `in_progress` (no registration deadline, event running), `reg_closed`, `unknown` or `ended`; the card lists registration deadline vs event dates and days left. Expired events stay out of eligible results.
+- **Dedupe**: same normalized title with compatible dates (prefer end dates within ±21 days) merges across sources; richer listing becomes primary and `also_on` records the other platforms. Dashboard payload carries `items` (sliced), `summary.eligible` (all eligible before the slice), `summary.shown`, `summary.near/online/offline/free/paid/fee_unknown`, `sources` and `settings.weights`.
+- **Honesty**: facts come from public listings and can change; every card says verify dates, fee, venue and eligibility on the official page. Never invent a fee, city or deadline.
+
 ## Embeddings, LLM, notifications, web
 
 | Section / key | Default | Meaning |
@@ -166,6 +200,6 @@ Credentials live only in `.env` (git-ignored) or GitHub/host secrets. Never comm
 
 ## Tests and optional dependencies
 
-- Tests: `python -X utf8 -m unittest discover -s tests -t .` — stdlib `unittest`, HTTP mocked, no network needed; CI on Python 3.11, 3.12, 3.13.
+- Tests: `python -X utf8 -m unittest discover -s tests -t .` — 173 stdlib `unittest` tests, HTTP mocked, no network needed; CI on Python 3.11, 3.12, 3.13. Hackathon tests live in `tests/test_hackathons.py`; dashboard assertions in `tests/test_dashboard.py`.
 - Core deps: none beyond Python 3.11+ standard library.
 - Optional: `pypdf` (LinkedIn PDF parsing), `sentence-transformers` (embeddings), `llama-cpp-python` (local LLM). They are listed in `requirements-optional.txt`; absence must always fall back gracefully (TF-IDF, no LLM).

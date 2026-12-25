@@ -11,6 +11,7 @@ from typing import Any
 
 from .config import Config
 from .dashboard_template import INDEX_HTML
+from .hackathons import build_hackathon_results, load_hackathon_results
 from .models import Profile, SourceReport
 from .notify.digest import dedupe_matches
 from .oss import build_oss_results, load_oss_results
@@ -145,6 +146,7 @@ def build_dashboard_data(
     now: datetime,
     *,
     oss_results: dict[str, Any] | None = None,
+    hackathon_results: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     reports = reports or []
     raw = store.get_matches(min_score=cfg.scoring.min_match_score, eligible_only=True)
@@ -163,6 +165,17 @@ def build_dashboard_data(
         oss_results = dict(oss_results)
         oss_results["items"] = list(oss_items)[: max(0, int(cfg.paid_oss.max_dashboard_items))]
         oss_items = oss_results["items"]
+
+    if hackathon_results is None:
+        hackathon_results = load_hackathon_results(cfg)
+    if hackathon_results is None and cfg.hackathons.enabled:
+        # No cached hackathon result yet: build offline from cache so the dashboard never blocks.
+        hackathon_results = build_hackathon_results(cfg, profile, now=now, offline=True)
+    hackathon_items = list((hackathon_results or {}).get("items") or [])
+    hackathon_summary = (hackathon_results or {}).get("summary") or {}
+    if hackathon_results is not None:
+        hackathon_results = dict(hackathon_results)
+        hackathon_results["items"] = hackathon_items
 
     base_stats = store.stats(cfg.scoring.notify_min_score)
     try:
@@ -216,6 +229,10 @@ def build_dashboard_data(
             "notify_ready": base_stats.get("notify_ready", 0),
             "paid_oss_shown": len(oss_items),
             "paid_oss_live": int(oss_summary.get("live_active") or 0),
+            "hackathons_shown": len(hackathon_items),
+            "hackathons_near": sum(1 for h in hackathon_items if h.get("near_me")),
+            "hackathons_online": sum(1 for h in hackathon_items if h.get("mode") == "online"),
+            "hackathons_eligible": int(hackathon_summary.get("eligible") or len(hackathon_items)),
             "year_eligible_matches": sum(1 for m in matches if m["yearFit"] == "eligible"),
             "year_unstated_matches": sum(1 for m in matches if m["yearFit"] == "unstated"),
             "year_filtered_out": int(gate_counts.get("year_of_study") or 0),
@@ -232,6 +249,7 @@ def build_dashboard_data(
         },
         "matches": matches,
         "paid_oss": oss_results or {"enabled": False, "items": [], "summary": {}},
+        "hackathons": hackathon_results or {"enabled": False, "items": [], "summary": {}},
         "sources_failed": [{"source": r.source, "error": r.error} for r in failed],
         "career_links": CAREER_LINKS,
     }
@@ -247,9 +265,13 @@ def write_dashboard(
     now: datetime | None = None,
     *,
     oss_results: dict[str, Any] | None = None,
+    hackathon_results: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     now = now or utc_now()
-    data = build_dashboard_data(cfg, store, profile, reports, run_summary, now, oss_results=oss_results)
+    data = build_dashboard_data(
+        cfg, store, profile, reports, run_summary, now,
+        oss_results=oss_results, hackathon_results=hackathon_results,
+    )
     docs = Path(cfg.docs_dir)
     docs.mkdir(parents=True, exist_ok=True)
     (docs / "matches.json").write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -263,4 +285,5 @@ def write_dashboard(
         "index": str(docs / "index.html"),
         "matches": len(data["matches"]),
         "paid_oss": len((data.get("paid_oss") or {}).get("items") or []),
+        "hackathons": len((data.get("hackathons") or {}).get("items") or []),
     }

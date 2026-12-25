@@ -134,7 +134,7 @@ INDEX_HTML = r"""<!doctype html>
   .empty { margin-top: 16px; padding: 28px 24px; border: 1px dashed var(--line-strong); border-radius: var(--radius); color: var(--muted); font-size: 13px; text-align: center; }
 
   /* Overview */
-  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 24px 0; }
+  .stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin: 24px 0; }
   .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 24px; min-width: 0; }
   .stat .v { display: block; font-family: var(--font-display); font-size: 32px; font-weight: 500; line-height: 1.05; letter-spacing: -.01em; }
   .stat .lbl { display: block; margin-top: 8px; font-size: 12px; color: var(--muted); line-height: 1.3; }
@@ -232,6 +232,16 @@ INDEX_HTML = r"""<!doctype html>
   .pay-text { margin: 8px 0 0; color: var(--ink-2); font-size: 12px; line-height: 1.5; }
   .oss-facts { margin: 12px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
 
+  /* Hackathons */
+  .hack-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+  .hack-summary .lbl { color: var(--muted); font-size: 12px; margin-right: 2px; }
+  .chip-btn { border: 1px solid var(--line); background: var(--surface); cursor: pointer; transition: border-color .15s var(--ease), background-color .15s var(--ease), color .15s var(--ease); }
+  .chip-btn:hover { border-color: var(--line-strong); color: var(--ink); }
+  .chip-btn.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .hack-line { margin: 10px 0 0; color: var(--ink-2); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+  .hack-line strong { font-weight: 500; color: var(--ink); margin-right: 6px; }
+  .hack-desc { margin: 10px 0 0; color: var(--ink-2); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+
   /* Career pages */
   .link-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .link-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); font-size: 13px; font-weight: 500; transition: border-color .15s var(--ease), background-color .15s var(--ease); }
@@ -257,6 +267,7 @@ INDEX_HTML = r"""<!doctype html>
   @media (max-width: 1080px) {
     .overview-grid { grid-template-columns: 1fr; }
     .overview-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @media (max-width: 900px) {
     .app { grid-template-columns: 1fr; }
@@ -324,6 +335,11 @@ INDEX_HTML = r"""<!doctype html>
         <span>Paid open-source</span>
         <span class="nav-count" id="nav-oss-count">0</span>
       </button>
+      <button type="button" class="nav-item" data-view="hackathons">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0V4zM7 6H4a2 2 0 0 0 0 4h1.5M17 6h3a2 2 0 0 1 0 4h-1.5"/></svg>
+        <span>Hackathons</span>
+        <span class="nav-count" id="nav-hack-count">0</span>
+      </button>
       <div class="nav-label">Resources</div>
       <button type="button" class="nav-item" data-view="careers">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
@@ -347,7 +363,7 @@ INDEX_HTML = r"""<!doctype html>
       <div class="topbar-actions">
         <div class="search">
           <svg class="ico s-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
-          <input id="search" type="search" placeholder="Search internships and paid OSS" autocomplete="off" aria-label="Search internships and paid open-source opportunities">
+          <input id="search" type="search" placeholder="Search roles, OSS, hackathons" autocomplete="off" aria-label="Search internships, paid open-source opportunities and hackathons">
           <button type="button" class="clear hidden" id="search-clear" aria-label="Clear search" title="Clear search">
             <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
           </button>
@@ -383,6 +399,13 @@ INDEX_HTML = r"""<!doctype html>
                 <button type="button" class="text-link" data-view="oss">View all</button>
               </div>
               <div class="mini-list" id="overview-oss"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-head">
+                <h2>Top hackathons</h2>
+                <button type="button" class="text-link" data-view="hackathons">View all</button>
+              </div>
+              <div class="mini-list" id="overview-hackathons"></div>
             </section>
           </div>
           <div class="overview-stack">
@@ -452,6 +475,29 @@ INDEX_HTML = r"""<!doctype html>
         <div id="oss-empty" class="empty hidden"></div>
       </section>
 
+      <!-- Hackathons -->
+      <section class="view" id="view-hackathons" data-view-panel="hackathons">
+        <div class="view-head">
+          <p class="view-lede" id="hack-sub">Upcoming hackathons from Devpost, Devfolio, MLH, Unstop and DoraHacks. Online or in person, free or paid — every fact is labelled from the listing, and anything a source does not state stays “verify”.</p>
+        </div>
+        <div class="hack-summary" id="hack-summary" aria-label="Hackathon summary"></div>
+        <div class="list-controls">
+          <label class="control">Filter
+            <select id="hack-filters" aria-label="Filter hackathons"></select>
+          </label>
+          <label class="control">Sort
+            <select id="hack-sort" aria-label="Sort hackathons">
+              <option value="score">Best fit</option>
+              <option value="deadline">Closing soonest</option>
+              <option value="soonest">Starting soonest</option>
+            </select>
+          </label>
+          <span class="list-count" id="hack-count"></span>
+        </div>
+        <div id="hack-matches" class="card-grid" aria-live="polite"></div>
+        <div id="hack-empty" class="empty hidden"></div>
+      </section>
+
       <!-- Career pages -->
       <section class="view" id="view-careers" data-view-panel="careers">
         <div class="view-head">
@@ -499,6 +545,17 @@ INDEX_HTML = r"""<!doctype html>
             <p class="panel-note" id="pay-legend"></p>
             <p class="panel-note" id="oss-verified"></p>
           </section>
+          <section class="panel wide">
+            <h2>Hackathon labels and fit score (0–100)</h2>
+            <div class="weights" id="hack-weights"></div>
+            <ul class="plain-list">
+              <li><strong>Mode</strong> — Online (join from anywhere), In person, or Hybrid. A listing that does not state the format stays marked “verify”.</li>
+              <li><strong>Near you</strong> — an in-person or hybrid event in your saved home country counts as near you; add <span class="mono">home_city</span>/<span class="mono">home_region</span> under <span class="mono">[hackathons]</span> in <span class="mono">config.toml</span> to narrow it to your city or state.</li>
+              <li><strong>Fee</strong> — “Free” or “Paid” only when the source says so (Devfolio page text, Unstop payment flag or amount, MLH/Devpost page wording). Anything else is “Fee not stated — verify on the official page”.</li>
+              <li><strong>Sources and dedupe</strong> — Devpost, Devfolio, MLH, Unstop and DoraHacks. The same event listed on several sites is merged into one card and shown as “Also on …”.</li>
+            </ul>
+            <p class="panel-note" id="hack-verified"></p>
+          </section>
         </div>
       </section>
 
@@ -514,12 +571,14 @@ INDEX_HTML = r"""<!doctype html>
   var DATA = window.AGENT_DATA || {};
   var state = { view: "overview", q: "", filter: "all", sort: "score" };
   var ossState = { filter: "all", sort: "score" };
+  var hackState = { filter: "all", sort: "score" };
   var SAVED_KEY = "ia-saved";
   var saved = new Set();
   var VIEW_META = {
     overview: { title: "Overview" },
     internships: { title: "Internships" },
     oss: { title: "Paid open-source" },
+    hackathons: { title: "Hackathons" },
     careers: { title: "Career pages" },
     how: { title: "How it works" }
   };
@@ -594,6 +653,9 @@ INDEX_HTML = r"""<!doctype html>
   var matches = Array.isArray(DATA.matches) ? DATA.matches : [];
   var ossData = DATA.paid_oss || {};
   var ossItems = Array.isArray(ossData.items) ? ossData.items : [];
+  var hackData = DATA.hackathons || {};
+  var hackItems = Array.isArray(hackData.items) ? hackData.items : [];
+  var HACK_MODE_LABEL = { online: "Online", offline: "In person", hybrid: "Hybrid", unknown: "Format not stated — verify" };
   var PAY_LABELS = {
     guaranteed: "Guaranteed stipend",
     bounty: "Cash bounty",
@@ -623,8 +685,8 @@ INDEX_HTML = r"""<!doctype html>
   }
   var heroSub = document.getElementById("hero-sub");
   if (heroSub) {
-    var subBits = ["Your matches, checked against the year gate and ranked by fit."];
-    if (stats.sources_ok != null && stats.sources_total) subBits.push(stats.sources_ok + "/" + stats.sources_total + " sources reachable.");
+    var subBits = ["Your matches, paid open-source opportunities and near-you hackathons — ranked by fit."];
+    if (stats.sources_ok != null && stats.sources_total) subBits.push(stats.sources_ok + "/" + stats.sources_total + " job sources reachable.");
     heroSub.textContent = subBits.join(" ");
   }
   var sideElig = document.getElementById("side-elig");
@@ -639,6 +701,7 @@ INDEX_HTML = r"""<!doctype html>
       { n: matches.length, l: "Matches shown", key: true },
       { n: stats.year_eligible_matches != null ? stats.year_eligible_matches : 0, l: "2nd year eligible" },
       { n: stats.paid_oss_shown != null ? stats.paid_oss_shown : ossItems.length, l: "Paid OSS opportunities" },
+      { n: stats.hackathons_near != null ? stats.hackathons_near : hackItems.filter(function (h) { return h.near_me; }).length, l: "Hackathons near you" },
       { n: stats.jobs_tracked != null ? stats.jobs_tracked : "—", l: "Jobs tracked" }
     ];
     el.innerHTML = items.map(function (it) {
@@ -648,6 +711,8 @@ INDEX_HTML = r"""<!doctype html>
     if (nm) nm.textContent = matches.length;
     var no = document.getElementById("nav-oss-count");
     if (no) no.textContent = ossItems.length;
+    var nh = document.getElementById("nav-hack-count");
+    if (nh) nh.textContent = hackItems.length;
   }
 
   var OUT_SVG = '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M7 7h10v10"/></svg>';
@@ -722,6 +787,33 @@ INDEX_HTML = r"""<!doctype html>
       if (live.status === "ok") vBits.push("live Opire board: " + (live.count || 0) + " open bounties");
       else if (live.status === "cached") vBits.push("live bounties from cache");
       if (vBits.length) vEl.textContent = vBits.join(" · ") + ". Re-check official pages before applying.";
+    }
+    var hwEl = document.getElementById("hack-weights");
+    if (hwEl) {
+      var hw = (hackData.settings || {}).weights || {};
+      var hNames = { skills: "Skills", relevance: "Relevance", access: "Access", cost: "Cost", timing: "Timing", beginner: "Beginner" };
+      var hParts = Object.keys(hNames).filter(function (k) { return hw[k] != null; }).map(function (k) {
+        return '<span><b>' + hNames[k] + '</b> ' + Number(hw[k]).toFixed(2) + '</span>';
+      });
+      hwEl.innerHTML = hParts.length ? hParts.join("") : "";
+    }
+    var hvEl = document.getElementById("hack-verified");
+    if (hvEl) {
+      var hSources = hackData.sources || {};
+      var hStatus = Object.keys(hSources).map(function (k) {
+        var s = hSources[k] || {};
+        return k + " " + (s.status || "?") + (s.count != null ? " (" + s.count + ")" : "");
+      });
+      var hBits = [];
+      if (hackData.home && hackData.home.label) hBits.push("Near me = " + hackData.home.label);
+      if (hStatus.length) hBits.push("Sources: " + hStatus.join(", "));
+      if (hackData.generated_at) hBits.push("Listings fetched " + fmtDate(hackData.generated_at));
+      if (hackData.summary && hackData.summary.eligible != null) {
+        var shownN = hackData.summary.shown || hackItems.length;
+        hBits.push(shownN + " shown of " + hackData.summary.eligible + " eligible — best fit plus all near-you events");
+      }
+      hBits.push("Fee, dates, venue and eligibility change — re-check the official page before applying.");
+      hvEl.textContent = hBits.join(" · ");
     }
   }
 
@@ -978,6 +1070,22 @@ INDEX_HTML = r"""<!doctype html>
         '</a>';
       }).join("") : '<div class="mini-empty">No paid open-source opportunities in this view.</div>';
     }
+    var hEl = document.getElementById("overview-hackathons");
+    if (hEl) {
+      var topHack = sortedHack().slice(0, 3);
+      hEl.innerHTML = topHack.length ? topHack.map(function (it) {
+        var url = it.apply_url || it.url || "#";
+        var where = (it.mode === "online" || !it.mode_label)
+          ? (it.near_label || it.mode_label || HACK_MODE_LABEL[it.mode] || "")
+          : [it.mode_label, it.near_label].filter(Boolean).join(" · ");
+        var sub = [where, it.cost_label || ""].filter(Boolean).join(" · ");
+        return '<a class="mini-row" href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer">' +
+          '<span class="mini-main"><span class="mini-title">' + esc(it.title || "Hackathon") + '</span>' +
+          '<span class="mini-sub">' + esc(sub) + '</span></span>' +
+          '<span class="mini-side"><span class="mini-score">' + Math.round(Number(it.score) || 0) + '</span></span>' +
+        '</a>';
+      }).join("") : '<div class="mini-empty">No hackathons in this view.</div>';
+    }
   }
 
   // ---------------- paid open-source opportunities ----------------
@@ -1143,6 +1251,248 @@ INDEX_HTML = r"""<!doctype html>
     renderOverview();
   }
 
+  // ---------------- hackathons ----------------
+  var HACK_FILTERS = [
+    { k: "all", label: "All" },
+    { k: "near", label: "Near you" },
+    { k: "online", label: "Online" },
+    { k: "offline", label: "In person" },
+    { k: "hybrid", label: "Hybrid" },
+    { k: "free", label: "Free" },
+    { k: "paid", label: "Paid" },
+    { k: "unknown", label: "Fee not stated" },
+    { k: "saved", label: "Saved" }
+  ];
+  function hackSearchOk(it) {
+    var q = state.q.trim().toLowerCase();
+    if (!q) return true;
+    var b = it.breakdown || {};
+    var hay = [
+      it.title, it.org, it.mode_label, it.cost_label, it.status_label, it.cost_text, it.near_label, it.location_note,
+      it.location, it.city, it.region, it.country, it.venue, it.source_label, it.source,
+      (it.also_on || []).join(" "), (it.themes || []).join(" "), (it.skills || []).join(" "),
+      it.eligibility_text, it.eligibility_note, it.description, it.prize_text, it.team_text,
+      (it.reasons || []).join(" "), (it.caveats || []).join(" "),
+      (b.matched_skills || []).join(" "), (b.matched_learning || []).join(" "), (b.matched_domains || []).join(" ")
+    ].join(" ").toLowerCase();
+    return q.split(/\s+/).every(function (t) { return hay.indexOf(t) !== -1; });
+  }
+  function hackFilterOk(it, f) {
+    f = f || hackState.filter;
+    if (f === "saved") return saved.has(String(it.id));
+    if (f === "all") return true;
+    if (f === "near") return !!it.near_me;
+    if (f === "free" || f === "paid") return it.cost === f;
+    if (f === "unknown") return it.cost === "unknown";
+    if (f === "mode_unknown") return it.mode === "unknown";
+    return it.mode === f;
+  }
+  function hackFilterCounts() {
+    var base = hackItems.filter(hackSearchOk);
+    var counts = { all: base.length };
+    ["near", "online", "offline", "hybrid", "free", "paid", "unknown", "mode_unknown", "saved"].forEach(function (k) {
+      counts[k] = base.filter(function (it) { return hackFilterOk(it, k); }).length;
+    });
+    return { base: base, counts: counts };
+  }
+  function renderHackFilters() {
+    var el = document.getElementById("hack-filters");
+    if (!el) return;
+    var info = hackFilterCounts();
+    var counts = info.counts;
+    var defs = HACK_FILTERS.filter(function (d) {
+      if (d.k === "all" || d.k === "near" || d.k === "saved") return true;
+      return counts[d.k] > 0 || hackState.filter === d.k;
+    });
+    if (counts.mode_unknown > 0 || hackState.filter === "mode_unknown") {
+      defs.splice(defs.length - 1, 0, { k: "mode_unknown", label: "Format not stated" });
+    }
+    if (!defs.some(function (d) { return d.k === hackState.filter; })) hackState.filter = "all";
+    el.innerHTML = defs.map(function (d) {
+      return '<option value="' + esc(d.k) + '">' + esc(d.label) + " (" + (counts[d.k] || 0) + ")</option>";
+    }).join("");
+    el.value = hackState.filter;
+  }
+  function renderHackSummary() {
+    var el = document.getElementById("hack-summary");
+    if (!el) return;
+    var counts = hackFilterCounts().counts;
+    var chips = [
+      { k: "near", label: "Near you", n: counts.near },
+      { k: "online", label: "Online", n: counts.online },
+      { k: "offline", label: "In person", n: counts.offline },
+      { k: "free", label: "Free", n: counts.free },
+      { k: "paid", label: "Paid", n: counts.paid },
+      { k: "unknown", label: "Fee not stated", n: counts.unknown }
+    ].filter(function (x) { return x.n > 0; });
+    var showAll = chips.some(function (x) { return hackState.filter === x.k; });
+    el.innerHTML = chips.length
+      ? '<span class="lbl">Quick filters</span>' +
+        (showAll ? '<button type="button" class="tag chip-btn" data-hack-quick="all">Show all</button>' : "") +
+        chips.map(function (x) {
+          var on = hackState.filter === x.k;
+          return '<button type="button" class="tag chip-btn' + (on ? " on" : "") + '" data-hack-quick="' + x.k + '" aria-pressed="' + on + '">' +
+            esc(x.label) + ' <span class="num">' + x.n + '</span></button>';
+        }).join("")
+      : "";
+  }
+  function hackStatusShort(it) {
+    var s = String(it.status || "unknown");
+    if (s === "closing_soon") return { label: "Closing soon", cls: "tag warn" };
+    if (s === "in_progress") return { label: "In progress", cls: "tag warn" };
+    if (s === "upcoming") return { label: "Upcoming", cls: "tag" };
+    if (s === "reg_closed") return { label: "Registration passed — verify", cls: "tag warn" };
+    return { label: "Dates not stated — verify", cls: "tag warn" };
+  }
+  function renderHackCard(it) {
+    var b = it.breakdown || {};
+    var score = Math.round(Number(it.score) || 0);
+    var scoreCls = score >= 70 ? "high" : (score >= 55 ? "mid" : "");
+    var mode = String(it.mode || "unknown");
+    var modeLabel = it.mode_label || HACK_MODE_LABEL[mode] || HACK_MODE_LABEL.unknown;
+    var modeCls = mode === "online" ? "tag accent" : (mode === "unknown" ? "tag warn" : "tag");
+    var cost = String(it.cost || "unknown");
+    var costLabel = it.cost_label || (cost === "free" ? "Free" : cost === "paid" ? "Paid" : "Fee not stated");
+    var costCls = cost === "free" ? "tag accent" : (cost === "paid" ? "tag warn" : "tag");
+    var shortStatus = hackStatusShort(it);
+    var nearLabel = it.near_label || (mode === "online" ? "Online — join from anywhere" : "Location not stated — verify");
+    var whereLine = mode === "online" ? nearLabel : modeLabel + " · " + nearLabel;
+    var datesText = it.date_text || "Dates not stated — verify";
+    var whenLine = datesText + (it.status_label ? " · " + it.status_label : "");
+    var feeText = it.cost_text || (cost === "free" ? "Free registration" : cost === "paid" ? "Paid registration" : "Fee not stated — verify on the official page");
+    var applyUrl = it.apply_url || it.url || "";
+    var listingUrl = it.url || "";
+    var orgLine = [it.org, it.source_label || it.source || ""].filter(Boolean).join(" · ");
+    var alsoLine = (it.also_on || []).length ? " · Also on " + it.also_on.join(", ") : "";
+    var prizeHtml = it.prize_text ? '<p class="hack-line"><strong>Prize</strong> ' + esc(it.prize_text) + '</p>' : "";
+    var descHtml = it.description ? '<p class="hack-desc">' + esc(it.description) + '</p>' : "";
+    var matched = (b.matched_skills || []);
+    var skillChips = matched.length
+      ? '<div class="card-skills"><span class="lbl">Skills matched</span>' + matched.slice(0, 4).map(function (s) { return '<span class="chip">' + esc(s) + '</span>'; }).join("") + '</div>'
+      : "";
+
+    var bars =
+      bar("Skill fit", b.skills, true) +
+      bar("Relevance", b.relevance) +
+      bar("Access", b.access) +
+      bar("Cost fit", b.cost) +
+      bar("Timing", b.timing) +
+      bar("Beginner", b.beginner);
+    var matchedLearning = (b.matched_learning || []);
+    var matchedDomains = (b.matched_domains || []);
+    var caveats = (it.caveats || []).slice();
+    (b.gates || []).forEach(function (g) { if (g && caveats.indexOf(g) === -1) caveats.push(g); });
+    var bits = "";
+    if (b.multiplier != null && Number(b.multiplier) < 1) {
+      bits += '<p class="detail-note"><span class="lbl">Fit adjustment:</span> ×' + esc(b.multiplier) + (b.raw_score != null ? ' (raw ' + esc(b.raw_score) + ')' : '') + '</p>';
+    }
+    if (matched.length) bits += '<p class="detail-note"><span class="lbl">Your skills found here:</span> ' + esc(matched.join(", ")) + '</p>';
+    if (matchedLearning.length) bits += '<p class="detail-note"><span class="lbl">Learning goals covered:</span> ' + esc(matchedLearning.join(", ")) + '</p>';
+    if (matchedDomains.length) bits += '<p class="detail-note"><span class="lbl">Themes:</span> ' + esc(matchedDomains.join(", ")) + '</p>';
+    bits += '<p class="detail-note"><span class="lbl">Eligibility:</span> ' + esc(it.eligibility_note || "Eligibility not stated — verify") + '</p>';
+    if (it.team_text) bits += '<p class="detail-note"><span class="lbl">Team:</span> ' + esc(it.team_text) + '</p>';
+    if (it.location_note) bits += '<p class="detail-note"><span class="lbl">Near me:</span> ' + esc(it.location_note) + '</p>';
+    var reasons = (it.reasons || []).filter(function (r) { return String(r || "").trim(); });
+    var reasonHtml = reasons.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join("");
+    var caveatHtml = caveats.map(function (c) { return '<li class="warn">' + esc(c) + '</li>'; }).join("");
+    var sourceBits = [it.source_label || it.source || "source"];
+    if (it.fetched_at) sourceBits.push("listing fetched " + fmtDate(it.fetched_at));
+    if ((it.also_on || []).length) sourceBits.push("also listed on " + it.also_on.join(", "));
+    var listingLink = (listingUrl && listingUrl !== applyUrl)
+      ? '<a class="text-link" href="' + escapeAttr(listingUrl) + '" target="_blank" rel="noopener noreferrer">listing</a>'
+      : "";
+    var details =
+      '<details class="more"><summary>Details and fit breakdown</summary>' +
+        '<div class="bars">' + bars + '</div>' +
+        bits +
+        (reasonHtml || caveatHtml ? '<ul class="reasons">' + reasonHtml + caveatHtml + '</ul>' : "") +
+        '<p class="detail-note"><span class="lbl">Source:</span> ' + esc(sourceBits.join(" · ")) + (listingLink ? ' · ' + listingLink : "") + '</p>' +
+      '</details>';
+
+    return '<article class="card" data-uid="' + escapeAttr(it.id || "") + '">' +
+      '<div class="card-head">' +
+        '<div>' +
+          '<h3 class="card-title"><a href="' + escapeAttr(applyUrl || "#") + '" target="_blank" rel="noopener noreferrer">' + esc(it.title || "Hackathon") + '</a></h3>' +
+          '<p class="card-sub"><span>' + esc(orgLine) + '</span>' + (alsoLine ? '<span class="sep">·</span><span>' + esc(alsoLine.replace(/^ · /, "")) + '</span>' : "") + '</p>' +
+        '</div>' +
+        '<button type="button" class="score-btn ' + scoreCls + '" data-why title="Open the fit breakdown"><span class="n">' + score + '</span><span class="l">fit</span></button>' +
+      '</div>' +
+      '<div class="card-tags">' +
+        '<span class="' + modeCls + '">' + esc(modeLabel) + '</span>' +
+        '<span class="' + costCls + '">' + esc(costLabel) + '</span>' +
+        '<span class="' + shortStatus.cls + '">' + esc(shortStatus.label) + '</span>' +
+      '</div>' +
+      '<p class="hack-line"><strong>Where</strong> ' + esc(whereLine) + '</p>' +
+      '<p class="hack-line"><strong>Fee</strong> ' + esc(feeText) + '</p>' +
+      '<p class="hack-line"><strong>When</strong> ' + esc(whenLine) + '</p>' +
+      prizeHtml + skillChips + descHtml +
+      '<div class="card-foot">' +
+        '<div class="card-actions">' + saveBtn(it.id) +
+          (applyUrl ? '<a class="btn primary" href="' + escapeAttr(applyUrl) + '" target="_blank" rel="noopener noreferrer">Open official page ' + OUT_SVG + '</a>' : "") +
+        '</div>' +
+      '</div>' +
+      details +
+    '</article>';
+  }
+  function sortedHack() {
+    var list = hackItems.filter(function (it) { return hackFilterOk(it) && hackSearchOk(it); });
+    if (hackState.sort === "deadline") {
+      list.sort(function (a, b) {
+        var da = a.deadline || "9999-12-31", db = b.deadline || "9999-12-31";
+        return da < db ? -1 : da > db ? 1 : (b.score || 0) - (a.score || 0);
+      });
+    } else if (hackState.sort === "soonest") {
+      list.sort(function (a, b) {
+        var sa = a.starts_at || "9999-12-31", sb = b.starts_at || "9999-12-31";
+        return sa < sb ? -1 : sa > sb ? 1 : (b.score || 0) - (a.score || 0);
+      });
+    } else {
+      list.sort(function (a, b) {
+        if ((b.score || 0) !== (a.score || 0)) return (b.score || 0) - (a.score || 0);
+        var da = a.deadline || "9999-12-31", db = b.deadline || "9999-12-31";
+        return da < db ? -1 : da > db ? 1 : 0;
+      });
+    }
+    return list;
+  }
+  function renderHackathons() {
+    var box = document.getElementById("hack-matches");
+    var empty = document.getElementById("hack-empty");
+    var count = document.getElementById("hack-count");
+    var list = sortedHack();
+    if (count) {
+      var totalHack = Number((hackData.summary || {}).eligible);
+      if (!isFinite(totalHack) || totalHack < hackItems.length) totalHack = hackItems.length;
+      var bits = [];
+      if (hackItems.length >= totalHack) {
+        bits.push("Showing " + list.length + " of " + totalHack + " eligible upcoming");
+      } else {
+        bits.push("Showing " + list.length + " of " + hackItems.length + " shown (best fit + all near you)");
+        bits.push(totalHack + " eligible upcoming");
+      }
+      if (state.q.trim()) bits.push("matching “" + state.q.trim() + "”");
+      count.textContent = bits.join(" · ");
+    }
+    if (empty) {
+      if (hackData.enabled === false) {
+        empty.innerHTML = 'The hackathon section is turned off. Set <span class="mono">enabled = true</span> under <span class="mono">[hackathons]</span> in <span class="mono">config.toml</span>.';
+      } else if (state.q.trim()) {
+        empty.innerHTML = 'No hackathons for “' + esc(state.q.trim()) + '” — clear the search or switch filters.';
+      } else if (hackState.filter === "saved") {
+        empty.innerHTML = "Nothing saved yet — select Save on a hackathon to keep it here.";
+      } else if (hackState.filter !== "all") {
+        empty.innerHTML = "No upcoming hackathons match this filter right now.";
+      } else {
+        empty.innerHTML = 'No upcoming hackathons matched yet. Run <span class="mono">python -X utf8 -m internship_agent hackathons</span> to refresh the listings.';
+      }
+      empty.classList.toggle("hidden", list.length !== 0);
+    }
+    if (box) box.innerHTML = list.map(renderHackCard).join("");
+    renderHackFilters();
+    renderHackSummary();
+    renderOverview();
+  }
+
   function renderCareer() {
     var el = document.getElementById("career-links");
     if (!el) return;
@@ -1162,8 +1512,8 @@ INDEX_HTML = r"""<!doctype html>
       ? '<p>Unreachable sources this run: ' + esc(failed.slice(0, 12).map(function (f) { return f.source; }).join(", ")) + (failed.length > 12 ? " …" : "") + '</p>'
       : "";
     el.innerHTML =
-      "<p><strong>Verify before you apply.</strong> Scores are heuristic rankings, not guarantees. Always open the posting on the company’s official careers page. <strong>Never pay any fee</strong> for an internship (registration, training, kit, deposit) and never share Aadhaar/PAN/bank details before a written offer.</p>" +
-      '<p>Generated ' + esc(DATA.generated_at ? fmtDate(DATA.generated_at) : "") + ' · GitHub + LinkedIn profile → official ATS boards and free feeds → eligibility gates + TF-IDF similarity + scam filtering. No paid services, no external trackers.</p>' +
+      "<p><strong>Verify before you apply.</strong> Scores are heuristic rankings, not guarantees. Always open the posting on the company’s official careers page. <strong>Never pay any fee</strong> for an internship (registration, training, kit, deposit) and never share Aadhaar/PAN/bank details before a written offer. For hackathons, a paid registration is shown only when the source states it — verify what the fee covers before paying.</p>" +
+      '<p>Generated ' + esc(DATA.generated_at ? fmtDate(DATA.generated_at) : "") + ' · GitHub + LinkedIn profile → official ATS boards and free feeds → eligibility gates + TF-IDF similarity + scam filtering. Hackathons from Devpost, Devfolio, MLH, Unstop and DoraHacks. No paid services, no external trackers.</p>' +
       failedHtml;
   }
 
@@ -1196,6 +1546,7 @@ INDEX_HTML = r"""<!doctype html>
     if (h === "how-section") { state.view = "how"; return; }
     var explicitView = false;
     var hasListState = false;
+    var hasHackState = false;
     h.split("&").forEach(function (pair) {
       var kv = pair.split("=");
       var k = decodeURIComponent(kv[0] || "");
@@ -1206,9 +1557,12 @@ INDEX_HTML = r"""<!doctype html>
       else if (k === "s") { state.sort = v; hasListState = true; }
       else if (k === "of") { ossState.filter = v; hasListState = true; }
       else if (k === "os") { ossState.sort = v; hasListState = true; }
+      else if (k === "hf") { hackState.filter = v; hasHackState = true; }
+      else if (k === "hs") { hackState.sort = v; hasHackState = true; }
     });
-    if (!explicitView && hasListState) {
-      state.view = (ossState.filter !== "all" || ossState.sort !== "score") ? "oss" : "internships";
+    if (!explicitView && (hasHackState || hasListState)) {
+      if (hasHackState) state.view = "hackathons";
+      else state.view = (ossState.filter !== "all" || ossState.sort !== "score") ? "oss" : "internships";
     }
   }
   function syncHash() {
@@ -1219,6 +1573,8 @@ INDEX_HTML = r"""<!doctype html>
     if (state.sort !== "score") parts.push("s=" + encodeURIComponent(state.sort));
     if (ossState.filter !== "all") parts.push("of=" + encodeURIComponent(ossState.filter));
     if (ossState.sort !== "score") parts.push("os=" + encodeURIComponent(ossState.sort));
+    if (hackState.filter !== "all") parts.push("hf=" + encodeURIComponent(hackState.filter));
+    if (hackState.sort !== "score") parts.push("hs=" + encodeURIComponent(hackState.sort));
     try {
       history.replaceState(null, "", parts.length ? "#" + parts.join("&") : location.pathname + location.search);
     } catch (e) {}
@@ -1230,12 +1586,13 @@ INDEX_HTML = r"""<!doctype html>
   function onSearch(v) {
     state.q = v || "";
     if (clearEl) clearEl.classList.toggle("hidden", !state.q);
-    if (state.q && state.view !== "internships" && state.view !== "oss") {
+    if (state.q && state.view !== "internships" && state.view !== "oss" && state.view !== "hackathons") {
       setView("internships", { keepHash: true, noScroll: true });
     }
     syncHash();
     render();
     renderOss();
+    renderHackathons();
   }
   if (searchEl) searchEl.addEventListener("input", function (e) { onSearch(e.target.value); });
   if (clearEl) clearEl.addEventListener("click", function () {
@@ -1267,6 +1624,18 @@ INDEX_HTML = r"""<!doctype html>
   if (ossSortEl) {
     ossSortEl.addEventListener("change", function (e) { ossState.sort = e.target.value; syncHash(); renderOss(); });
   }
+  var hackFiltersEl = document.getElementById("hack-filters");
+  if (hackFiltersEl) {
+    hackFiltersEl.addEventListener("change", function (e) {
+      hackState.filter = e.target.value || "all";
+      syncHash();
+      renderHackathons();
+    });
+  }
+  var hackSortEl = document.getElementById("hack-sort");
+  if (hackSortEl) {
+    hackSortEl.addEventListener("change", function (e) { hackState.sort = e.target.value; syncHash(); renderHackathons(); });
+  }
 
   // navigation and "view all" buttons
   document.addEventListener("click", function (e) {
@@ -1288,6 +1657,14 @@ INDEX_HTML = r"""<!doctype html>
       }
       return;
     }
+    var quick = t.closest("[data-hack-quick]");
+    if (quick) {
+      var qk = quick.getAttribute("data-hack-quick") || "all";
+      hackState.filter = (hackState.filter === qk) ? "all" : qk;
+      syncHash();
+      renderHackathons();
+      return;
+    }
     var sv = t.closest("[data-save]");
     if (sv) {
       var id = String(sv.getAttribute("data-save") || "");
@@ -1295,6 +1672,7 @@ INDEX_HTML = r"""<!doctype html>
       persistSaved();
       render();
       renderOss();
+      renderHackathons();
     }
   });
 
@@ -1317,6 +1695,7 @@ INDEX_HTML = r"""<!doctype html>
   if (clearEl) clearEl.classList.toggle("hidden", !state.q);
   if (sortEl) sortEl.value = state.sort;
   if (ossSortEl) ossSortEl.value = ossState.sort;
+  if (hackSortEl) hackSortEl.value = hackState.sort;
 
   renderStats();
   renderProfile();
@@ -1328,6 +1707,7 @@ INDEX_HTML = r"""<!doctype html>
   renderCareer();
   renderFooter();
   render();
+  renderHackathons();
   setView(state.view, { keepHash: true, noScroll: true });
 })();
 </script>

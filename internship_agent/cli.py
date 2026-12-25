@@ -11,6 +11,7 @@ from typing import Any
 from . import __version__
 from .config import Config, load_config
 from .dashboard import write_dashboard
+from .hackathons import build_hackathon_results, load_hackathon_results, write_hackathon_results
 from .notify.digest import send_digest
 from .notify.email import email_config_status, send_email
 from .oss import build_oss_results, load_oss_results, write_oss_results
@@ -130,9 +131,11 @@ def _cmd_score(cfg: Config, args: argparse.Namespace) -> int:
         store.save_matches(matches, utc_now_iso())
         oss_results = build_oss_results(cfg, profile, now=now, offline=True)
         write_oss_results(cfg, oss_results)
+        hackathon_results = build_hackathon_results(cfg, profile, now=now, offline=True)
+        write_hackathon_results(cfg, hackathon_results)
         write_dashboard(
             cfg, store, profile, reports=[], run_summary={"fetch": {"skipped": True}},
-            now=now, oss_results=oss_results,
+            now=now, oss_results=oss_results, hackathon_results=hackathon_results,
         )
         ranked = sorted((m for m in matches if m.eligible), key=lambda m: -m.score)
         jobs_by_uid = {j.uid: j for j in jobs}
@@ -241,15 +244,87 @@ def _cmd_dashboard(cfg: Config, args: argparse.Namespace) -> int:
     now = utc_now()
     oss_results = build_oss_results(cfg, profile, now=now, offline=bool(getattr(args, "offline", False)))
     write_oss_results(cfg, oss_results)
+    hackathon_results = build_hackathon_results(cfg, profile, now=now, offline=bool(getattr(args, "offline", False)))
+    write_hackathon_results(cfg, hackathon_results)
     store = Store(cfg.db_path)
     try:
         result = write_dashboard(
             cfg, store, profile, reports=[], run_summary={"fetch": {"skipped": True}},
-            now=now, oss_results=oss_results,
+            now=now, oss_results=oss_results, hackathon_results=hackathon_results,
         )
     finally:
         store.close()
     _print_json(result)
+    return 0
+
+
+def _print_hackathons(results: dict[str, Any], limit: int) -> None:
+    items = results.get("items") or []
+    summary = results.get("summary") or {}
+    home = (results.get("home") or {}).get("label") or "India"
+    print(
+        f"Upcoming hackathons — {len(items)} shown (best fit + near you) of {summary.get('eligible', len(items))} eligible "
+        f"({summary.get('near', 0)} near {home} · {summary.get('online', 0)} online · "
+        f"{summary.get('free', 0)} free · {summary.get('paid', 0)} paid · "
+        f"{summary.get('fee_unknown', 0)} fee not stated)"
+    )
+    print("Facts come from public source listings — verify dates, fee, venue and eligibility on the official page.")
+    print("")
+    if not items:
+        print("No upcoming hackathons matched yet. Run without --offline once to refresh the listings.")
+        return
+    for i, it in enumerate(items[:limit], 1):
+        print(f"{i:2d}. [{it.get('score', 0):5.1f}] {it.get('title', '')}  ({it.get('source_label') or it.get('source', '')})")
+        fee = it.get("cost_text") or it.get("cost_label", "Fee not stated")
+        print(f"    {it.get('mode_label', '')} · {it.get('near_label', '')} · {fee}")
+        status = it.get("status_label") or ""
+        dates = it.get("date_text") or ""
+        when = status + (f" · {dates}" if dates and dates not in status else "")
+        if when:
+            print(f"    When: {when}")
+        if it.get("prize_text"):
+            print(f"    Prize: {it.get('prize_text')}")
+        if it.get("eligibility_note"):
+            print(f"    Eligibility: {it.get('eligibility_note')}")
+        for reason in (it.get("reasons") or [])[:4]:
+            print(f"    - {reason}")
+        caveats = it.get("caveats") or []
+        if caveats:
+            print(f"    Caveats: {'; '.join(caveats[:3])}")
+        print(f"    Open: {it.get('apply_url') or it.get('url', '')}")
+        print("")
+    remaining = len(items) - limit
+    if remaining > 0:
+        print(f"… {remaining} more in data/hackathons_matches.json (use --limit {len(items)} or --json).")
+
+
+def _cmd_hackathons(cfg: Config, args: argparse.Namespace) -> int:
+    profile = load_profile(cfg)
+    if profile is None:
+        print("No profile yet — run `python -m internship_agent profile` first.", file=sys.stderr)
+        return 1
+    results = build_hackathon_results(cfg, profile, offline=bool(args.offline))
+    write_hackathon_results(cfg, results)
+    items = list(results.get("items") or [])
+    if args.mode:
+        items = [it for it in items if it.get("mode") == args.mode]
+    if args.cost:
+        items = [it for it in items if it.get("cost") == args.cost]
+    if args.near:
+        items = [it for it in items if it.get("near_me")]
+    limit = int(args.limit) if args.limit is not None else int(cfg.hackathons.cli_items)
+    if args.json:
+        out = dict(results)
+        out["items"] = items[:limit] if limit >= 0 else items
+        _print_json(out)
+    else:
+        filtered = dict(results)
+        filtered["items"] = items
+        if args.mode or args.cost or args.near:
+            summary = dict(results.get("summary") or {})
+            summary["shown"] = len(items)
+            filtered["summary"] = summary
+        _print_hackathons(filtered, limit)
     return 0
 
 
@@ -289,6 +364,7 @@ def _cmd_status(cfg: Config, args: argparse.Namespace) -> int:
     profile = load_profile(cfg)
     ec = email_config_status()
     oss = load_oss_results(cfg)
+    hackathons = load_hackathon_results(cfg)
     out = {
         "version": __version__,
         "base_dir": str(cfg.base_dir),
@@ -339,6 +415,13 @@ def _cmd_status(cfg: Config, args: argparse.Namespace) -> int:
             "summary": (oss or {}).get("summary") or {},
             "live_feeds": (oss or {}).get("live_feeds") or {},
             "results_file": str(cfg.oss_matches_path),
+        },
+        "hackathons": {
+            "enabled": cfg.hackathons.enabled,
+            "home": (hackathons or {}).get("home") or {},
+            "summary": (hackathons or {}).get("summary") or {},
+            "sources": (hackathons or {}).get("sources") or {},
+            "results_file": str(cfg.hackathons_matches_path),
         },
         "docs": {"index_exists": (cfg.docs_dir / "index.html").exists(), "docs_dir": str(cfg.docs_dir)},
     }
@@ -391,13 +474,22 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--json", action="store_true", help="print full JSON")
     sp.set_defaults(func=_cmd_oss)
 
+    sp = sub.add_parser("hackathons", help="upcoming hackathons from Devpost, Devfolio, MLH, Unstop and DoraHacks")
+    sp.add_argument("--offline", action="store_true", help="use cached listings only (no network)")
+    sp.add_argument("--near", action="store_true", help="only in-person/hybrid events near your saved home base")
+    sp.add_argument("--mode", choices=["online", "offline", "hybrid", "unknown"], default=None, help="only this format")
+    sp.add_argument("--cost", choices=["free", "paid", "unknown"], default=None, help="only this fee status")
+    sp.add_argument("--limit", type=int, default=None, help="max items to print")
+    sp.add_argument("--json", action="store_true", help="print full JSON")
+    sp.set_defaults(func=_cmd_hackathons)
+
     sp = sub.add_parser("digest", help="send the digest for unnotified matches (or --dry-run)")
     sp.add_argument("--dry-run", action="store_true", help="write preview only, do not send")
     sp.add_argument("--limit", type=int, default=None, help="max matches in this digest")
     sp.set_defaults(func=_cmd_digest)
 
-    sp = sub.add_parser("dashboard", help="rebuild docs/index.html from the database + paid OSS")
-    sp.add_argument("--offline", action="store_true", help="use cached live OSS bounties only")
+    sp = sub.add_parser("dashboard", help="rebuild docs/index.html from the database + paid OSS + hackathons")
+    sp.add_argument("--offline", action="store_true", help="use cached paid-OSS and hackathon listings only")
     sp.set_defaults(func=_cmd_dashboard)
 
     sp = sub.add_parser("web", help="serve the dashboard locally")

@@ -141,8 +141,66 @@ min_score = 0.0
         self.assertIn('data-view-panel="overview"', html)
         self.assertIn('data-view-panel="internships"', html)
         self.assertIn('data-view-panel="oss"', html)
+        self.assertIn('data-view-panel="hackathons"', html)
+        self.assertIn('id="view-hackathons"', html)
+        self.assertIn('id="hack-matches"', html)
+        self.assertIn('data-view="hackathons"', html)
+        self.assertIn("renderHackCard", html)
+        self.assertIn("hack-filters", html)
+        self.assertIn("Near you", html)
         data = json.loads((Path(self.cfg.docs_dir) / "matches.json").read_text(encoding="utf-8"))
         self.assertEqual(data["matches"][0]["yearLabel"], "2nd year eligible")
+        self.assertIn("hackathons", data)
+        self.assertTrue(data["hackathons"]["enabled"])
+
+    def test_dashboard_exposes_hackathon_payload_and_stats(self) -> None:
+        self._add_match(
+            uid="ok", title="Software Engineer Intern",
+            breakdown={"year_fit": "eligible", "year_label": "2nd year eligible"},
+        )
+        hackathon_results = {
+            "generated_at": NOW.isoformat(),
+            "enabled": True,
+            "home": {"country": "India", "city": "", "region": "", "label": "India"},
+            "settings": {"weights": {"skills": 0.34}},
+            "sources": {"devfolio": {"status": "ok", "count": 1}},
+            "summary": {"fetched": 1, "eligible": 1, "shown": 1, "near": 1},
+            "items": [
+                {
+                    "id": "devfolio:ai-build",
+                    "source": "devfolio",
+                    "title": "AI Build Weekend",
+                    "mode": "offline",
+                    "mode_label": "In person",
+                    "near_me": True,
+                    "near_label": "Near you — Pune, India",
+                    "cost": "free",
+                    "cost_label": "Free",
+                    "score": 88.0,
+                }
+            ],
+        }
+        data = build_dashboard_data(
+            self.cfg, self.store, self.profile, reports=[], run_summary=None, now=NOW,
+            hackathon_results=hackathon_results,
+        )
+        self.assertEqual(data["stats"]["hackathons_shown"], 1)
+        self.assertEqual(data["stats"]["hackathons_near"], 1)
+        self.assertEqual(data["hackathons"]["items"][0]["title"], "AI Build Weekend")
+        self.assertEqual(data["hackathons"]["home"]["label"], "India")
+
+        out = write_dashboard(
+            self.cfg, self.store, self.profile, reports=[], run_summary=None, now=NOW,
+            hackathon_results=hackathon_results,
+        )
+        self.assertEqual(out["hackathons"], 1)
+        js = (Path(self.cfg.docs_dir) / "matches.js").read_text(encoding="utf-8")
+        self.assertIn("AI Build Weekend", js)
+        self.assertIn("Near you — Pune, India", js)
+        # External assets are never loaded by the single-file dashboard.
+        html = (Path(self.cfg.docs_dir) / "index.html").read_text(encoding="utf-8")
+        self.assertNotRegex(html, r'<script[^>]+src="https?://')
+        self.assertNotRegex(html, r'<link[^>]+href="https?://')
 
 
 if __name__ == "__main__":

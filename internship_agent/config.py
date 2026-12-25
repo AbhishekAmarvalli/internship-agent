@@ -198,6 +198,31 @@ class PaidOssConfig:
 
 
 @dataclass
+class HackathonsConfig:
+    """Upcoming hackathons from keyless public listings (dashboard section)."""
+    enabled: bool = True
+    min_score: float = 25.0
+    max_dashboard_items: int = 60
+    cli_items: int = 15
+    # "Near me" home base. No city is recorded by default, so near-me = home country.
+    home_country: str = "India"
+    home_city: str = ""
+    home_region: str = ""
+    timeout_seconds: float = 20.0
+    devpost: bool = True
+    devpost_pages: int = 6
+    devfolio: bool = True
+    devfolio_detail_limit: int = 24
+    mlh: bool = True
+    mlh_season: str = ""  # empty = auto (Aug-Dec uses next year's season)
+    mlh_detail_limit: int = 60
+    unstop: bool = True
+    unstop_pages: int = 2
+    dorahacks: bool = True
+    dorahacks_pages: int = 2
+
+
+@dataclass
 class Config:
     base_dir: Path
     data_dir: Path
@@ -213,6 +238,7 @@ class Config:
     notify: NotifyConfig
     web: WebConfig
     paid_oss: PaidOssConfig = field(default_factory=PaidOssConfig)
+    hackathons: HackathonsConfig = field(default_factory=HackathonsConfig)
 
     # -- derived paths ------------------------------------------------------
     @property
@@ -247,6 +273,14 @@ class Config:
     @property
     def oss_live_path(self) -> Path:
         return self.data_dir / "oss_live.json"
+
+    @property
+    def hackathons_matches_path(self) -> Path:
+        return self.data_dir / "hackathons_matches.json"
+
+    @property
+    def hackathons_cache_path(self) -> Path:
+        return self.data_dir / "hackathons_cache.json"
 
     @property
     def llm_model_path(self) -> Path:
@@ -412,6 +446,30 @@ def load_config(
         access_weight=float(po.get("access_weight", 0.08)),
     )
 
+    ha = _sec(raw, "hackathons")
+    ha_defaults = HackathonsConfig()
+    hackathons = HackathonsConfig(
+        enabled=bool(ha.get("enabled", ha_defaults.enabled)),
+        min_score=float(ha.get("min_score", ha_defaults.min_score)),
+        max_dashboard_items=int(ha.get("max_dashboard_items", ha_defaults.max_dashboard_items)),
+        cli_items=int(ha.get("cli_items", ha_defaults.cli_items)),
+        home_country=str(ha.get("home_country", ha_defaults.home_country)).strip() or ha_defaults.home_country,
+        home_city=str(ha.get("home_city", ha_defaults.home_city)).strip(),
+        home_region=str(ha.get("home_region", ha_defaults.home_region)).strip(),
+        timeout_seconds=float(ha.get("timeout_seconds", ha_defaults.timeout_seconds)),
+        devpost=bool(ha.get("devpost", ha_defaults.devpost)),
+        devpost_pages=int(ha.get("devpost_pages", ha_defaults.devpost_pages)),
+        devfolio=bool(ha.get("devfolio", ha_defaults.devfolio)),
+        devfolio_detail_limit=int(ha.get("devfolio_detail_limit", ha_defaults.devfolio_detail_limit)),
+        mlh=bool(ha.get("mlh", ha_defaults.mlh)),
+        mlh_season=str(ha.get("mlh_season", ha_defaults.mlh_season)).strip(),
+        mlh_detail_limit=int(ha.get("mlh_detail_limit", ha_defaults.mlh_detail_limit)),
+        unstop=bool(ha.get("unstop", ha_defaults.unstop)),
+        unstop_pages=int(ha.get("unstop_pages", ha_defaults.unstop_pages)),
+        dorahacks=bool(ha.get("dorahacks", ha_defaults.dorahacks)),
+        dorahacks_pages=int(ha.get("dorahacks_pages", ha_defaults.dorahacks_pages)),
+    )
+
     data_env = os.environ.get("INTERN_AGENT_DATA_DIR", "").strip()
     data_dir = Path(data_env).expanduser() if data_env else base / "data"
     if not data_dir.is_absolute():
@@ -437,6 +495,7 @@ def load_config(
         notify=notify,
         web=web,
         paid_oss=paid_oss,
+        hackathons=hackathons,
     )
     cfg.ensure_dirs()
     return cfg

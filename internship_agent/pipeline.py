@@ -7,6 +7,7 @@ from typing import Any
 
 from .config import Config
 from .dashboard import write_dashboard
+from .hackathons import build_hackathon_results, write_hackathon_results
 from .models import SourceReport
 from .notify.digest import send_digest
 from .oss import build_oss_results, write_oss_results
@@ -126,6 +127,19 @@ def run_once(
             "live_feeds": oss_results.get("live_feeds") or {},
         }
 
+        # 3c) hackathons from trusted public listings (dashboard section) ----
+        hackathon_results = build_hackathon_results(cfg, profile, now=score_now, offline=not fetch)
+        write_hackathon_results(cfg, hackathon_results)
+        hack_summary = hackathon_results.get("summary") or {}
+        summary["hackathons"] = {
+            "enabled": bool(hackathon_results.get("enabled", True)),
+            "fetched": hack_summary.get("fetched", 0),
+            "eligible": hack_summary.get("eligible", 0),
+            "shown": hack_summary.get("shown", 0),
+            "near": hack_summary.get("near", 0),
+            "sources": hackathon_results.get("sources") or {},
+        }
+
         # 4) digest ----------------------------------------------------------
         if send_email_flag or dry_run:
             digest_result = send_digest(
@@ -136,7 +150,10 @@ def run_once(
         summary["digest"] = digest_result
 
         # 5) dashboard -------------------------------------------------------
-        dash = write_dashboard(cfg, store, profile, reports, summary, score_now, oss_results=oss_results)
+        dash = write_dashboard(
+            cfg, store, profile, reports, summary, score_now,
+            oss_results=oss_results, hackathon_results=hackathon_results,
+        )
         summary["dashboard"] = dash
 
         store.finish_run(run_id, "ok", summary, to_iso(utc_now()))

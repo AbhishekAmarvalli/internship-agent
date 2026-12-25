@@ -1,9 +1,9 @@
 # Internship Agent
 
-A zero-cost, offline-capable internship matcher that builds a profile from your **GitHub + LinkedIn export**, pulls internships from **official company career boards and free remote-job feeds**, filters out explicit year/degree mismatches, scams, PhD-only and non-tech roles, ranks what is left for a 2nd-year B.Tech CSE student based in India, and sends a twice-daily email digest plus a static dashboard. It also ranks **paid open-source opportunities** — bounties/microtasks, mentorship programs, paid fellowships, sponsored project grants and prize hackathons — by your skills, learning goals and realistic pay.
+A zero-cost, offline-capable internship matcher that builds a profile from your **GitHub + LinkedIn export**, pulls internships from **official company career boards and free remote-job feeds**, filters out explicit year/degree mismatches, scams, PhD-only and non-tech roles, ranks what is left for a 2nd-year B.Tech CSE student based in India, and sends a twice-daily email digest plus a static dashboard. It also ranks **paid open-source opportunities** — bounties/microtasks, mentorship programs, paid fellowships, sponsored project grants and prize hackathons — by your skills, learning goals and realistic pay, and aggregates an upcoming **Hackathons** section from trusted public listings (**Devpost, Devfolio, MLH, Unstop, DoraHacks**) that labels each event's online/in-person/hybrid format, free/paid/fee-not-stated status and whether in-person events are near you.
 
 - **Core runtime cost: $0.** The core agent uses only the Python 3.11+ standard library — no pip packages, no API keys, no paid services, no cloud LLM.
-- **Offline-capable.** Profile and jobs are cached in SQLite (`data/agent.db`). `run --offline`, `score` and `oss --offline` work with no network; if every source fails, cached jobs are kept, and live bounties fall back to a local cache (or the curated catalog).
+- **Offline-capable.** Profile and jobs are cached in SQLite (`data/agent.db`). `run --offline`, `score`, `oss --offline` and `hackathons --offline` work with no network; if every source fails, cached jobs are kept, live bounties fall back to a local cache (or the curated catalog), and hackathons reuse the per-source cache.
 - **Honest about limits.** "Free hosting for life" cannot be literally guaranteed (see [Free hosting caveats](#free-hosting-caveats)). Every match is a heuristic recommendation, not a guarantee of legitimacy — always open the official careers page and **never pay any fee**.
 
 ---
@@ -193,18 +193,19 @@ The dashboard gets a **Paid open-source opportunities** section (filter by kind,
 
 ### Interactive dashboard (`docs/index.html`)
 
-The static page (GitHub Pages or `internship_agent web`) is a calm single-page dashboard that stays a single self-contained file with no CDN or trackers. It is structured as a narrow sidebar plus five navigable views: **Overview**, **Internships**, **Paid open-source**, **Career pages** and **How it works**. Newsreader headings pair with Inter interface text, warm neutral surfaces, one vermilion accent, quiet hairline borders and sentence-case labels. Fonts are bundled locally in `internship_agent/assets/fonts/` (with OFL licenses) and embedded at build time as WOFF2 data URIs, so the offline page renders identically without a font CDN. **Dark is the default**; the header toggle switches to light and persists the choice in `localStorage` (`ia-theme`).
+The static page (GitHub Pages or `internship_agent web`) is a calm single-page dashboard that stays a single self-contained file with no CDN or trackers. It is structured as a narrow sidebar plus six navigable views: **Overview**, **Internships**, **Paid open-source**, **Hackathons**, **Career pages** and **How it works**. Newsreader headings pair with Inter interface text, warm neutral surfaces, one vermilion accent, quiet hairline borders and sentence-case labels. Fonts are bundled locally in `internship_agent/assets/fonts/` (with OFL licenses) and embedded at build time as WOFF2 data URIs, so the offline page renders identically without a font CDN. **Dark is the default**; the header toggle switches to light and persists the choice in `localStorage` (`ia-theme`).
 
-- **View navigation instead of long scrolling** — the sidebar switches views in place (counts on Internships and Paid open-source), with the active view marked. On mobile the nav wraps into a clear top strip and content stacks into one column.
-- **Overview** — four summary stats, top internships, top paid open-source picks, the profile used for ranking, and a short eligibility card with year/degree gate counts.
-- **Search that covers both lists** — one box filters internships *and* paid-OSS opportunities (title, company, skills, reasons); `/` focuses it from anywhere, `Esc` clears it, and the × button appears while a query is active. Searching from Overview jumps to the list view.
-- **Filters with live counts** — All / 2nd year eligible / Remote / Official boards / Reputed / Paid stated / Saved show how many items each would show for the current query; paid OSS adds per-kind filters plus a Saved count.
+- **View navigation instead of long scrolling** — the sidebar switches views in place (counts on Internships, Paid open-source and Hackathons), with the active view marked. On mobile the nav wraps into a clear top strip and content stacks into one column.
+- **Overview** — five summary stats (matches, 2nd-year-eligible, paid OSS, hackathons near you, jobs tracked), top internships, top paid open-source picks, top hackathons, the profile used for ranking, and a short eligibility card with year/degree gate counts.
+- **Hackathons** — upcoming events from Devpost, Devfolio, MLH, Unstop and DoraHacks, deduplicated across sources. Every card shows source-stated **Where**, **Fee** and **When** lines plus tags for mode (Online / In person / Hybrid), cost (Free / Paid / Fee not stated), timing, and an expandable details panel (score bars, team size, source, eligibility caveats, prize and verify notes). Filters: All / Near you / Online / In person / Hybrid / Free / Paid / Fee not stated / Saved, with sort by best fit, closing soonest or starting soonest. Fees are **only** called Free or Paid when the listing/platform explicitly says so; otherwise the card says “Fee not stated — verify on the official page”. **Near you** means online events joinable from anywhere (`Online — join from anywhere`, not counted as near-you), or in-person/hybrid events in `home_country` (India by default). With no `home_city` saved, every India in-person/hybrid event counts as near you with that caveat; add `home_city` or `home_region` under `[hackathons]` to narrow it to your city/region. Events abroad are labelled “Outside India — not near you”, and events with no stated location stay “Location not stated — verify”.
+- **Search that covers all three lists** — one box filters internships, paid-OSS opportunities and hackathons (title, company/org, skills, themes, reasons); `/` focuses it from anywhere, `Esc` clears it, and the × button appears while a query is active. Searching from Overview jumps to the matching list view.
+- **Filters with live counts** — Internships: All / 2nd year eligible / Remote / Official boards / Reputed / Paid stated / Saved; paid OSS: per-kind filters plus Saved; Hackathons: mode, cost, near-you and Saved — each with counts for the current query.
 - **Year-gate transparency** — the Overview stats and Internships gate summary state the configured year gate (2nd year, graduating 2029), how many roles were filtered, and separate "2nd year eligible" from "Year not stated — verify" matches. The footer explains that year/degree labels are posting-language checks, not hiring guarantees.
-- **Sorting** — matches: best match, newest, company A–Z; paid OSS: best fit, closing soonest, highest pay.
-- **Shortlist** — Save on any card (localStorage, survives refreshes; the *Saved* filter gathers them). No account, no server.
+- **Sorting** — matches: best match, newest, company A–Z; paid OSS: best fit, closing soonest, highest pay; hackathons: best fit, closing soonest, starting soonest.
+- **Shortlist** — Save on any card in any list (localStorage, survives refreshes; the *Saved* filter gathers them). No account, no server.
 - **Score tiles explain themselves** — select any score tile to open its breakdown bars (tap again to close); thresholds are defined in How it works.
-- **Shareable state** — view, query, filters and sorts are mirrored into the URL hash (`#v=internships&f=remote&q=python`), so a reload or shared link restores the same view.
-- **How it works** — three short panels spelling out both scoring formulas, the live paid-OSS weights (from `settings.weights`), gate effects and every pay label with its meaning.
+- **Shareable state** — view, query, filters and sorts are mirrored into the URL hash (`#v=internships&f=remote&q=python`, or `#v=hackathons&hf=near&hs=deadline`), so a reload or shared link restores the same view.
+- **How it works** — short panels spelling out both scoring formulas, the live paid-OSS weights (from `settings.weights`), hackathon score weights and labels, gate effects, every pay label and the hackathon fee/near-me caveats.
 - **Scannable money** — paid-OSS cards show a large tabular-figure amount (`$1,500`) with its pay-kind label, followed by one quiet facts line; full payout wording stays in the caveats panel.
 - **Quiet chrome** — one accent (actions/active/strong fit), sentence-case labels, 4px spacing grid, neutral chips, line-icon SVGs, focus rings for keyboard users, reduced-motion respected, light/dark theme persisted, and no text below 11px.
 
@@ -224,10 +225,13 @@ python -m internship_agent run --dry-run
 # 3. Rank paid open-source opportunities (curated + live Opire bounties)
 python -m internship_agent oss --offline
 
-# 4. Check status (profile, DB, email config, thresholds, paid OSS)
+# 4. Upcoming hackathons from Devpost, Devfolio, MLH, Unstop and DoraHacks
+python -m internship_agent hackathons --offline
+
+# 5. Check status (profile, DB, email config, thresholds, paid OSS, hackathons)
 python -m internship_agent status
 
-# 5. View the dashboard locally at http://127.0.0.1:8765
+# 6. View the dashboard locally at http://127.0.0.1:8765
 python -m internship_agent web
 ```
 
@@ -324,6 +328,15 @@ Copy `.env.example` to `.env` (already git-ignored) and pick **one** option:
 | `[paid_oss] availability_term_hours`, `availability_break_hours`, `prefer_microtasks` | `10`, `20`, `true` | Weekly-hours limits and microtask preference used for time gates |
 | `[paid_oss] skill_weight`, `learning_weight`, `money_weight`, `speed_weight`, `access_weight` | `0.35`, `0.25`, `0.20`, `0.12`, `0.08` | Ranking weights (normalized) |
 | `[paid_oss] timeout_seconds` | `20` | Live Opire API timeout |
+| `[hackathons] enabled`, `min_score` | `true`, `25` | Toggle the Hackathons section and set its score floor (0–100) |
+| `[hackathons] max_dashboard_items`, `cli_items` | `60`, `15` | Best-fit card cap shown on the dashboard (all eligible near-you events are kept beyond the cap) and CLI list size |
+| `[hackathons] home_country`, `home_city`, `home_region` | `"India"`, `""`, `""` | Home base for “Near you”: country-level by default; set city/region to narrow it |
+| `[hackathons] timeout_seconds` | `20` | Per-request timeout for source fetches |
+| `[hackathons] devpost`, `devpost_pages` | `true`, `6` | Devpost public hackathons API (open status, newest pages) |
+| `[hackathons] devfolio`, `devfolio_detail_limit` | `true`, `24` | Devfolio `__NEXT_DATA__` listings plus detail pages (up to N) for venue/mode/fee enrichment |
+| `[hackathons] mlh`, `mlh_season`, `mlh_detail_limit` | `true`, `""` (auto), `60` | MLH season markdown listings plus per-event `.md` pages for registration links/prizes; season auto-rolls to next year from August |
+| `[hackathons] unstop`, `unstop_pages` | `true`, `2` | Unstop public hackathon search (newest first, 10 per page) |
+| `[hackathons] dorahacks`, `dorahacks_pages` | `true`, `2` | DoraHacks public hackathon hub API (50 per page) |
 
 Environment overrides (optional): `INTERN_AGENT_DATA_DIR`, `INTERN_AGENT_DOCS_DIR`, `INTERN_AGENT_HOME`. Credentials live only in `.env` / host secrets: `MAIL_TO`, `MAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `SMTP_PASS`, `RESEND_API_KEY`, `GITHUB_TOKEN`.
 
@@ -402,13 +415,14 @@ Run `python -m internship_agent run` twice a day with Windows Task Scheduler, cr
 | `run --offline` | No network at all: cached profile + cached jobs |
 | `profile [--offline --no-github --no-linkedin --no-public-scrape]` | Build/refresh `data/profile.json` |
 | `fetch` | Fetch all enabled sources into SQLite (no scoring) |
-| `score` | Re-score cached active jobs, rebuild dashboard (paid OSS offline from cache/curated) |
+| `score` | Re-score cached active jobs, rebuild dashboard (paid OSS and hackathons offline from cache/curated) |
 | `oss [--offline] [--kind KIND] [--live] [--limit N] [--json]` | Rank paid open-source opportunities by skills + learning + money |
+| `hackathons [--offline] [--near] [--mode online\|offline\|hybrid] [--cost free\|paid\|unknown] [--limit N] [--json]` | Rank upcoming hackathons from Devpost, Devfolio, MLH, Unstop and DoraHacks by fit, near-you access and timing |
 | `digest [--dry-run] [--limit N]` | Send/print the digest for unnotified matches (includes top paid-OSS picks) |
-| `dashboard [--offline]` | Rebuild `docs/index.html`, `docs/matches.json`, `docs/matches.js` (refreshes paid OSS) |
+| `dashboard [--offline]` | Rebuild `docs/index.html`, `docs/matches.json`, `docs/matches.js` (refreshes paid OSS; uses cached hackathon results or rebuilds them offline) |
 | `web [--host --port]` | Serve `docs/` locally |
 | `test-email` | Send a test email to confirm credentials |
-| `status` | Show profile, DB stats, email config, thresholds, source counts, paid OSS summary |
+| `status` | Show profile, DB stats, email config, thresholds, source counts, paid OSS and hackathon summary |
 
 Global flags: `--config PATH`, `-v/--verbose`, `--version`.
 
@@ -441,8 +455,9 @@ OpenCode discovers `~/.config/opencode/skills/internship-agent/SKILL.md`. If you
 python -m unittest discover -s tests -t .
 ```
 
-**129 unit tests**, standard library `unittest` only, all HTTP mocked — no network access needed. Coverage includes:
+**173 unit tests**, standard library `unittest` only, all HTTP mocked — no network access needed. Coverage includes:
 
+- hackathons: Devpost / Devfolio / MLH / Unstop / DoraHacks parser fixtures, date-range parsing, markdown-tolerant fee scanning and currency extraction, conservative country/near-me tiers (online, near, home country, abroad, unknown), cross-source dedupe with fee-conflict handling, ranking gates/formula, offline cache fallback, disabled toggles and result persistence, dashboard/template assertions;
 - paid OSS: curated catalog completeness/verification dates, Opire JSON parsing (cents → USD, spam filtering, competition), offline cache/failure fallback, skill/learning/money/speed/access scoring, time/eligibility/experience gates, expired deadline filtering, limits, CLI output, dashboard section, digest picks with HTML escaping, notify bookkeeping unchanged;
 - text/date/normalisation utilities and remote-detection heuristics (boilerplate vs explicit role-level statements);
 - taxonomy: skill detection, internship/graduate/tech role gates, reputation lookup, scam detection including anti-scam disclaimers and negated clauses;
@@ -468,15 +483,15 @@ SKILL.md                     Canonical OpenCode skill (full operating playbook)
                              Project-local OpenCode skill + references/ (operations, configuration, troubleshooting)
 .env.example                 Email / token template (.env is git-ignored)
 internship_agent/
-  cli.py                     argparse CLI (run, profile, fetch, score, digest, dashboard, web, test-email, status)
+  cli.py                     argparse CLI (run, profile, fetch, score, digest, dashboard, hackathons, web, test-email, status)
   config.py                  Dataclasses, config.toml + .env loading
   taxonomy.py                Skills, reputation list, role gates, scam/pay detection
   textutil.py                HTML→text, dates, normalisation, remote detection
   http.py                    urllib helpers with retries, timeouts, gzip, size caps
-  models.py                  Job, Match, Profile, SourceReport, OssOpportunity dataclasses
+  models.py                  Job, Match, Profile, SourceReport, OssOpportunity, Hackathon dataclasses
   storage.py                 SQLite schema and queries (jobs, matches, runs)
-  pipeline.py                Profile → fetch → score → paid OSS → digest → dashboard orchestration
-  dashboard.py               Builds docs/ data (matches + paid OSS) and writes the static page
+  pipeline.py                Profile → fetch → score → paid OSS → hackathons → digest → dashboard orchestration
+  dashboard.py               Builds docs/ data (matches + paid OSS + hackathons) and writes the static page
   dashboard_template.py      Self-contained HTML/CSS/JS dashboard (sidebar views; no CDN/trackers)
   assets/fonts/              Self-hosted Newsreader + Inter WOFF2 files and OFL licenses (embedded at build)
   web.py                     Local static file server
@@ -484,6 +499,7 @@ internship_agent/
   sources/                   ats.py (Greenhouse/Lever/Ashby), amazon.py, feeds.py, base.py
   scoring/                   keywords.py, similarity.py, verify.py, location_fit.py, rank.py, llm.py
   oss/                       catalog.py (verified paid OSS), feeds.py (live Opire), rank.py (scoring/gates)
+  hackathons/                feeds.py (Devpost/Devfolio/MLH/Unstop/DoraHacks fetchers + cache), rank.py (labels, score, dedupe, IO)
   notify/                    email.py (SMTP/Resend), digest.py (render/dedupe/send)
 tests/                       unittest suite + fixtures (no network)
 deploy/                      Oracle setup script, systemd units, crontab, Dockerfile
@@ -514,6 +530,14 @@ These numbers will change as boards update; they illustrate what to expect with 
 - **Live Opire API**: 5 usable open rewards after filtering spam (`hcapcha`) — two agent402 `Example:` tasks at $100/$50 with 20–37 competing solvers, a Rust $42 task, a $100 task with no language/labels, and the Opire board itself. Competition is discounted in money fit so a crowded `Example:` task does not outrank GSoC/LFX.
 - Every ranking is a snapshot; deadlines and payouts change. Re-run `oss` before acting and confirm on the official page.
 
+### Hackathons snapshot (25 Dec 2026)
+
+- **Sources (keyless public endpoints)**: Devpost (52 active listings), Devfolio (24), MLH season 2027 (66), Unstop (20), DoraHacks (3) → **165 active listings**, **138 eligible** after dedupe and score floor.
+- **Dashboard payload**: **79 shown** — 60 best-fit cards plus all eligible near-you events beyond the cap (the dashboard summary and How-it-works note state the 79-of-138 slice). Shown slice: **33 near you**, **46 online**, **31 in person**, **2 hybrid**, **22 free**, **2 paid**, **55 fee not stated**. All eligible: 33 near, 66 online, 70 in person, 2 hybrid, 22 free, 2 paid, 114 fee not stated.
+- **Fee labels stay conservative**: only listings that state a fee (e.g. Unstop `isPaid`/payment services, Devfolio detail “Registration Fee: Free”, MLH/Devpost wording) get Free/Paid; conflicting sources become “Sources disagree on the fee — verify on the official page”.
+- **Example**: `hacksprint-3` (Devfolio) has no city/country fields, but its detail page states “Online Preliminary Round + Offline Final Round”, “Final Venue: Karpagam Academy of Higher Education (KAHE), Coimbatore, Tamil Nadu” and “Registration Fee: Free” → labelled **Hybrid · Near you · Free** rather than guessed.
+- Counts change as sources refresh — run `python -X utf8 -m internship_agent hackathons --near --limit 5` to check live.
+
 ---
 
 ## Honest limitations & safety
@@ -530,6 +554,7 @@ These numbers will change as boards update; they illustrate what to expect with 
 - **No paid data, no scraping behind logins, no auto-applying.** The agent only reads public JSON APIs/RSS/HTML and suggests links for you to apply yourself.
 - **Paid OSS is not guaranteed income.** Stipends vary by project; hackathon prizes are competitive; bounty payment depends on maintainer acceptance; Outreachy is aimed at people facing under-representation and requires 30 h/week; MLH's stipend is select and ~20 h/week; NLnet/OpenSats expect a technical proposal and track record. Eligibility (18+, student status, country, payout rails, full-time hours) must be checked on official pages. Never pay any fee to participate in a bounty or program.
 - **Catalog dates go stale.** Facts were verified on 2026-12-25; some 2027 dates (C4GT, Summer of Bitcoin, Outreachy May cohort) are not yet published and are labelled TBA. Live Opire items can close, change reward or gain competition at any time.
+- **Hackathon facts are source-stated, not guaranteed.** Listings are public data from Devpost, Devfolio, MLH, Unstop and DoraHacks; fees, dates, venues, prizes and eligibility can change after fetching. A card says **Free** or **Paid** only when the listing/platform explicitly says so — everything else is **Fee not stated — verify**. “Near you” is country-level by default (India) until you save a city/region; hybrid events with an online round may still require travel for finals, so read the mode/venue note and confirm on the official page before paying any registration fee.
 
 ---
 

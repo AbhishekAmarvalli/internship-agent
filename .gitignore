@@ -19,6 +19,8 @@ data/raw/
 data/agent.db*
 data/oss_live.json
 data/oss_matches.json
+data/hackathons_cache.json
+data/hackathons_matches.json
 models/
 
 # OS / editors

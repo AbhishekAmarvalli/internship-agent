@@ -123,6 +123,68 @@ class OssOpportunity:
 
 
 @dataclass
+class Hackathon:
+    """A hackathon listing from a trusted public source (facts only, caveats kept)."""
+    id: str
+    source: str  # devpost | devfolio | mlh | unstop | dorahacks
+    title: str
+    org: str = ""
+    url: str = ""
+    apply_url: str = ""
+    mode: str = "unknown"  # online | offline | hybrid | unknown
+    location: str = ""
+    city: str = ""
+    region: str = ""
+    country: str = ""
+    venue: str = ""
+    starts_at: str | None = None  # YYYY-MM-DD
+    ends_at: str | None = None
+    reg_deadline: str | None = None
+    date_text: str = ""
+    cost: str = "unknown"  # free | paid | unknown
+    cost_text: str = "Fee not stated — verify on the official page"
+    cost_evidence: str = ""
+    fee_amount: float | None = None
+    fee_currency: str = ""
+    prize_text: str = ""
+    themes: list[str] = field(default_factory=list)
+    skills: list[str] = field(default_factory=list)
+    team_text: str = ""
+    eligibility_text: str = ""
+    description: str = ""
+    invite_only: bool = False
+    also_on: list[str] = field(default_factory=list)
+    caveats: list[str] = field(default_factory=list)
+    fetched_at: str = ""
+
+    def search_text(self) -> str:
+        return " ".join(
+            p
+            for p in (
+                self.title,
+                self.org,
+                self.location,
+                self.venue,
+                self.cost_text,
+                self.prize_text,
+                self.eligibility_text,
+                self.description,
+                " ".join(self.themes),
+                " ".join(self.skills),
+            )
+            if p
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "Hackathon":
+        allowed = {f for f in cls.__dataclass_fields__}  # type: ignore[attr-defined]
+        return cls(**{k: v for k, v in (data or {}).items() if k in allowed})
+
+
+@dataclass
 class Profile:
     name: str = ""
     headline: str = ""
