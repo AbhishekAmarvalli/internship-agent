@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-25T17:41:59.905Z",
+ "generated_at": "2026-12-25T17:50:00.047Z",
  "profile": {
   "name": "Abhishek",
   "headline": "Building practical software skills through hands-on projects",
@@ -41,7 +41,7 @@
    "github": "https://github.com/AbhishekAmarvalli",
    "linkedin": "https://www.linkedin.com/in/abhishekamarvalli/"
   },
-  "updated_at": "2026-12-25T08:52:35.252Z",
+  "updated_at": "2026-12-25T17:49:54.900Z",
   "github_status": "fetched",
   "linkedin": {
    "status": "missing",
@@ -50,30 +50,30 @@
   }
  },
  "stats": {
-  "jobs_tracked": 718,
+  "jobs_tracked": 719,
   "eligible_matches": 2,
   "remote_matches": 0,
   "official_matches": 0,
   "reputed_matches": 0,
   "paid_stated": 2,
-  "new_this_run": 0,
-  "sources_ok": 0,
-  "sources_total": 0,
-  "notified_total": 0,
+  "new_this_run": 25,
+  "sources_ok": 65,
+  "sources_total": 65,
+  "notified_total": 2,
   "notify_ready": 1,
   "paid_oss_shown": 17,
   "paid_oss_live": 5,
-  "hackathons_shown": 79,
-  "hackathons_near": 33,
-  "hackathons_online": 46,
-  "hackathons_eligible": 138,
+  "hackathons_shown": 66,
+  "hackathons_near": 17,
+  "hackathons_online": 49,
+  "hackathons_eligible": 117,
   "year_eligible_matches": 0,
   "year_unstated_matches": 2,
-  "year_filtered_out": 200,
+  "year_filtered_out": 198,
   "degree_filtered_out": 148,
   "filtered_by_gate": {
-   "year_of_study": 200,
-   "tech_role": 132,
+   "year_of_study": 198,
+   "tech_role": 133,
    "degree": 148,
    "graduate_only": 49
   }
@@ -101,7 +101,7 @@
    "pay": "paid",
    "salary": "₹35,000–₹60,000/month (estimated)",
    "posted": "2026-12-25T10:59:17.953Z",
-   "firstSeen": "2026-12-25T11:32:36.367Z",
+   "firstSeen": "2026-12-25T17:49:53.115Z",
    "reasons": [
     "Year not stated — verify the posting accepts 2nd year students",
     "Matches 4 of your skills: Java, JavaScript, SQL, Git",
@@ -121,7 +121,7 @@
    "caveats": [],
    "breakdown": {
     "skill": 0.422,
-    "semantic": 0.357,
+    "semantic": 0.358,
     "role": 1.0,
     "trust": 0.65,
     "reputation": 0.45,
@@ -155,7 +155,7 @@
    "pay": "paid",
    "salary": "₹40,000–₹75,000/month (estimated)",
    "posted": "2026-12-25T09:21:24.251Z",
-   "firstSeen": "2026-12-25T10:56:23.859Z",
+   "firstSeen": "2026-12-25T17:49:53.115Z",
    "reasons": [
     "Year not stated — verify the posting accepts 2nd year students",
     "Matches 2 of your skills: LLM & Agents, Artificial Intelligence",
@@ -177,7 +177,7 @@
    "caveats": [],
    "breakdown": {
     "skill": 0.256,
-    "semantic": 0.078,
+    "semantic": 0.08,
     "role": 0.7,
     "trust": 0.65,
     "reputation": 0.45,
@@ -197,12 +197,12 @@
   }
  ],
  "paid_oss": {
-  "generated_at": "2026-12-25T17:41:59.905043+00:00",
+  "generated_at": "2026-12-25T17:50:00.047700+00:00",
   "enabled": true,
   "catalog_verified_on": "2026-12-25",
   "live_feeds": {
    "opire": {
-    "status": "cached",
+    "status": "ok",
     "count": 5
    }
   },
@@ -1821,7 +1821,7 @@
   ]
  },
  "hackathons": {
-  "generated_at": "2026-12-25T17:41:59.905043+00:00",
+  "generated_at": "2026-12-25T17:50:00.047700+00:00",
   "enabled": true,
   "home": {
    "country": "India",
@@ -1850,52 +1850,52 @@
   },
   "sources": {
    "devpost": {
-    "status": "cached",
+    "status": "ok",
     "count": 52
    },
    "devfolio": {
-    "status": "cached",
-    "count": 24
+    "status": "error",
+    "count": 0,
+    "error": "HTTP 403 for https://devfolio.co/hackathons"
    },
    "mlh": {
-    "status": "cached",
+    "status": "ok",
     "count": 66
    },
    "unstop": {
-    "status": "cached",
+    "status": "ok",
     "count": 20
    },
    "dorahacks": {
-    "status": "cached",
+    "status": "ok",
     "count": 3
    }
   },
   "summary": {
-   "fetched": 165,
-   "merged": 161,
-   "active": 161,
-   "eligible": 138,
-   "shown": 79,
+   "fetched": 141,
+   "merged": 140,
+   "active": 140,
+   "eligible": 117,
+   "shown": 66,
    "expired": 0,
-   "near": 33,
-   "online": 66,
-   "offline": 70,
-   "hybrid": 2,
+   "near": 17,
+   "online": 63,
+   "offline": 53,
+   "hybrid": 1,
    "unknown_mode": 0,
-   "free": 22,
+   "free": 18,
    "paid": 2,
-   "fee_unknown": 114,
+   "fee_unknown": 97,
    "by_source": {
     "unstop": 20,
     "devpost": 51,
-    "devfolio": 24,
-    "mlh": 41,
+    "mlh": 44,
     "dorahacks": 2
    },
    "by_mode": {
-    "online": 66,
-    "offline": 70,
-    "hybrid": 2
+    "online": 63,
+    "offline": 53,
+    "hybrid": 1
    }
   },
   "items": [
@@ -2002,7 +2002,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "unstop:1869009",
@@ -2106,7 +2106,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "unstop:1887116",
@@ -2210,7 +2210,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:32026",
@@ -2306,7 +2306,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:32343",
@@ -2401,7 +2401,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:30740",
@@ -2496,7 +2496,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:32274",
@@ -2591,7 +2591,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:31924",
@@ -2686,7 +2686,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:30764",
@@ -2780,7 +2780,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:31571",
@@ -2874,7 +2874,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:32369",
@@ -2968,7 +2968,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:31787",
@@ -3062,7 +3062,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:32335",
@@ -3156,7 +3156,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:32285",
@@ -3250,7 +3250,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:32319",
@@ -3344,7 +3344,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:32284",
@@ -3438,7 +3438,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:32282",
@@ -3532,7 +3532,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:32228",
@@ -3626,7 +3626,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:32231",
@@ -3720,100 +3720,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
-   },
-   {
-    "id": "devfolio:minefesto2k27",
-    "source": "devfolio",
-    "source_label": "Devfolio",
-    "also_on": [],
-    "title": "Minefesto 2K27",
-    "org": "",
-    "url": "https://minefesto2k27.devfolio.co/",
-    "apply_url": "https://minefesto2k27.devfolio.co/",
-    "mode": "offline",
-    "mode_label": "In person",
-    "location": "Kolkata, India",
-    "city": "Kolkata",
-    "region": "",
-    "country": "India",
-    "venue": "Kolkata, West Bengal, India",
-    "near_me": true,
-    "location_tier": "near",
-    "near_label": "Near you — Kolkata, India",
-    "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
-    "starts_at": "2027-02-13",
-    "ends_at": "2027-02-14",
-    "date_text": "Feb 13 – 14, 2027",
-    "reg_deadline": "2027-01-15",
-    "deadline": "2027-01-15",
-    "deadline_kind": "registration",
-    "deadline_text": "Registration closes Jan 15, 2027",
-    "days_left": 21,
-    "status": "upcoming",
-    "status_label": "Registration closes Jan 15, 2027 (21 days left)",
-    "cost": "unknown",
-    "cost_label": "Fee not stated",
-    "cost_text": "Fee not stated — verify on the official page",
-    "cost_evidence": "",
-    "fee_amount": null,
-    "fee_currency": "",
-    "prize_text": "",
-    "themes": [
-     "Blockchain",
-     "AI"
-    ],
-    "skills": [],
-    "team_text": "Teams of 1–4 members",
-    "eligibility_text": "",
-    "eligibility_note": "Eligibility not stated — verify students can participate",
-    "description": "# MINEFESTO 2027: Manifest the Unbuilt **MINEFESTO 2027** is a 36-hour, student-led hackathon built for creators, innovators, and problem-solvers who believe every great idea deserves a chance to become reality. More than just a hackathon, **MINEFESTO** is a space where imagination meets technology, bold ideas turn into working prototypes, and passionate mi…",
-    "caveats": [
-     "Eligibility not stated by the source — check that students can participate",
-     "Registration fee is not stated by the source — verify on the official page before committing"
-    ],
-    "reasons": [
-     "Matches your skills: Machine Learning, Artificial Intelligence",
-     "Builds your learning goals: Machine Learning, Artificial Intelligence",
-     "Themes: AI/ML, Web3/Blockchain",
-     "Near you — Kolkata, India",
-     "Fee not stated — verify on the official page",
-     "Registration closes Jan 15, 2027 (21 days left) · Feb 13 – 14, 2027",
-     "Teams of 1–4 members"
-    ],
-    "score": 78.8,
-    "breakdown": {
-     "skills": 0.6,
-     "relevance": 0.867,
-     "access": 1.0,
-     "cost": 0.72,
-     "timing": 1.0,
-     "beginner": 0.7,
-     "matched_skills": [
-      "Machine Learning",
-      "Artificial Intelligence"
-     ],
-     "matched_learning": [
-      "Machine Learning",
-      "Artificial Intelligence"
-     ],
-     "matched_domains": [
-      "AI/ML",
-      "Web3/Blockchain"
-     ],
-     "weights": {
-      "skills": 0.34,
-      "relevance": 0.16,
-      "access": 0.22,
-      "cost": 0.12,
-      "timing": 0.09,
-      "beginner": 0.07
-     },
-     "raw_score": 78.8,
-     "multiplier": 1.0,
-     "gates": []
-    },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:31886",
@@ -3907,7 +3814,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:32296",
@@ -4000,7 +3907,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:31972",
@@ -4093,7 +4000,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:32395",
@@ -4186,7 +4093,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:32350",
@@ -4277,7 +4184,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:32230",
@@ -4370,7 +4277,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:32423",
@@ -4463,7 +4370,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:31893",
@@ -4556,7 +4463,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "unstop:1883353",
@@ -4652,7 +4559,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "unstop:1889873",
@@ -4747,7 +4654,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "unstop:1889876",
@@ -4844,7 +4751,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:31641",
@@ -4937,7 +4844,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:32197",
@@ -5030,106 +4937,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
-   },
-   {
-    "id": "devfolio:techacks05",
-    "source": "devfolio",
-    "source_label": "Devfolio",
-    "also_on": [
-     "MLH"
-    ],
-    "title": "Techacks 5.0",
-    "org": "MLH season 2027",
-    "url": "https://techacks05.devfolio.co/",
-    "apply_url": "https://techacks.tech",
-    "mode": "offline",
-    "mode_label": "In person",
-    "location": "Rajpura, India",
-    "city": "Rajpura",
-    "region": "Punjab",
-    "country": "India",
-    "venue": "Chitkara University, Rajpura, Punjab, India",
-    "near_me": true,
-    "location_tier": "near",
-    "near_label": "Near you — Rajpura, India",
-    "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
-    "starts_at": "2027-01-15",
-    "ends_at": "2027-01-16",
-    "date_text": "Jan 15 – 16, 2027",
-    "reg_deadline": "2026-12-31",
-    "deadline": "2026-12-31",
-    "deadline_kind": "registration",
-    "deadline_text": "Registration closes Dec 31, 2026 (6 days left)",
-    "days_left": 6,
-    "status": "closing_soon",
-    "status_label": "Registration closes Dec 31, 2026 (6 days left)",
-    "cost": "free",
-    "cost_label": "Free",
-    "cost_text": "Free registration — stated on Devfolio (verify)",
-    "cost_evidence": "rs learn, ship and grow. It's free to register, and first-timers are welcome. 🏳️ TecHacks 5.0 is",
-    "fee_amount": null,
-    "fee_currency": "",
-    "prize_text": "5 prize categories listed on MLH (verify)",
-    "themes": [
-     "AI",
-     "HealthTech",
-     "Hardware"
-    ],
-    "skills": [],
-    "team_text": "Teams of 2–4 members",
-    "eligibility_text": "",
-    "eligibility_note": "Eligibility not stated — verify students can participate",
-    "description": "## 🚀 Season 5 is cleared for launch. **TecHacks 5.0** is Season 05 of TecHacks: one **24-hour hackathon, fully in person**, on one stage at Chitkara University, Punjab. Form a crew, pick a track and turn an idea into a working solution in one night, in one room. Learn from mentors, meet like-minded builders and pitch to the judges. TecHacks is a hacker comm…",
-    "caveats": [
-     "Eligibility not stated by the source — check that students can participate",
-     "Free registration per the source — travel, food or stay costs may still apply"
-    ],
-    "reasons": [
-     "Matches your skills: Artificial Intelligence, Git",
-     "Builds your learning goals: Artificial Intelligence",
-     "Themes: AI/ML, Systems/C++, Social good/Health, Open source/Dev tools",
-     "Near you — Rajpura, India",
-     "Free: Free registration — stated on Devfolio (verify)",
-     "Registration closes Dec 31, 2026 (6 days left) · Jan 15 – 16, 2027",
-     "Prize: 5 prize categories listed on MLH (verify)",
-     "Teams of 2–4 members",
-     "Also listed on MLH"
-    ],
-    "score": 74.8,
-    "breakdown": {
-     "skills": 0.475,
-     "relevance": 0.7,
-     "access": 1.0,
-     "cost": 1.0,
-     "timing": 0.95,
-     "beginner": 0.7,
-     "matched_skills": [
-      "Artificial Intelligence",
-      "Git"
-     ],
-     "matched_learning": [
-      "Artificial Intelligence"
-     ],
-     "matched_domains": [
-      "AI/ML",
-      "Systems/C++",
-      "Social good/Health",
-      "Open source/Dev tools"
-     ],
-     "weights": {
-      "skills": 0.34,
-      "relevance": 0.16,
-      "access": 0.22,
-      "cost": 0.12,
-      "timing": 0.09,
-      "beginner": 0.07
-     },
-     "raw_score": 74.8,
-     "multiplier": 1.0,
-     "gates": []
-    },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "unstop:1888850",
@@ -5222,7 +5030,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "unstop:1885153",
@@ -5321,7 +5129,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "unstop:1889657",
@@ -5415,193 +5223,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
-   },
-   {
-    "id": "devfolio:skyvex",
-    "source": "devfolio",
-    "source_label": "Devfolio",
-    "also_on": [],
-    "title": "SKYVEX'27",
-    "org": "",
-    "url": "https://skyvex.devfolio.co/",
-    "apply_url": "https://skyvex.devfolio.co/",
-    "mode": "online",
-    "mode_label": "Online",
-    "location": "Online",
-    "city": "",
-    "region": "",
-    "country": "",
-    "venue": "",
-    "near_me": false,
-    "location_tier": "online",
-    "near_label": "Online — join from anywhere",
-    "location_note": "No travel needed. Check time zone and eligibility on the official page.",
-    "starts_at": "2026-12-15",
-    "ends_at": "2027-01-09",
-    "date_text": "Dec 15, 2026 – Jan 9, 2027",
-    "reg_deadline": "2027-01-09",
-    "deadline": "2027-01-09",
-    "deadline_kind": "registration",
-    "deadline_text": "Registration closes Jan 9, 2027",
-    "days_left": 15,
-    "status": "upcoming",
-    "status_label": "Registration closes Jan 9, 2027 (15 days left)",
-    "cost": "unknown",
-    "cost_label": "Fee not stated",
-    "cost_text": "Fee not stated — verify on the official page",
-    "cost_evidence": "",
-    "fee_amount": null,
-    "fee_currency": "",
-    "prize_text": "",
-    "themes": [
-     "AI",
-     "HealthTech"
-    ],
-    "skills": [],
-    "team_text": "Teams of 2–4 members",
-    "eligibility_text": "",
-    "eligibility_note": "Eligibility not stated — verify students can participate",
-    "description": "- SKYVEX'26 is an online hackathon organized by student council TIT (Technocrats Institute of Technology). It brings teams together for an online coding challenge. - As a team participant, you can put your coding and problem-solving skills into action. Take the next step with a hackathon experience built around the SKYVEX'26 challenge. - Bring your team spi…",
-    "caveats": [
-     "Eligibility not stated by the source — check that students can participate",
-     "Registration fee is not stated by the source — verify on the official page before committing"
-    ],
-    "reasons": [
-     "Matches your skills: Artificial Intelligence",
-     "Builds your learning goals: Artificial Intelligence",
-     "Themes: AI/ML, Cloud/DevOps, Social good/Health, Fintech",
-     "Online — join from anywhere",
-     "Fee not stated — verify on the official page",
-     "Registration closes Jan 9, 2027 (15 days left) · Dec 15, 2026 – Jan 9, 2027",
-     "Teams of 2–4 members"
-    ],
-    "score": 65.1,
-    "breakdown": {
-     "skills": 0.275,
-     "relevance": 0.7,
-     "access": 1.0,
-     "cost": 0.72,
-     "timing": 1.0,
-     "beginner": 0.7,
-     "matched_skills": [
-      "Artificial Intelligence"
-     ],
-     "matched_learning": [
-      "Artificial Intelligence"
-     ],
-     "matched_domains": [
-      "AI/ML",
-      "Cloud/DevOps",
-      "Social good/Health",
-      "Fintech"
-     ],
-     "weights": {
-      "skills": 0.34,
-      "relevance": 0.16,
-      "access": 0.22,
-      "cost": 0.12,
-      "timing": 0.09,
-      "beginner": 0.07
-     },
-     "raw_score": 65.1,
-     "multiplier": 1.0,
-     "gates": []
-    },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
-   },
-   {
-    "id": "devfolio:haxfinity",
-    "source": "devfolio",
-    "source_label": "Devfolio",
-    "also_on": [],
-    "title": "haxfinity",
-    "org": "",
-    "url": "https://haxfinity.devfolio.co/",
-    "apply_url": "https://haxfinity.devfolio.co/",
-    "mode": "offline",
-    "mode_label": "In person",
-    "location": "Myladi, India",
-    "city": "Myladi",
-    "region": "",
-    "country": "India",
-    "venue": "Amal College of Advanced Studies, Nilambur, Myladi, Eranhimangad, Kerala, India",
-    "near_me": true,
-    "location_tier": "near",
-    "near_label": "Near you — Myladi, India",
-    "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
-    "starts_at": "2027-02-04",
-    "ends_at": "2027-02-05",
-    "date_text": "Feb 4 – 5, 2027",
-    "reg_deadline": "2027-01-10",
-    "deadline": "2027-01-10",
-    "deadline_kind": "registration",
-    "deadline_text": "Registration closes Jan 10, 2027",
-    "days_left": 16,
-    "status": "upcoming",
-    "status_label": "Registration closes Jan 10, 2027 (16 days left)",
-    "cost": "unknown",
-    "cost_label": "Fee not stated",
-    "cost_text": "Fee not stated — verify on the official page",
-    "cost_evidence": "",
-    "fee_amount": null,
-    "fee_currency": "",
-    "prize_text": "",
-    "themes": [
-     "FinTech",
-     "AI",
-     "HealthTech"
-    ],
-    "skills": [],
-    "team_text": "Teams of 2–4 members",
-    "eligibility_text": "",
-    "eligibility_note": "Eligibility not stated — verify students can participate",
-    "description": "HAXFINITY — Hack the Infinite The 24-hour hackathon of XTHRON ’27 3 February – 10:30 AM to 4 February Amal College of Advanced Studies (Autonomous), Nilambur, Kerala Prizes:Exciting prizes — details to be announced Team size:2–4 participants Participation: Free Build real solutions, solve meaningful problems, and create something that works. HAXFINITY is a…",
-    "caveats": [
-     "Eligibility not stated by the source — check that students can participate",
-     "Registration fee is not stated by the source — verify on the official page before committing"
-    ],
-    "reasons": [
-     "Matches your skills: Artificial Intelligence",
-     "Builds your learning goals: Artificial Intelligence",
-     "Themes: AI/ML, Social good/Health, Fintech",
-     "Near you — Myladi, India",
-     "Fee not stated — verify on the official page",
-     "Registration closes Jan 10, 2027 (16 days left) · Feb 4 – 5, 2027",
-     "Teams of 2–4 members"
-    ],
-    "score": 65.1,
-    "breakdown": {
-     "skills": 0.275,
-     "relevance": 0.7,
-     "access": 1.0,
-     "cost": 0.72,
-     "timing": 1.0,
-     "beginner": 0.7,
-     "matched_skills": [
-      "Artificial Intelligence"
-     ],
-     "matched_learning": [
-      "Artificial Intelligence"
-     ],
-     "matched_domains": [
-      "AI/ML",
-      "Social good/Health",
-      "Fintech"
-     ],
-     "weights": {
-      "skills": 0.34,
-      "relevance": 0.16,
-      "access": 0.22,
-      "cost": 0.12,
-      "timing": 0.09,
-      "beginner": 0.07
-     },
-     "raw_score": 65.1,
-     "multiplier": 1.0,
-     "gates": []
-    },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "unstop:1886554",
@@ -5695,7 +5317,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "mlh:lnmhacks-9-0",
@@ -5795,7 +5417,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:31905",
@@ -5888,7 +5510,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "unstop:1884563",
@@ -5981,7 +5603,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:32133",
@@ -6073,7 +5695,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "unstop:1888478",
@@ -6162,7 +5784,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "dorahacks:2527",
@@ -6258,7 +5880,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:32134",
@@ -6349,7 +5971,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "unstop:1888781",
@@ -6438,7 +6060,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "unstop:1888814",
@@ -6528,7 +6150,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "unstop:1888373",
@@ -6618,7 +6240,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:31873",
@@ -6707,95 +6329,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
-   },
-   {
-    "id": "devfolio:innerve-11",
-    "source": "devfolio",
-    "source_label": "Devfolio",
-    "also_on": [
-     "MLH"
-    ],
-    "title": "Innerve 11.0",
-    "org": "MLH season 2027",
-    "url": "https://innerve-11.devfolio.co/",
-    "apply_url": "https://www.innerve.tech/",
-    "mode": "offline",
-    "mode_label": "In person",
-    "location": "Pune, India",
-    "city": "Pune",
-    "region": "maharashtra",
-    "country": "India",
-    "venue": "Army Institute of Technology, Alandi Road, Dighi, Pune, Maharashtra, India",
-    "near_me": true,
-    "location_tier": "near",
-    "near_label": "Near you — Pune, India",
-    "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
-    "starts_at": "2027-01-29",
-    "ends_at": "2027-01-30",
-    "date_text": "Jan 29 – 30, 2027",
-    "reg_deadline": "2026-12-30",
-    "deadline": "2026-12-30",
-    "deadline_kind": "registration",
-    "deadline_text": "Registration closes Dec 30, 2026 (5 days left)",
-    "days_left": 5,
-    "status": "closing_soon",
-    "status_label": "Registration closes Dec 30, 2026 (5 days left)",
-    "cost": "free",
-    "cost_label": "Free",
-    "cost_text": "Free registration — stated on Devfolio (verify)",
-    "cost_evidence": "all hackathon finalists. Zero Registration Fee Completely free for all participants, ensuring accessibility and",
-    "fee_amount": null,
-    "fee_currency": "",
-    "prize_text": "5 prize categories listed on MLH (verify)",
-    "themes": [
-     "No Restrictions"
-    ],
-    "skills": [],
-    "team_text": "Teams of 2–4 members",
-    "eligibility_text": "",
-    "eligibility_note": "Eligibility not stated — verify students can participate",
-    "description": "**Innerve 11** stands as **India’s Largest Student-Driven Hackathon**, proudly organized by the AIT Open Source Software Club at the prestigious **Army Institute of Technology (AIT), Pune**. This flagship innovation festival is dedicated to fueling creativity, empowering problem-solving, and fostering collaboration among the brightest student innovators acr…",
-    "caveats": [
-     "Eligibility not stated by the source — check that students can participate",
-     "Free registration per the source — travel, food or stay costs may still apply"
-    ],
-    "reasons": [
-     "No direct overlap with your recorded skills — explore if the theme interests you",
-     "Themes: Open source/Dev tools",
-     "Near you — Pune, India",
-     "Free: Free registration — stated on Devfolio (verify)",
-     "Registration closes Dec 30, 2026 (5 days left) · Jan 29 – 30, 2027",
-     "Prize: 5 prize categories listed on MLH (verify)",
-     "Teams of 2–4 members",
-     "Also listed on MLH"
-    ],
-    "score": 51.3,
-    "breakdown": {
-     "skills": 0.0,
-     "relevance": 0.133,
-     "access": 1.0,
-     "cost": 1.0,
-     "timing": 0.95,
-     "beginner": 0.95,
-     "matched_skills": [],
-     "matched_learning": [],
-     "matched_domains": [
-      "Open source/Dev tools"
-     ],
-     "weights": {
-      "skills": 0.34,
-      "relevance": 0.16,
-      "access": 0.22,
-      "cost": 0.12,
-      "timing": 0.09,
-      "beginner": 0.07
-     },
-     "raw_score": 51.3,
-     "multiplier": 1.0,
-     "gates": []
-    },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:32372",
@@ -6883,91 +6417,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
-   },
-   {
-    "id": "devfolio:electrothon-9",
-    "source": "devfolio",
-    "source_label": "Devfolio",
-    "also_on": [],
-    "title": "Electrothon 9.0",
-    "org": "",
-    "url": "https://electrothon-9.devfolio.co/",
-    "apply_url": "https://electrothon-9.devfolio.co/",
-    "mode": "offline",
-    "mode_label": "In person",
-    "location": "Hamirpur, India",
-    "city": "Hamirpur",
-    "region": "",
-    "country": "India",
-    "venue": "National Institute of Technology, Hamirpur (NIT - Hamirpur), NIT, Hamirpur, Himachal Pradesh, India",
-    "near_me": true,
-    "location_tier": "near",
-    "near_label": "Near you — Hamirpur, India",
-    "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
-    "starts_at": "2027-03-05",
-    "ends_at": "2027-03-07",
-    "date_text": "Mar 5 – 7, 2027",
-    "reg_deadline": "2027-01-15",
-    "deadline": "2027-01-15",
-    "deadline_kind": "registration",
-    "deadline_text": "Registration closes Jan 15, 2027",
-    "days_left": 21,
-    "status": "upcoming",
-    "status_label": "Registration closes Jan 15, 2027 (21 days left)",
-    "cost": "free",
-    "cost_label": "Free",
-    "cost_text": "Free registration — stated on Devfolio (verify)",
-    "cost_evidence": ". No, the event is absolutely free to attend! Yes, food and accommodation will be provided to",
-    "fee_amount": null,
-    "fee_currency": "",
-    "prize_text": "",
-    "themes": [
-     "No Restrictions"
-    ],
-    "skills": [],
-    "team_text": "Teams of 2–4 members",
-    "eligibility_text": "",
-    "eligibility_note": "Eligibility not stated — verify students can participate",
-    "description": "Beyond the torii gates, the mist lifts over a mountain road lit by lanterns. Somewhere below, a blacksmith's hammer rings out in the dark, and the first sparks of a new Electrothon fly. This is the Kintsugi of Paragons. The ronin are gathering. Coders with nothing but a laptop and a stubborn idea, hardware hackers with soldering irons drawn like katanas, de…",
-    "caveats": [
-     "Eligibility not stated by the source — check that students can participate",
-     "Free registration per the source — travel, food or stay costs may still apply"
-    ],
-    "reasons": [
-     "No direct overlap with your recorded skills — explore if the theme interests you",
-     "Themes: Systems/C++",
-     "Near you — Hamirpur, India",
-     "Free: Free registration — stated on Devfolio (verify)",
-     "Registration closes Jan 15, 2027 (21 days left) · Mar 5 – 7, 2027",
-     "Teams of 2–4 members"
-    ],
-    "score": 49.3,
-    "breakdown": {
-     "skills": 0.0,
-     "relevance": 0.133,
-     "access": 1.0,
-     "cost": 1.0,
-     "timing": 1.0,
-     "beginner": 0.6,
-     "matched_skills": [],
-     "matched_learning": [],
-     "matched_domains": [
-      "Systems/C++"
-     ],
-     "weights": {
-      "skills": 0.34,
-      "relevance": 0.16,
-      "access": 0.22,
-      "cost": 0.12,
-      "timing": 0.09,
-      "beginner": 0.07
-     },
-     "raw_score": 49.3,
-     "multiplier": 1.0,
-     "gates": []
-    },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "devpost:31734",
@@ -7054,91 +6504,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
-   },
-   {
-    "id": "devfolio:doubleslash5",
-    "source": "devfolio",
-    "source_label": "Devfolio",
-    "also_on": [],
-    "title": "doubleSlash 5.0",
-    "org": "",
-    "url": "https://doubleslash5.devfolio.co/",
-    "apply_url": "https://doubleslash5.devfolio.co/",
-    "mode": "offline",
-    "mode_label": "In person",
-    "location": "Bidhannagar, India",
-    "city": "Bidhannagar",
-    "region": "",
-    "country": "India",
-    "venue": "School of Mobile Computing & Communication, LB Block, Sector 3, Bidhannagar, Kolkata, West Bengal, India",
-    "near_me": true,
-    "location_tier": "near",
-    "near_label": "Near you — Bidhannagar, India",
-    "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
-    "starts_at": "2027-02-27",
-    "ends_at": "2027-02-28",
-    "date_text": "Feb 27 – 28, 2027",
-    "reg_deadline": "2027-01-15",
-    "deadline": "2027-01-15",
-    "deadline_kind": "registration",
-    "deadline_text": "Registration closes Jan 15, 2027",
-    "days_left": 21,
-    "status": "upcoming",
-    "status_label": "Registration closes Jan 15, 2027 (21 days left)",
-    "cost": "unknown",
-    "cost_label": "Fee not stated",
-    "cost_text": "Fee not stated — verify on the official page",
-    "cost_evidence": "",
-    "fee_amount": null,
-    "fee_currency": "",
-    "prize_text": "",
-    "themes": [
-     "No Restrictions"
-    ],
-    "skills": [],
-    "team_text": "Teams of 3–4 members",
-    "eligibility_text": "",
-    "eligibility_note": "Eligibility not stated — verify students can participate",
-    "description": "IEEE Jadavpur University Student Branch Presents the 5th edition of our flagship hackathon - doubleSlash 5.0. Whether you are just a beginner, or a seasoned developer, // 5.0 provides you with one of the best hackathon environments, in one of the most premier institutes of the country. Register Now!",
-    "caveats": [
-     "Eligibility not stated by the source — check that students can participate",
-     "Registration fee is not stated by the source — verify on the official page before committing"
-    ],
-    "reasons": [
-     "No direct overlap with your recorded skills — explore if the theme interests you",
-     "Themes: Mobile",
-     "Near you — Bidhannagar, India",
-     "Fee not stated — verify on the official page",
-     "Registration closes Jan 15, 2027 (21 days left) · Feb 27 – 28, 2027",
-     "Teams of 3–4 members"
-    ],
-    "score": 48.4,
-    "breakdown": {
-     "skills": 0.0,
-     "relevance": 0.133,
-     "access": 1.0,
-     "cost": 0.72,
-     "timing": 1.0,
-     "beginner": 0.95,
-     "matched_skills": [],
-     "matched_learning": [],
-     "matched_domains": [
-      "Mobile"
-     ],
-     "weights": {
-      "skills": 0.34,
-      "relevance": 0.16,
-      "access": 0.22,
-      "cost": 0.12,
-      "timing": 0.09,
-      "beginner": 0.07
-     },
-     "raw_score": 48.4,
-     "multiplier": 1.0,
-     "gates": []
-    },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "mlh:defy-27",
@@ -7221,7 +6587,90 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
+   },
+   {
+    "id": "mlh:techacks-5-0",
+    "source": "mlh",
+    "source_label": "MLH",
+    "also_on": [],
+    "title": "Techacks 5.0",
+    "org": "MLH season 2027",
+    "url": "https://www.mlh.com/events/techacks-5-0",
+    "apply_url": "https://techacks.tech",
+    "mode": "offline",
+    "mode_label": "In person",
+    "location": "Rajpura, Punjab, India",
+    "city": "Rajpura",
+    "region": "Punjab",
+    "country": "India",
+    "venue": "Rajpura, Punjab",
+    "near_me": true,
+    "location_tier": "near",
+    "near_label": "Near you — Rajpura, India",
+    "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
+    "starts_at": "2027-01-15",
+    "ends_at": "2027-01-16",
+    "date_text": "Jan 15 – 16, 2027",
+    "reg_deadline": null,
+    "deadline": "2027-01-15",
+    "deadline_kind": "event start",
+    "deadline_text": "Starts Jan 15, 2027",
+    "days_left": 21,
+    "status": "upcoming",
+    "status_label": "Starts Jan 15, 2027 (21 days left)",
+    "cost": "unknown",
+    "cost_label": "Fee not stated",
+    "cost_text": "Fee not stated — verify on the official page",
+    "cost_evidence": "",
+    "fee_amount": null,
+    "fee_currency": "",
+    "prize_text": "5 prize categories listed on MLH (verify)",
+    "themes": [],
+    "skills": [],
+    "team_text": "",
+    "eligibility_text": "",
+    "eligibility_note": "Eligibility not stated — verify students can participate",
+    "description": "Prize categories: Best Use of Gemini API, Best Use of Entire, Best Use of Solana, Best Use of DigitalOcean, Best Use of Snowflake API",
+    "caveats": [
+     "Eligibility not stated by the source — check that students can participate",
+     "Registration fee is not stated by the source — verify on the official page before committing"
+    ],
+    "reasons": [
+     "No direct overlap with your recorded skills — explore if the theme interests you",
+     "Themes: Web/full-stack, Web3/Blockchain",
+     "Near you — Rajpura, India",
+     "Fee not stated — verify on the official page",
+     "Starts Jan 15, 2027 (21 days left) · Jan 15 – 16, 2027",
+     "Prize: 5 prize categories listed on MLH (verify)"
+    ],
+    "score": 48.1,
+    "breakdown": {
+     "skills": 0.0,
+     "relevance": 0.267,
+     "access": 1.0,
+     "cost": 0.72,
+     "timing": 1.0,
+     "beginner": 0.6,
+     "matched_skills": [],
+     "matched_learning": [],
+     "matched_domains": [
+      "Web/full-stack",
+      "Web3/Blockchain"
+     ],
+     "weights": {
+      "skills": 0.34,
+      "relevance": 0.16,
+      "access": 0.22,
+      "cost": 0.12,
+      "timing": 0.09,
+      "beginner": 0.07
+     },
+     "raw_score": 48.1,
+     "multiplier": 1.0,
+     "gates": []
+    },
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "unstop:1874525",
@@ -7307,7 +6756,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "unstop:1888216",
@@ -7392,7 +6841,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "unstop:1887398",
@@ -7477,361 +6926,31 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
-    "id": "devfolio:hacksprint-3",
-    "source": "devfolio",
-    "source_label": "Devfolio",
+    "id": "dorahacks:2541",
+    "source": "dorahacks",
+    "source_label": "DoraHacks",
     "also_on": [],
-    "title": "Hacksprint 3.0",
-    "org": "",
-    "url": "https://hacksprint-3.devfolio.co/",
-    "apply_url": "https://hacksprint-3.devfolio.co/",
-    "mode": "hybrid",
-    "mode_label": "Hybrid",
-    "location": "Karpagam Academy of Higher Education (KAHE), Coimbatore, Tamil Nadu, India",
+    "title": "Solieum - Solana Layer2 Testnet Builder Bounty",
+    "org": "Solieum",
+    "url": "https://dorahacks.io/hackathon/solieum-testnet-bounty",
+    "apply_url": "https://dorahacks.io/hackathon/solieum-testnet-bounty",
+    "mode": "online",
+    "mode_label": "Online",
+    "location": "Online",
     "city": "",
     "region": "",
-    "country": "India",
-    "venue": "Karpagam Academy of Higher Education (KAHE), Coimbatore, Tamil Nadu",
-    "near_me": true,
-    "location_tier": "near",
-    "near_label": "Near you — Karpagam Academy of Higher Education (KAHE), Coimbatore, Tamil Nadu, India",
-    "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
-    "starts_at": "2027-02-05",
-    "ends_at": "2027-02-06",
-    "date_text": "Feb 5 – 6, 2027",
-    "reg_deadline": "2026-12-28",
-    "deadline": "2026-12-28",
-    "deadline_kind": "registration",
-    "deadline_text": "Registration closes Dec 28, 2026 (3 days left)",
-    "days_left": 3,
-    "status": "closing_soon",
-    "status_label": "Registration closes Dec 28, 2026 (3 days left)",
-    "cost": "free",
-    "cost_label": "Free",
-    "cost_text": "Free registration — stated on Devfolio (verify)",
-    "cost_evidence": "rs - Team Size: 2–5 members - Registration Fee: Free - Application Deadline: 28 December 2026 - Final-",
-    "fee_amount": null,
-    "fee_currency": "",
-    "prize_text": "",
-    "themes": [
-     "No Restrictions"
-    ],
-    "skills": [],
-    "team_text": "Teams of 2–5 members",
-    "eligibility_text": "",
-    "eligibility_note": "Eligibility not stated — verify students can participate",
-    "description": "Build Bold. Ride Beyond. ## About HackSprint 3.0 HackSprint 3.0 is a **National-Level, 36-Hour Hackathon** organized by the Department of Computer Science and Engineering, Karpagam Academy of Higher Education (KAHE), Coimbatore, in collaboration with the **Metaverse Association**. It brings together passionate developers, designers, problem-solvers, and inn…",
-    "caveats": [
-     "Eligibility not stated by the source — check that students can participate",
-     "Free registration per the source — travel, food or stay costs may still apply"
-    ],
-    "reasons": [
-     "No direct overlap with your recorded skills — explore if the theme interests you",
-     "Themes: Social good/Health",
-     "Hybrid · Near you — Karpagam Academy of Higher Education (KAHE), Coimbatore, Tamil Nadu, India",
-     "Free: Free registration — stated on Devfolio (verify)",
-     "Registration closes Dec 28, 2026 (3 days left) · Feb 5 – 6, 2027",
-     "Teams of 2–5 members"
-    ],
-    "score": 47.8,
-    "breakdown": {
-     "skills": 0.0,
-     "relevance": 0.133,
-     "access": 0.95,
-     "cost": 1.0,
-     "timing": 0.95,
-     "beginner": 0.6,
-     "matched_skills": [],
-     "matched_learning": [],
-     "matched_domains": [
-      "Social good/Health"
-     ],
-     "weights": {
-      "skills": 0.34,
-      "relevance": 0.16,
-      "access": 0.22,
-      "cost": 0.12,
-      "timing": 0.09,
-      "beginner": 0.07
-     },
-     "raw_score": 47.8,
-     "multiplier": 1.0,
-     "gates": []
-    },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
-   },
-   {
-    "id": "devfolio:flat-hack",
-    "source": "devfolio",
-    "source_label": "Devfolio",
-    "also_on": [],
-    "title": "Flat Hack",
-    "org": "",
-    "url": "https://flat-hack.devfolio.co/",
-    "apply_url": "https://flat-hack.devfolio.co/",
-    "mode": "offline",
-    "mode_label": "In person",
-    "location": "Noida, India",
-    "city": "Noida",
-    "region": "",
-    "country": "India",
-    "venue": "Noida, Uttar Pradesh, India",
-    "near_me": true,
-    "location_tier": "near",
-    "near_label": "Near you — Noida, India",
-    "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
-    "starts_at": "2027-01-09",
-    "ends_at": "2027-01-10",
-    "date_text": "Jan 9 – 10, 2027",
-    "reg_deadline": "2027-01-06",
-    "deadline": "2027-01-06",
-    "deadline_kind": "registration",
-    "deadline_text": "Registration closes Jan 6, 2027",
-    "days_left": 12,
-    "status": "upcoming",
-    "status_label": "Registration closes Jan 6, 2027 (12 days left)",
-    "cost": "unknown",
-    "cost_label": "Fee not stated",
-    "cost_text": "Fee not stated — verify on the official page",
-    "cost_evidence": "",
-    "fee_amount": null,
-    "fee_currency": "",
-    "prize_text": "",
-    "themes": [
-     "No Restrictions"
-    ],
-    "skills": [],
-    "team_text": "Teams of 2–2 members",
-    "eligibility_text": "",
-    "eligibility_note": "Eligibility not stated — verify students can participate",
-    "description": "Most hackathons are a scam. You build for two days, pitch to judges, and go home with a certificate and zero rupees. Flat Hack is the opposite. 12 builders. 6 teams of 2. One flat in Noida. 36 hours, livestreamed. No judges. No pitch decks. No demo day theatre. The only metric is real revenue. The first team to make $100 in verified revenue wins a GPU worth…",
-    "caveats": [
-     "Eligibility not stated by the source — check that students can participate",
-     "Registration fee is not stated by the source — verify on the official page before committing"
-    ],
-    "reasons": [
-     "No direct overlap with your recorded skills — explore if the theme interests you",
-     "Themes: Fintech",
-     "Near you — Noida, India",
-     "Fee not stated — verify on the official page",
-     "Registration closes Jan 6, 2027 (12 days left) · Jan 9 – 10, 2027",
-     "Teams of 2–2 members"
-    ],
-    "score": 47.7,
-    "breakdown": {
-     "skills": 0.0,
-     "relevance": 0.133,
-     "access": 1.0,
-     "cost": 0.72,
-     "timing": 1.0,
-     "beginner": 0.85,
-     "matched_skills": [],
-     "matched_learning": [],
-     "matched_domains": [
-      "Fintech"
-     ],
-     "weights": {
-      "skills": 0.34,
-      "relevance": 0.16,
-      "access": 0.22,
-      "cost": 0.12,
-      "timing": 0.09,
-      "beginner": 0.07
-     },
-     "raw_score": 47.7,
-     "multiplier": 1.0,
-     "gates": []
-    },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
-   },
-   {
-    "id": "devfolio:startup-sengal-2026",
-    "source": "devfolio",
-    "source_label": "Devfolio",
-    "also_on": [],
-    "title": "Startup Sengal 2027",
-    "org": "",
-    "url": "https://startup-sengal-2026.devfolio.co/",
-    "apply_url": "https://startup-sengal-2026.devfolio.co/",
-    "mode": "offline",
-    "mode_label": "In person",
-    "location": "Chennai, India",
-    "city": "Chennai",
-    "region": "",
-    "country": "India",
-    "venue": "SRM Institute Of Science And Technology, Bharathi Salai, Ramapuram, Chennai, Tamil Nadu, India",
-    "near_me": true,
-    "location_tier": "near",
-    "near_label": "Near you — Chennai, India",
-    "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
-    "starts_at": "2027-01-06",
-    "ends_at": "2027-01-07",
-    "date_text": "Jan 6 – 7, 2027",
-    "reg_deadline": "2027-01-03",
-    "deadline": "2027-01-03",
-    "deadline_kind": "registration",
-    "deadline_text": "Registration closes Jan 3, 2027",
-    "days_left": 9,
-    "status": "upcoming",
-    "status_label": "Registration closes Jan 3, 2027 (9 days left)",
-    "cost": "unknown",
-    "cost_label": "Fee not stated",
-    "cost_text": "Fee not stated — verify on the official page",
-    "cost_evidence": "",
-    "fee_amount": null,
-    "fee_currency": "",
-    "prize_text": "",
-    "themes": [
-     "No Restrictions"
-    ],
-    "skills": [],
-    "team_text": "Teams of 2–4 members",
-    "eligibility_text": "",
-    "eligibility_note": "Listing mentions “for students” — verify the exact criteria",
-    "description": "**🚀 Calling All Innovators of SRMIST SEAD, Chennai Ramapuram!** *Have an idea? Turn it into reality! Take your first step into the startup ecosystem! 🌟* **Presenting Startup Sengal 2027; A 24-Hour Idea-Level Startup Hackathon!** *Open exclusively to students of SRM IST SEAD (1st to 5th Year), organised by SRM Chennai Ramapuram e-Cell.* *** **Startup Sengal…",
-    "caveats": [
-     "Registration fee is not stated by the source — verify on the official page before committing"
-    ],
-    "reasons": [
-     "No direct overlap with your recorded skills — explore if the theme interests you",
-     "Near you — Chennai, India",
-     "Fee not stated — verify on the official page",
-     "Registration closes Jan 3, 2027 (9 days left) · Jan 6 – 7, 2027",
-     "Teams of 2–4 members"
-    ],
-    "score": 46.3,
-    "breakdown": {
-     "skills": 0.0,
-     "relevance": 0.0,
-     "access": 1.0,
-     "cost": 0.72,
-     "timing": 1.0,
-     "beginner": 0.95,
-     "matched_skills": [],
-     "matched_learning": [],
-     "matched_domains": [],
-     "weights": {
-      "skills": 0.34,
-      "relevance": 0.16,
-      "access": 0.22,
-      "cost": 0.12,
-      "timing": 0.09,
-      "beginner": 0.07
-     },
-     "raw_score": 46.3,
-     "multiplier": 1.0,
-     "gates": []
-    },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
-   },
-   {
-    "id": "devfolio:devnexus-3",
-    "source": "devfolio",
-    "source_label": "Devfolio",
-    "also_on": [],
-    "title": "DevNexus Vidisha",
-    "org": "",
-    "url": "https://devnexus-3.devfolio.co/",
-    "apply_url": "https://devnexus-3.devfolio.co/",
-    "mode": "offline",
-    "mode_label": "In person",
-    "location": "Vidisha, India",
-    "city": "Vidisha",
-    "region": "",
-    "country": "India",
-    "venue": "V V NATU COMPUTER CENTER, SATI Campus, Vidisha, Madhya Pradesh, India",
-    "near_me": true,
-    "location_tier": "near",
-    "near_label": "Near you — Vidisha, India",
-    "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
-    "starts_at": "2027-01-24",
-    "ends_at": "2027-01-24",
-    "date_text": "Jan 24, 2027",
-    "reg_deadline": "2027-01-15",
-    "deadline": "2027-01-15",
-    "deadline_kind": "registration",
-    "deadline_text": "Registration closes Jan 15, 2027",
-    "days_left": 21,
-    "status": "upcoming",
-    "status_label": "Registration closes Jan 15, 2027 (21 days left)",
-    "cost": "unknown",
-    "cost_label": "Fee not stated",
-    "cost_text": "Fee not stated — verify on the official page",
-    "cost_evidence": "",
-    "fee_amount": null,
-    "fee_currency": "",
-    "prize_text": "",
-    "themes": [
-     "No Restrictions"
-    ],
-    "skills": [],
-    "team_text": "Teams of 1–4 members",
-    "eligibility_text": "",
-    "eligibility_note": "Listing mentions “university students” — verify the exact criteria",
-    "description": "# DEVNEXUS **Connecting developers and innovation** DEVNEXUS is a 6-hour hackathon organized by SATI Coding Club, primarily aimed at university students who are passionate about technology, creativity, and innovation. The event is designed to empower students by providing them with a platform to enhance their technical skills, develop problem-solving abilit…",
-    "caveats": [
-     "Registration fee is not stated by the source — verify on the official page before committing"
-    ],
-    "reasons": [
-     "No direct overlap with your recorded skills — explore if the theme interests you",
-     "Near you — Vidisha, India",
-     "Fee not stated — verify on the official page",
-     "Registration closes Jan 15, 2027 (21 days left) · Jan 24, 2027",
-     "Teams of 1–4 members"
-    ],
-    "score": 46.3,
-    "breakdown": {
-     "skills": 0.0,
-     "relevance": 0.0,
-     "access": 1.0,
-     "cost": 0.72,
-     "timing": 1.0,
-     "beginner": 0.95,
-     "matched_skills": [],
-     "matched_learning": [],
-     "matched_domains": [],
-     "weights": {
-      "skills": 0.34,
-      "relevance": 0.16,
-      "access": 0.22,
-      "cost": 0.12,
-      "timing": 0.09,
-      "beginner": 0.07
-     },
-     "raw_score": 46.3,
-     "multiplier": 1.0,
-     "gates": []
-    },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
-   },
-   {
-    "id": "devfolio:makeathon-9",
-    "source": "devfolio",
-    "source_label": "Devfolio",
-    "also_on": [
-     "MLH"
-    ],
-    "title": "Makeathon 9.0",
-    "org": "MLH season 2027",
-    "url": "https://makeathon-9.devfolio.co/",
-    "apply_url": "https://makeathon9.mlsctiet.com/",
-    "mode": "offline",
-    "mode_label": "In person",
-    "location": "Patiala, India",
-    "city": "Patiala",
-    "region": "Punjab",
-    "country": "India",
-    "venue": "Thapar Institute of Engineering & Technology, Bhadson Road, Patiala, Punjab, India",
-    "near_me": true,
-    "location_tier": "near",
-    "near_label": "Near you — Patiala, India",
-    "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
-    "starts_at": "2027-01-30",
-    "ends_at": "2027-01-31",
-    "date_text": "Jan 30 – 31, 2027",
+    "country": "",
+    "venue": "",
+    "near_me": false,
+    "location_tier": "online",
+    "near_label": "Online — join from anywhere",
+    "location_note": "No travel needed. Check time zone and eligibility on the official page.",
+    "starts_at": "2026-12-23",
+    "ends_at": "2027-01-25",
+    "date_text": "Dec 23, 2026 – Jan 25, 2027",
     "reg_deadline": "2027-01-05",
     "deadline": "2027-01-05",
     "deadline_kind": "registration",
@@ -7845,119 +6964,46 @@
     "cost_evidence": "",
     "fee_amount": null,
     "fee_currency": "",
-    "prize_text": "5 prize categories listed on MLH (verify)",
+    "prize_text": "300 USD prize/bonus pool listed on DoraHacks (verify)",
     "themes": [
-     "No Restrictions"
+     "Blockchain",
+     "Layer 2",
+     "Developer Tools",
+     "Testnet",
+     "Solana",
+     "Solieum"
     ],
     "skills": [],
-    "team_text": "Teams of 2–4 members",
-    "eligibility_text": "",
-    "eligibility_note": "Listing mentions “undergraduate students” — verify the exact criteria",
-    "description": "Now in its ninth edition, **MAKEATHON 9.0** is the flagship hackathon of the Microsoft Learn Student Chapter. It brings together developers, designers, and problem solvers from across the country to turn ideas into working solutions. Through a focused 24-hour building experience, participants will explore real-world challenges and demonstrate what they can…",
-    "caveats": [
-     "Registration fee is not stated by the source — verify on the official page before committing"
-    ],
-    "reasons": [
-     "No direct overlap with your recorded skills — explore if the theme interests you",
-     "Near you — Patiala, India",
-     "Fee not stated — verify on the official page",
-     "Registration closes Jan 5, 2027 (11 days left) · Jan 30 – 31, 2027",
-     "Prize: 5 prize categories listed on MLH (verify)",
-     "Teams of 2–4 members",
-     "Also listed on MLH"
-    ],
-    "score": 44.5,
-    "breakdown": {
-     "skills": 0.0,
-     "relevance": 0.0,
-     "access": 1.0,
-     "cost": 0.72,
-     "timing": 1.0,
-     "beginner": 0.7,
-     "matched_skills": [],
-     "matched_learning": [],
-     "matched_domains": [],
-     "weights": {
-      "skills": 0.34,
-      "relevance": 0.16,
-      "access": 0.22,
-      "cost": 0.12,
-      "timing": 0.09,
-      "beginner": 0.07
-     },
-     "raw_score": 44.5,
-     "multiplier": 1.0,
-     "gates": []
-    },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
-   },
-   {
-    "id": "devfolio:peakhacks-2027",
-    "source": "devfolio",
-    "source_label": "Devfolio",
-    "also_on": [],
-    "title": "PeakHacks 2027",
-    "org": "",
-    "url": "https://peakhacks-2027.devfolio.co/",
-    "apply_url": "https://peakhacks-2027.devfolio.co/",
-    "mode": "offline",
-    "mode_label": "In person",
-    "location": "Hamirpur, India",
-    "city": "Hamirpur",
-    "region": "",
-    "country": "India",
-    "venue": "Hamirpur, Himachal Pradesh, India",
-    "near_me": true,
-    "location_tier": "near",
-    "near_label": "Near you — Hamirpur, India",
-    "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
-    "starts_at": "2027-01-16",
-    "ends_at": "2027-01-17",
-    "date_text": "Jan 16 – 17, 2027",
-    "reg_deadline": "2027-01-10",
-    "deadline": "2027-01-10",
-    "deadline_kind": "registration",
-    "deadline_text": "Registration closes Jan 10, 2027",
-    "days_left": 16,
-    "status": "upcoming",
-    "status_label": "Registration closes Jan 10, 2027 (16 days left)",
-    "cost": "unknown",
-    "cost_label": "Fee not stated",
-    "cost_text": "Fee not stated — verify on the official page",
-    "cost_evidence": "",
-    "fee_amount": null,
-    "fee_currency": "",
-    "prize_text": "",
-    "themes": [
-     "No Restrictions"
-    ],
-    "skills": [],
-    "team_text": "Teams of 2–4 members",
+    "team_text": "",
     "eligibility_text": "",
     "eligibility_note": "Eligibility not stated — verify students can participate",
-    "description": "The theme of PeakHacks 2027 is \"Build for the Hills\": technology that solves real problems for our campus, for Himachal Pradesh and for communities like it. Every team works in one of five tracks, on a problem statement set by a partner or the institute, or on its own idea within the track.",
+    "description": "[]",
     "caveats": [
      "Eligibility not stated by the source — check that students can participate",
      "Registration fee is not stated by the source — verify on the official page before committing"
     ],
     "reasons": [
      "No direct overlap with your recorded skills — explore if the theme interests you",
-     "Near you — Hamirpur, India",
+     "Themes: Open source/Dev tools, Web3/Blockchain",
+     "Online — join from anywhere",
      "Fee not stated — verify on the official page",
-     "Registration closes Jan 10, 2027 (16 days left) · Jan 16 – 17, 2027",
-     "Teams of 2–4 members"
+     "Registration closes Jan 5, 2027 (11 days left) · Dec 23, 2026 – Jan 25, 2027",
+     "Prize: 300 USD prize/bonus pool listed on DoraHacks (verify)"
     ],
-    "score": 44.5,
+    "score": 47.8,
     "breakdown": {
      "skills": 0.0,
-     "relevance": 0.0,
+     "relevance": 0.267,
      "access": 1.0,
      "cost": 0.72,
      "timing": 1.0,
-     "beginner": 0.7,
+     "beginner": 0.55,
      "matched_skills": [],
      "matched_learning": [],
-     "matched_domains": [],
+     "matched_domains": [
+      "Open source/Dev tools",
+      "Web3/Blockchain"
+     ],
      "weights": {
       "skills": 0.34,
       "relevance": 0.16,
@@ -7966,160 +7012,84 @@
       "timing": 0.09,
       "beginner": 0.07
      },
-     "raw_score": 44.5,
+     "raw_score": 47.8,
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
-    "id": "devfolio:convergence2027",
-    "source": "devfolio",
-    "source_label": "Devfolio",
+    "id": "devpost:32430",
+    "source": "devpost",
+    "source_label": "Devpost",
     "also_on": [],
-    "title": "Convergence-1.0",
-    "org": "",
-    "url": "https://convergence2027.devfolio.co/",
-    "apply_url": "https://convergence2027.devfolio.co/",
-    "mode": "offline",
-    "mode_label": "In person",
-    "location": "Kalyani, India",
-    "city": "Kalyani",
-    "region": "",
-    "country": "India",
-    "venue": "JIS College of Engineering, Barrackpore - Kalyani Expressway, Block A5, Block A, Kalyani, West Bengal, India",
-    "near_me": true,
-    "location_tier": "near",
-    "near_label": "Near you — Kalyani, India",
-    "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
-    "starts_at": "2027-02-05",
-    "ends_at": "2027-02-06",
-    "date_text": "Feb 5 – 6, 2027",
-    "reg_deadline": "2027-01-15",
-    "deadline": "2027-01-15",
-    "deadline_kind": "registration",
-    "deadline_text": "Registration closes Jan 15, 2027",
-    "days_left": 21,
-    "status": "upcoming",
-    "status_label": "Registration closes Jan 15, 2027 (21 days left)",
-    "cost": "unknown",
-    "cost_label": "Fee not stated",
-    "cost_text": "Fee not stated — verify on the official page",
-    "cost_evidence": "",
-    "fee_amount": null,
-    "fee_currency": "",
-    "prize_text": "",
-    "themes": [
-     "No Restrictions"
-    ],
-    "skills": [],
-    "team_text": "Teams of 2–4 members",
-    "eligibility_text": "",
-    "eligibility_note": "Eligibility not stated — verify students can participate",
-    "description": "# **Welcome to Convergence 1.0** More than a hackathon. A Titan-level mission. Convergence 1.0 is the flagship 36-hour in-person hackathon organized by the **Coding Club JISCE** at **JIS College of Engineering, Kalyani**. Inspired by the bold, high-energy world of the Teen Titans, Convergence 1.0 brings together builders, designers, hackers, and creators un…",
-    "caveats": [
-     "Eligibility not stated by the source — check that students can participate",
-     "Registration fee is not stated by the source — verify on the official page before committing"
-    ],
-    "reasons": [
-     "No direct overlap with your recorded skills — explore if the theme interests you",
-     "Near you — Kalyani, India",
-     "Fee not stated — verify on the official page",
-     "Registration closes Jan 15, 2027 (21 days left) · Feb 5 – 6, 2027",
-     "Teams of 2–4 members"
-    ],
-    "score": 44.5,
-    "breakdown": {
-     "skills": 0.0,
-     "relevance": 0.0,
-     "access": 1.0,
-     "cost": 0.72,
-     "timing": 1.0,
-     "beginner": 0.7,
-     "matched_skills": [],
-     "matched_learning": [],
-     "matched_domains": [],
-     "weights": {
-      "skills": 0.34,
-      "relevance": 0.16,
-      "access": 0.22,
-      "cost": 0.12,
-      "timing": 0.09,
-      "beginner": 0.07
-     },
-     "raw_score": 44.5,
-     "multiplier": 1.0,
-     "gates": []
-    },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
-   },
-   {
-    "id": "devfolio:goa-buildathon",
-    "source": "devfolio",
-    "source_label": "Devfolio",
-    "also_on": [],
-    "title": "GOA BUILDATHON 27",
-    "org": "",
-    "url": "https://goa-buildathon.devfolio.co/",
-    "apply_url": "https://goa-buildathon.devfolio.co/",
-    "mode": "offline",
-    "mode_label": "In person",
-    "location": "Goa, India",
+    "title": "AQX Sports Analytics Data Bowl 5.0",
+    "org": "Devpost",
+    "url": "https://aqxanalyticsfive.devpost.com/",
+    "apply_url": "https://aqxanalyticsfive.devpost.com/",
+    "mode": "online",
+    "mode_label": "Online",
+    "location": "Online",
     "city": "",
     "region": "",
-    "country": "India",
-    "venue": "Goa, India",
-    "near_me": true,
-    "location_tier": "near",
-    "near_label": "Near you — Goa, India",
-    "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
-    "starts_at": "2027-01-16",
-    "ends_at": "2027-01-17",
-    "date_text": "Jan 16 – 17, 2027",
-    "reg_deadline": "2026-12-31",
-    "deadline": "2026-12-31",
-    "deadline_kind": "registration",
-    "deadline_text": "Registration closes Dec 31, 2026 (6 days left)",
-    "days_left": 6,
-    "status": "closing_soon",
-    "status_label": "Registration closes Dec 31, 2026 (6 days left)",
+    "country": "",
+    "venue": "",
+    "near_me": false,
+    "location_tier": "online",
+    "near_label": "Online — join from anywhere",
+    "location_note": "No travel needed. Check time zone and eligibility on the official page.",
+    "starts_at": "2026-12-20",
+    "ends_at": "2027-01-05",
+    "date_text": "Dec 20, 2026 – Jan 5, 2027",
+    "reg_deadline": null,
+    "deadline": "2027-01-05",
+    "deadline_kind": "submission",
+    "deadline_text": "Submission closes Jan 5, 2027",
+    "days_left": 11,
+    "status": "in_progress",
+    "status_label": "In progress — submission closes Jan 5, 2027 (11 days left)",
     "cost": "unknown",
     "cost_label": "Fee not stated",
     "cost_text": "Fee not stated — verify on the official page",
     "cost_evidence": "",
     "fee_amount": null,
     "fee_currency": "",
-    "prize_text": "",
+    "prize_text": "No cash prize listed on Devpost",
     "themes": [
-     "No Restrictions"
+     "Beginner Friendly",
+     "Databases",
+     "Gaming"
     ],
     "skills": [],
-    "team_text": "Teams of 2–4 members",
+    "team_text": "",
     "eligibility_text": "",
     "eligibility_note": "Eligibility not stated — verify students can participate",
-    "description": "# All That You Need to Know About GOA BUILDATHON ’27 Welcome to **GOA BUILDATHON ’27!** > Where ambition meets execution. Every great innovation starts with an idea. What makes it great is the courage to build it, the curiosity to experiment, and the determination to bring it to life. **GOA BUILDATHON ’27** is a **36-hour, student-run hackathon** where aspi…",
+    "description": "",
     "caveats": [
      "Eligibility not stated by the source — check that students can participate",
      "Registration fee is not stated by the source — verify on the official page before committing"
     ],
     "reasons": [
      "No direct overlap with your recorded skills — explore if the theme interests you",
-     "Near you — Goa, India",
+     "Themes: Data",
+     "Online — join from anywhere",
      "Fee not stated — verify on the official page",
-     "Registration closes Dec 31, 2026 (6 days left) · Jan 16 – 17, 2027",
-     "Teams of 2–4 members"
+     "In progress — submission closes Jan 5, 2027 (11 days left) · Dec 20, 2026 – Jan 5, 2027",
+     "Prize: No cash prize listed on Devpost"
     ],
-    "score": 44.1,
+    "score": 47.4,
     "breakdown": {
      "skills": 0.0,
-     "relevance": 0.0,
+     "relevance": 0.133,
      "access": 1.0,
      "cost": 0.72,
-     "timing": 0.95,
-     "beginner": 0.7,
+     "timing": 1.0,
+     "beginner": 0.8,
      "matched_skills": [],
      "matched_learning": [],
-     "matched_domains": [],
+     "matched_domains": [
+      "Data"
+     ],
      "weights": {
       "skills": 0.34,
       "relevance": 0.16,
@@ -8128,79 +7098,84 @@
       "timing": 0.09,
       "beginner": 0.07
      },
-     "raw_score": 44.1,
+     "raw_score": 47.4,
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
-    "id": "devfolio:hack-with-gdg-s4",
-    "source": "devfolio",
-    "source_label": "Devfolio",
+    "id": "devpost:32062",
+    "source": "devpost",
+    "source_label": "Devpost",
     "also_on": [],
-    "title": "HACK WITH GDG S4",
-    "org": "",
-    "url": "https://hack-with-gdg-s4.devfolio.co/",
-    "apply_url": "https://hack-with-gdg-s4.devfolio.co/",
-    "mode": "offline",
-    "mode_label": "In person",
-    "location": "KSR Kalvi Nagar, India",
-    "city": "KSR Kalvi Nagar",
+    "title": "CodeTheCure Winter Hackathon: Advancing the Future of Oncology",
+    "org": "CodeTheCure",
+    "url": "https://codethecure-winter-hackathon.devpost.com/",
+    "apply_url": "https://codethecure-winter-hackathon.devpost.com/",
+    "mode": "online",
+    "mode_label": "Online",
+    "location": "Online",
+    "city": "",
     "region": "",
-    "country": "India",
-    "venue": "K S R College of Engineering, KSR Kalvi Nagar, Tamil Nadu, India",
-    "near_me": true,
-    "location_tier": "near",
-    "near_label": "Near you — KSR Kalvi Nagar, India",
-    "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
-    "starts_at": "2027-01-22",
-    "ends_at": "2027-01-24",
-    "date_text": "Jan 22 – 24, 2027",
-    "reg_deadline": "2026-12-31",
-    "deadline": "2026-12-31",
-    "deadline_kind": "registration",
-    "deadline_text": "Registration closes Dec 31, 2026 (6 days left)",
-    "days_left": 6,
-    "status": "closing_soon",
-    "status_label": "Registration closes Dec 31, 2026 (6 days left)",
+    "country": "",
+    "venue": "",
+    "near_me": false,
+    "location_tier": "online",
+    "near_label": "Online — join from anywhere",
+    "location_note": "No travel needed. Check time zone and eligibility on the official page.",
+    "starts_at": "2026-12-19",
+    "ends_at": "2027-01-06",
+    "date_text": "Dec 19, 2026 – Jan 6, 2027",
+    "reg_deadline": null,
+    "deadline": "2027-01-06",
+    "deadline_kind": "submission",
+    "deadline_text": "Submission closes Jan 6, 2027",
+    "days_left": 12,
+    "status": "in_progress",
+    "status_label": "In progress — submission closes Jan 6, 2027 (12 days left)",
     "cost": "unknown",
     "cost_label": "Fee not stated",
     "cost_text": "Fee not stated — verify on the official page",
     "cost_evidence": "",
     "fee_amount": null,
     "fee_currency": "",
-    "prize_text": "",
+    "prize_text": "No cash prize listed on Devpost",
     "themes": [
-     "No Restrictions"
+     "Education",
+     "Health",
+     "Beginner Friendly"
     ],
     "skills": [],
-    "team_text": "Teams of 1–4 members",
+    "team_text": "",
     "eligibility_text": "",
     "eligibility_note": "Eligibility not stated — verify students can participate",
-    "description": "# Hack With GDG S4 ### 36 Hours of Innovation, Building, and Impact **Hack With GDG S4** is the fourth season of the flagship hackathon organized by **Google Developer Groups – KSR College of Engineering (GDG KSRCE)**. The event brings together developers, designers, innovators, and problem-solvers to transform ideas into impactful solutions through technol…",
+    "description": "",
     "caveats": [
      "Eligibility not stated by the source — check that students can participate",
      "Registration fee is not stated by the source — verify on the official page before committing"
     ],
     "reasons": [
      "No direct overlap with your recorded skills — explore if the theme interests you",
-     "Near you — KSR Kalvi Nagar, India",
+     "Themes: Social good/Health",
+     "Online — join from anywhere",
      "Fee not stated — verify on the official page",
-     "Registration closes Dec 31, 2026 (6 days left) · Jan 22 – 24, 2027",
-     "Teams of 1–4 members"
+     "In progress — submission closes Jan 6, 2027 (12 days left) · Dec 19, 2026 – Jan 6, 2027",
+     "Prize: No cash prize listed on Devpost"
     ],
-    "score": 44.1,
+    "score": 47.4,
     "breakdown": {
      "skills": 0.0,
-     "relevance": 0.0,
+     "relevance": 0.133,
      "access": 1.0,
      "cost": 0.72,
-     "timing": 0.95,
-     "beginner": 0.7,
+     "timing": 1.0,
+     "beginner": 0.8,
      "matched_skills": [],
      "matched_learning": [],
-     "matched_domains": [],
+     "matched_domains": [
+      "Social good/Health"
+     ],
      "weights": {
       "skills": 0.34,
       "relevance": 0.16,
@@ -8209,160 +7184,251 @@
       "timing": 0.09,
       "beginner": 0.07
      },
-     "raw_score": 44.1,
+     "raw_score": 47.4,
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
-    "id": "devfolio:eclipse",
-    "source": "devfolio",
-    "source_label": "Devfolio",
+    "id": "devpost:30359",
+    "source": "devpost",
+    "source_label": "Devpost",
     "also_on": [],
-    "title": "ECLIPSE 7.0",
-    "org": "",
-    "url": "https://eclipse.devfolio.co/",
-    "apply_url": "https://eclipse.devfolio.co/",
+    "title": "CrackleHacks",
+    "org": "Hyperlattice",
+    "url": "https://cracklehacks.devpost.com/",
+    "apply_url": "https://cracklehacks.devpost.com/",
+    "mode": "online",
+    "mode_label": "Online",
+    "location": "Online",
+    "city": "",
+    "region": "",
+    "country": "",
+    "venue": "",
+    "near_me": false,
+    "location_tier": "online",
+    "near_label": "Online — join from anywhere",
+    "location_note": "No travel needed. Check time zone and eligibility on the official page.",
+    "starts_at": "2026-12-20",
+    "ends_at": "2026-12-30",
+    "date_text": "Dec 20 – 30, 2026",
+    "reg_deadline": null,
+    "deadline": "2026-12-30",
+    "deadline_kind": "submission",
+    "deadline_text": "Submission closes Dec 30, 2026",
+    "days_left": 5,
+    "status": "in_progress",
+    "status_label": "In progress — submission closes Dec 30, 2026 (5 days left)",
+    "cost": "unknown",
+    "cost_label": "Fee not stated",
+    "cost_text": "Fee not stated — verify on the official page",
+    "cost_evidence": "",
+    "fee_amount": null,
+    "fee_currency": "",
+    "prize_text": "$ 335 total prize pool listed on Devpost (verify)",
+    "themes": [
+     "Education",
+     "Gaming",
+     "Web"
+    ],
+    "skills": [],
+    "team_text": "",
+    "eligibility_text": "",
+    "eligibility_note": "Eligibility not stated — verify students can participate",
+    "description": "",
+    "caveats": [
+     "Eligibility not stated by the source — check that students can participate",
+     "Registration fee is not stated by the source — verify on the official page before committing"
+    ],
+    "reasons": [
+     "No direct overlap with your recorded skills — explore if the theme interests you",
+     "Themes: Web/full-stack, Social good/Health",
+     "Online — join from anywhere",
+     "Fee not stated — verify on the official page",
+     "In progress — submission closes Dec 30, 2026 (5 days left) · Dec 20 – 30, 2026",
+     "Prize: $ 335 total prize pool listed on Devpost (verify)"
+    ],
+    "score": 47.3,
+    "breakdown": {
+     "skills": 0.0,
+     "relevance": 0.267,
+     "access": 1.0,
+     "cost": 0.72,
+     "timing": 0.95,
+     "beginner": 0.55,
+     "matched_skills": [],
+     "matched_learning": [],
+     "matched_domains": [
+      "Web/full-stack",
+      "Social good/Health"
+     ],
+     "weights": {
+      "skills": 0.34,
+      "relevance": 0.16,
+      "access": 0.22,
+      "cost": 0.12,
+      "timing": 0.09,
+      "beginner": 0.07
+     },
+     "raw_score": 47.3,
+     "multiplier": 1.0,
+     "gates": []
+    },
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
+   },
+   {
+    "id": "mlh:innerve-11-0-73",
+    "source": "mlh",
+    "source_label": "MLH",
+    "also_on": [],
+    "title": "Innerve 11.0",
+    "org": "MLH season 2027",
+    "url": "https://www.mlh.com/events/innerve-11-0-73",
+    "apply_url": "https://www.innerve.tech/",
     "mode": "offline",
     "mode_label": "In person",
-    "location": "Patiala, India",
+    "location": "Pune, maharashtra, India",
+    "city": "Pune",
+    "region": "maharashtra",
+    "country": "India",
+    "venue": "Pune, maharashtra",
+    "near_me": true,
+    "location_tier": "near",
+    "near_label": "Near you — Pune, India",
+    "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
+    "starts_at": "2027-01-29",
+    "ends_at": "2027-01-30",
+    "date_text": "Jan 29 – 30, 2027",
+    "reg_deadline": null,
+    "deadline": "2027-01-29",
+    "deadline_kind": "event start",
+    "deadline_text": "Starts Jan 29, 2027",
+    "days_left": 35,
+    "status": "upcoming",
+    "status_label": "Starts Jan 29, 2027 (35 days left)",
+    "cost": "unknown",
+    "cost_label": "Fee not stated",
+    "cost_text": "Fee not stated — verify on the official page",
+    "cost_evidence": "",
+    "fee_amount": null,
+    "fee_currency": "",
+    "prize_text": "5 prize categories listed on MLH (verify)",
+    "themes": [],
+    "skills": [],
+    "team_text": "",
+    "eligibility_text": "",
+    "eligibility_note": "Eligibility not stated — verify students can participate",
+    "description": "Prize categories: Best Use of Gemini API, Best Use of Entire, Best Use of Solana, Best Use of Mastra, Best Use of MongoDB Atlas",
+    "caveats": [
+     "Eligibility not stated by the source — check that students can participate",
+     "Registration fee is not stated by the source — verify on the official page before committing"
+    ],
+    "reasons": [
+     "No direct overlap with your recorded skills — explore if the theme interests you",
+     "Themes: Web/full-stack, Web3/Blockchain",
+     "Near you — Pune, India",
+     "Fee not stated — verify on the official page",
+     "Starts Jan 29, 2027 (35 days left) · Jan 29 – 30, 2027",
+     "Prize: 5 prize categories listed on MLH (verify)"
+    ],
+    "score": 47.2,
+    "breakdown": {
+     "skills": 0.0,
+     "relevance": 0.267,
+     "access": 1.0,
+     "cost": 0.72,
+     "timing": 0.9,
+     "beginner": 0.6,
+     "matched_skills": [],
+     "matched_learning": [],
+     "matched_domains": [
+      "Web/full-stack",
+      "Web3/Blockchain"
+     ],
+     "weights": {
+      "skills": 0.34,
+      "relevance": 0.16,
+      "access": 0.22,
+      "cost": 0.12,
+      "timing": 0.09,
+      "beginner": 0.07
+     },
+     "raw_score": 47.2,
+     "multiplier": 1.0,
+     "gates": []
+    },
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
+   },
+   {
+    "id": "mlh:makeathon-9-0",
+    "source": "mlh",
+    "source_label": "MLH",
+    "also_on": [],
+    "title": "Makeathon 9.0",
+    "org": "MLH season 2027",
+    "url": "https://www.mlh.com/events/makeathon-9-0",
+    "apply_url": "https://makeathon9.mlsctiet.com/",
+    "mode": "offline",
+    "mode_label": "In person",
+    "location": "Patiala, Punjab, India",
     "city": "Patiala",
-    "region": "",
+    "region": "Punjab",
     "country": "India",
-    "venue": "Thapar Institute of Engineering & Technology, Bhadson Road, Patiala, Punjab, India",
+    "venue": "Patiala, Punjab",
     "near_me": true,
     "location_tier": "near",
     "near_label": "Near you — Patiala, India",
     "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
-    "starts_at": "2027-04-02",
-    "ends_at": "2027-04-04",
-    "date_text": "Apr 2 – 4, 2027",
-    "reg_deadline": "2027-03-20",
-    "deadline": "2027-03-20",
-    "deadline_kind": "registration",
-    "deadline_text": "Registration closes Mar 20, 2027",
-    "days_left": 85,
+    "starts_at": "2027-01-30",
+    "ends_at": "2027-01-31",
+    "date_text": "Jan 30 – 31, 2027",
+    "reg_deadline": null,
+    "deadline": "2027-01-30",
+    "deadline_kind": "event start",
+    "deadline_text": "Starts Jan 30, 2027",
+    "days_left": 36,
     "status": "upcoming",
-    "status_label": "Registration closes Mar 20, 2027 (85 days left)",
+    "status_label": "Starts Jan 30, 2027 (36 days left)",
     "cost": "unknown",
     "cost_label": "Fee not stated",
     "cost_text": "Fee not stated — verify on the official page",
     "cost_evidence": "",
     "fee_amount": null,
     "fee_currency": "",
-    "prize_text": "",
-    "themes": [
-     "No Restrictions"
-    ],
+    "prize_text": "5 prize categories listed on MLH (verify)",
+    "themes": [],
     "skills": [],
-    "team_text": "Teams of 2–5 members",
+    "team_text": "",
     "eligibility_text": "",
     "eligibility_note": "Eligibility not stated — verify students can participate",
-    "description": "> # **All that you need to know about Eclipse 7.0** **ECLIPSE 7.0** is the flagship event of the ACM Student Chapter, TIET, and a premier **24-hour hackathon** that draws participation from across the nation. As the chapter’s most distinguished and celebrated initiative, it serves as a dynamic platform for developers, designers, and innovators to collaborat…",
+    "description": "Prize categories: Best Use of Gemini API, Best Use of Entire, Best Use of Solana, Best Use of Mastra, Best Use of Vultr",
     "caveats": [
      "Eligibility not stated by the source — check that students can participate",
      "Registration fee is not stated by the source — verify on the official page before committing"
     ],
     "reasons": [
      "No direct overlap with your recorded skills — explore if the theme interests you",
+     "Themes: Web/full-stack, Web3/Blockchain",
      "Near you — Patiala, India",
      "Fee not stated — verify on the official page",
-     "Registration closes Mar 20, 2027 (85 days left) · Apr 2 – 4, 2027",
-     "Teams of 2–5 members"
+     "Starts Jan 30, 2027 (36 days left) · Jan 30 – 31, 2027",
+     "Prize: 5 prize categories listed on MLH (verify)"
     ],
-    "score": 44.0,
+    "score": 47.2,
     "breakdown": {
      "skills": 0.0,
-     "relevance": 0.0,
+     "relevance": 0.267,
      "access": 1.0,
      "cost": 0.72,
-     "timing": 0.75,
-     "beginner": 0.95,
-     "matched_skills": [],
-     "matched_learning": [],
-     "matched_domains": [],
-     "weights": {
-      "skills": 0.34,
-      "relevance": 0.16,
-      "access": 0.22,
-      "cost": 0.12,
-      "timing": 0.09,
-      "beginner": 0.07
-     },
-     "raw_score": 44.0,
-     "multiplier": 1.0,
-     "gates": []
-    },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
-   },
-   {
-    "id": "devfolio:hack-1736",
-    "source": "devfolio",
-    "source_label": "Devfolio",
-    "also_on": [],
-    "title": "HACK 6.0",
-    "org": "",
-    "url": "https://hack-1736.devfolio.co/",
-    "apply_url": "https://hack-1736.devfolio.co/",
-    "mode": "offline",
-    "mode_label": "In person",
-    "location": "Hamirpur, India",
-    "city": "Hamirpur",
-    "region": "",
-    "country": "India",
-    "venue": "NIT Hamirpur, NIT, Hamirpur, Himachal Pradesh, India",
-    "near_me": true,
-    "location_tier": "near",
-    "near_label": "Near you — Hamirpur, India",
-    "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
-    "starts_at": "2027-01-22",
-    "ends_at": "2027-01-24",
-    "date_text": "Jan 22 – 24, 2027",
-    "reg_deadline": "2027-01-03",
-    "deadline": "2027-01-03",
-    "deadline_kind": "registration",
-    "deadline_text": "Registration closes Jan 3, 2027",
-    "days_left": 9,
-    "status": "upcoming",
-    "status_label": "Registration closes Jan 3, 2027 (9 days left)",
-    "cost": "unknown",
-    "cost_label": "Fee not stated",
-    "cost_text": "Fee not stated — verify on the official page",
-    "cost_evidence": "",
-    "fee_amount": null,
-    "fee_currency": "",
-    "prize_text": "",
-    "themes": [
-     "No Restrictions"
-    ],
-    "skills": [],
-    "team_text": "Teams of 2–4 members",
-    "eligibility_text": "",
-    "eligibility_note": "Eligibility not stated — verify students can participate",
-    "description": "Hack 6.0 – Vaporwave Edition 🌆🕹️✨ Hack 6.0 is NIT Hamirpur’s flagship 36-hour on-site hackathon, organized by CSEC! 👾 Circuit boards glow, synthetic waves flow, and the brightest minds assemble to code, disrupt, and build the future of tech. 💻",
-    "caveats": [
-     "Eligibility not stated by the source — check that students can participate",
-     "Registration fee is not stated by the source — verify on the official page before committing"
-    ],
-    "reasons": [
-     "No direct overlap with your recorded skills — explore if the theme interests you",
-     "Near you — Hamirpur, India",
-     "Fee not stated — verify on the official page",
-     "Registration closes Jan 3, 2027 (9 days left) · Jan 22 – 24, 2027",
-     "Teams of 2–4 members"
-    ],
-    "score": 43.8,
-    "breakdown": {
-     "skills": 0.0,
-     "relevance": 0.0,
-     "access": 1.0,
-     "cost": 0.72,
-     "timing": 1.0,
+     "timing": 0.9,
      "beginner": 0.6,
      "matched_skills": [],
      "matched_learning": [],
-     "matched_domains": [],
+     "matched_domains": [
+      "Web/full-stack",
+      "Web3/Blockchain"
+     ],
      "weights": {
       "skills": 0.34,
       "relevance": 0.16,
@@ -8371,92 +7437,11 @@
       "timing": 0.09,
       "beginner": 0.07
      },
-     "raw_score": 43.8,
+     "raw_score": 47.2,
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
-   },
-   {
-    "id": "devfolio:educathon",
-    "source": "devfolio",
-    "source_label": "Devfolio",
-    "also_on": [],
-    "title": "EDUC-A-THON '27",
-    "org": "",
-    "url": "https://educathon.devfolio.co/",
-    "apply_url": "https://educathon.devfolio.co/",
-    "mode": "offline",
-    "mode_label": "In person",
-    "location": "Kolkata, India",
-    "city": "Kolkata",
-    "region": "",
-    "country": "India",
-    "venue": "Offbeat CCU | TopCat CCU, Topsia Road, Panchanna Pally, Topsia, Kolkata, West Bengal, India",
-    "near_me": true,
-    "location_tier": "near",
-    "near_label": "Near you — Kolkata, India",
-    "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
-    "starts_at": "2027-03-27",
-    "ends_at": "2027-03-28",
-    "date_text": "Mar 27 – 28, 2027",
-    "reg_deadline": "2027-03-14",
-    "deadline": "2027-03-14",
-    "deadline_kind": "registration",
-    "deadline_text": "Registration closes Mar 14, 2027",
-    "days_left": 79,
-    "status": "upcoming",
-    "status_label": "Registration closes Mar 14, 2027 (79 days left)",
-    "cost": "unknown",
-    "cost_label": "Fee not stated",
-    "cost_text": "Fee not stated — verify on the official page",
-    "cost_evidence": "",
-    "fee_amount": null,
-    "fee_currency": "",
-    "prize_text": "",
-    "themes": [
-     "No Restrictions"
-    ],
-    "skills": [],
-    "team_text": "Teams of 2–4 members",
-    "eligibility_text": "",
-    "eligibility_note": "Eligibility not stated — verify students can participate",
-    "description": "**EDUC-A-THON ’27 | 3rd Edition** Where ideas meet innovation. Following two successful editions, EDUC-A-THON returns with its third edition, bringing together passionate developers, designers, innovators, and aspiring entrepreneurs from across the country for an immersive offline hackathon in Kolkata. EDUC-A-THON ’27 is a platform for curious minds to coll…",
-    "caveats": [
-     "Eligibility not stated by the source — check that students can participate",
-     "Registration fee is not stated by the source — verify on the official page before committing"
-    ],
-    "reasons": [
-     "No direct overlap with your recorded skills — explore if the theme interests you",
-     "Near you — Kolkata, India",
-     "Fee not stated — verify on the official page",
-     "Registration closes Mar 14, 2027 (79 days left) · Mar 27 – 28, 2027",
-     "Teams of 2–4 members"
-    ],
-    "score": 43.3,
-    "breakdown": {
-     "skills": 0.0,
-     "relevance": 0.0,
-     "access": 1.0,
-     "cost": 0.72,
-     "timing": 0.75,
-     "beginner": 0.85,
-     "matched_skills": [],
-     "matched_learning": [],
-     "matched_domains": [],
-     "weights": {
-      "skills": 0.34,
-      "relevance": 0.16,
-      "access": 0.22,
-      "cost": 0.12,
-      "timing": 0.09,
-      "beginner": 0.07
-     },
-     "raw_score": 43.3,
-     "multiplier": 1.0,
-     "gates": []
-    },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "mlh:beachhack-season-8",
@@ -8534,7 +7519,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "mlh:hacktu-8-0",
@@ -8612,7 +7597,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "unstop:1879955",
@@ -8701,7 +7686,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "mlh:impacthack-mumbai",
@@ -8779,7 +7764,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "mlh:dotslash-10-0",
@@ -8857,88 +7842,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
-   },
-   {
-    "id": "devfolio:off-the-way",
-    "source": "devfolio",
-    "source_label": "Devfolio",
-    "also_on": [],
-    "title": "Off The Way",
-    "org": "",
-    "url": "https://off-the-way.devfolio.co/",
-    "apply_url": "https://off-the-way.devfolio.co/",
-    "mode": "offline",
-    "mode_label": "In person",
-    "location": "Mumbai, India",
-    "city": "Mumbai",
-    "region": "",
-    "country": "India",
-    "venue": "Mumbai, Maharashtra, India",
-    "near_me": true,
-    "location_tier": "near",
-    "near_label": "Near you — Mumbai, India",
-    "location_note": "In India, your saved home country. No home city is saved, so near-me means the same country — check the exact venue.",
-    "starts_at": "2027-04-30",
-    "ends_at": "2027-05-01",
-    "date_text": "Apr 30 – May 1, 2027",
-    "reg_deadline": "2027-04-10",
-    "deadline": "2027-04-10",
-    "deadline_kind": "registration",
-    "deadline_text": "Registration closes Apr 10, 2027",
-    "days_left": 106,
-    "status": "upcoming",
-    "status_label": "Registration closes Apr 10, 2027 (106 days left)",
-    "cost": "unknown",
-    "cost_label": "Fee not stated",
-    "cost_text": "Fee not stated — verify on the official page",
-    "cost_evidence": "",
-    "fee_amount": null,
-    "fee_currency": "",
-    "prize_text": "",
-    "themes": [
-     "No Restrictions"
-    ],
-    "skills": [],
-    "team_text": "Teams of 1–4 members",
-    "eligibility_text": "",
-    "eligibility_note": "Eligibility not stated — verify students can participate",
-    "description": "A two day workshop + Hackathon event for youth aged 13-20.The event is for beginners and newcomers to tech and loves to make stuff. Event is divided into two parts workshop and hackathon. Workshop will be conducted on the first day and the hackathon on the second.",
-    "caveats": [
-     "Eligibility not stated by the source — check that students can participate",
-     "Registration fee is not stated by the source — verify on the official page before committing"
-    ],
-    "reasons": [
-     "No direct overlap with your recorded skills — explore if the theme interests you",
-     "Near you — Mumbai, India",
-     "Fee not stated — verify on the official page",
-     "Registration closes Apr 10, 2027 (106 days left) · Apr 30 – May 1, 2027",
-     "Teams of 1–4 members"
-    ],
-    "score": 41.5,
-    "breakdown": {
-     "skills": 0.0,
-     "relevance": 0.0,
-     "access": 1.0,
-     "cost": 0.72,
-     "timing": 0.55,
-     "beginner": 0.85,
-     "matched_skills": [],
-     "matched_learning": [],
-     "matched_domains": [],
-     "weights": {
-      "skills": 0.34,
-      "relevance": 0.16,
-      "access": 0.22,
-      "cost": 0.12,
-      "timing": 0.09,
-      "beginner": 0.07
-     },
-     "raw_score": 41.5,
-     "multiplier": 1.0,
-     "gates": []
-    },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    },
    {
     "id": "unstop:1851454",
@@ -9023,7 +7927,7 @@
      "multiplier": 1.0,
      "gates": []
     },
-    "fetched_at": "2026-12-25T17:40:30.271188+00:00"
+    "fetched_at": "2026-12-25T17:50:00.047700+00:00"
    }
   ]
  },
