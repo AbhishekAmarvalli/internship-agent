@@ -48,7 +48,11 @@ jobs:
           path: |
             data/agent.db
             data/hackathons_cache.json
-          # Unique key per run; restore-keys picks the most recent saved database.
+            data/oss_live.json
+            data/paid_projects_cache.json
+            data/paid_projects_state.json
+          # Unique key per run; restore-keys picks the most recent saved database
+          # and paid-project caches/state (notify-once markers, first_seen).
           key: agent-db-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             agent-db-
@@ -89,12 +93,15 @@ jobs:
           fi
 
       - name: Save agent database cache
-        if: always() && (hashFiles('data/agent.db') != '' || hashFiles('data/hackathons_cache.json') != '')
+        if: always() && (hashFiles('data/agent.db') != '' || hashFiles('data/hackathons_cache.json') != '' || hashFiles('data/paid_projects_cache.json') != '')
         uses: actions/cache/save@v6
         with:
           path: |
             data/agent.db
             data/hackathons_cache.json
+            data/oss_live.json
+            data/paid_projects_cache.json
+            data/paid_projects_state.json
           key: agent-db-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Commit updated profile and dashboard
@@ -102,8 +109,9 @@ jobs:
         run: |
           git config user.name "internship-agent[bot]"
           git config user.email "internship-agent@users.noreply.github.com"
-          # data/agent.db is cached by Actions (not committed) to keep the git
-          # history small. Only the lightweight profile and docs/ are committed.
+          # data/agent.db, paid-project caches, state and full inventory snapshots
+          # are cached locally/by Actions (gitignored, never committed). Only the
+          # lightweight profile and docs/ are committed.
           git add -A data/profile.json 2>/dev/null || true
           git add -A docs/ 2>/dev/null || true
           if git diff --cached --quiet; then

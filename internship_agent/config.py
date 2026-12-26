@@ -195,6 +195,29 @@ class PaidOssConfig:
     money_weight: float = 0.20
     speed_weight: float = 0.12
     access_weight: float = 0.08
+    # ---- paid-project inventory (new live boards + local Algora import) ----
+    # Shipped config.toml enables every source explicitly. These dataclass
+    # defaults stay conservative for minimal/legacy test configs.
+    opire: bool = True
+    superteam: bool = False
+    cantina: bool = False
+    code4rena: bool = False
+    sherlock: bool = False
+    bugcrowd: bool = False
+    immunefi: bool = False
+    algora_legacy: bool = True  # optional local import: data/algora/*.json|csv
+    max_inventory_items: int = 500  # embedded dashboard inventory cap; local snapshot is complete
+    inventory_page_size: int = 30
+    freshness_days: int = 30
+    usd_inr_rate: float = 88.0
+    fx_rate_date: str = "2026-12-25"
+    fx_rate_note: str = "Offline configurable estimate from [paid_oss] usd_inr_rate / fx_rate_date; not a live FX quote."
+    bugcrowd_pages: int = 15
+    superteam_limit: int = 100
+    superteam_detail_limit: int = 40
+    cantina_limit: int = 100
+    code4rena_pages: int = 3
+    sherlock_pages: int = 2
 
 
 @dataclass
@@ -302,6 +325,22 @@ class Config:
     @property
     def oss_live_path(self) -> Path:
         return self.data_dir / "oss_live.json"
+
+    @property
+    def paid_projects_cache_path(self) -> Path:
+        return self.data_dir / "paid_projects_cache.json"
+
+    @property
+    def paid_projects_inventory_path(self) -> Path:
+        return self.data_dir / "paid_projects_inventory.json"
+
+    @property
+    def paid_projects_state_path(self) -> Path:
+        return self.data_dir / "paid_projects_state.json"
+
+    @property
+    def algora_import_dir(self) -> Path:
+        return self.data_dir / "algora"
 
     @property
     def hackathons_matches_path(self) -> Path:
@@ -473,6 +512,26 @@ def load_config(
         money_weight=float(po.get("money_weight", 0.20)),
         speed_weight=float(po.get("speed_weight", 0.12)),
         access_weight=float(po.get("access_weight", 0.08)),
+        opire=bool(po.get("opire", po_defaults.opire)),
+        superteam=bool(po.get("superteam", po_defaults.superteam)),
+        cantina=bool(po.get("cantina", po_defaults.cantina)),
+        code4rena=bool(po.get("code4rena", po_defaults.code4rena)),
+        sherlock=bool(po.get("sherlock", po_defaults.sherlock)),
+        bugcrowd=bool(po.get("bugcrowd", po_defaults.bugcrowd)),
+        immunefi=bool(po.get("immunefi", po_defaults.immunefi)),
+        algora_legacy=bool(po.get("algora_legacy", po_defaults.algora_legacy)),
+        max_inventory_items=int(po.get("max_inventory_items", po_defaults.max_inventory_items)),
+        inventory_page_size=max(10, int(po.get("inventory_page_size", po_defaults.inventory_page_size))),
+        freshness_days=max(1, int(po.get("freshness_days", po_defaults.freshness_days))),
+        usd_inr_rate=float(po.get("usd_inr_rate", po_defaults.usd_inr_rate)),
+        fx_rate_date=str(po.get("fx_rate_date", po_defaults.fx_rate_date)).strip(),
+        fx_rate_note=str(po.get("fx_rate_note", po_defaults.fx_rate_note)).strip(),
+        bugcrowd_pages=max(1, int(po.get("bugcrowd_pages", po_defaults.bugcrowd_pages))),
+        superteam_limit=max(1, int(po.get("superteam_limit", po_defaults.superteam_limit))),
+        superteam_detail_limit=max(0, int(po.get("superteam_detail_limit", po_defaults.superteam_detail_limit))),
+        cantina_limit=max(1, int(po.get("cantina_limit", po_defaults.cantina_limit))),
+        code4rena_pages=max(0, int(po.get("code4rena_pages", po_defaults.code4rena_pages))),
+        sherlock_pages=max(1, int(po.get("sherlock_pages", po_defaults.sherlock_pages))),
     )
 
     ha = _sec(raw, "hackathons")

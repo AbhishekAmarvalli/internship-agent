@@ -10,6 +10,7 @@ from ..config import Config
 from ..hackathons import load_hackathon_results
 from ..models import Profile
 from ..oss import load_oss_results
+from ..oss.state import load_state, mark_picks_notified, select_digest_picks
 from ..storage import Store
 from ..textutil import format_date_short, norm_company, norm_title, to_iso, utc_now
 from .email import send_email
@@ -147,16 +148,30 @@ def render_digest(
         ]
         for i, p in enumerate(picks, 1):
             lines.append(f"O{i}. [{float(p.get('score') or 0):.0f}/100] {p.get('title', '')} — {p.get('org', '')}")
-            lines.append(f"   {p.get('kind_label', p.get('kind', ''))} · {_PAY_KIND_LABEL.get(str(p.get('pay_kind')), 'Pay varies — verify')}")
+            pay_label = p.get("pay_kind_label") or _PAY_KIND_LABEL.get(str(p.get("pay_kind")), "Pay varies — verify")
+            lines.append(f"   {p.get('kind_label', p.get('kind', ''))} · {pay_label}")
             if p.get("pay_text"):
                 lines.append(f"   Pay: {p['pay_text']}")
+            meta = []
+            if p.get("effort_label"):
+                meta.append(str(p["effort_label"]))
+            if p.get("skill_level_label"):
+                meta.append(str(p["skill_level_label"]))
+            if p.get("trust_level_label"):
+                meta.append(str(p["trust_level_label"]))
+            if meta:
+                lines.append("   " + " · ".join(meta))
             when = p.get("deadline_text") or p.get("timeline") or ""
             if when:
                 lines.append(f"   When: {when}")
+            if p.get("competition"):
+                lines.append(f"   Competition: {p['competition']} solvers/applicants shown")
             for r in (p.get("reasons") or [])[:3]:
                 lines.append(f"   - {r}")
             if p.get("requirements"):
                 lines.append(f"   Caveats: {'; '.join(p['requirements'][:3])}")
+            for c in (p.get("caveats") or [])[:2]:
+                lines.append(f"   ! {c}")
             lines.append(f"   Info/apply: {p.get('apply_url') or p.get('url', '')}")
             lines.append("")
     if hacks:
@@ -338,21 +353,29 @@ def render_digest(
         for p in picks:
             score = float(p.get("score") or 0)
             score_color = "#0e6f5c" if score >= 70 else ("#8a6a1c" if score >= 55 else "#555")
+            pay_label = p.get("pay_kind_label") or _PAY_KIND_LABEL.get(str(p.get("pay_kind")), "Pay varies — verify")
             chips = [
                 f'<span style="{chip_style}">{_e(p.get("kind_label") or p.get("kind") or "")}</span>',
-                f'<span style="{chip_style}color:#0e6f5c;font-weight:600;">'
-                f'{_e(_PAY_KIND_LABEL.get(str(p.get("pay_kind")), "Pay varies — verify"))}</span>',
+                f'<span style="{chip_style}color:#0e6f5c;font-weight:600;">{_e(pay_label)}</span>',
             ]
             if p.get("live"):
                 chips.append(f'<span style="{chip_style}">Live bounty</span>')
             if p.get("competition"):
                 chips.append(f'<span style="{chip_style}">{int(p["competition"])} solvers competing</span>')
+            for label_key in ("effort_label", "skill_level_label", "trust_level_label"):
+                if p.get(label_key):
+                    chips.append(f'<span style="{chip_style}">{_e(p[label_key])}</span>')
             reasons_html = "".join(
                 f'<li style="margin:0 0 4px 0;">{_e(r)}</li>' for r in (p.get("reasons") or [])[:3]
             )
             pay_line = (
                 f'<p style="margin:8px 0 0 0;font-size:13px;color:#222;"><strong>Pay:</strong> {_e(p.get("pay_text", ""))}</p>'
                 if p.get("pay_text") else ""
+            )
+            notes_line = (
+                '<p style="margin:6px 0 0 0;font-size:12.5px;color:#8a6218;">'
+                + _e(" · ".join(str(c) for c in (p.get("caveats") or [])[:2])) + "</p>"
+                if p.get("caveats") else ""
             )
             when = p.get("deadline_text") or p.get("timeline") or ""
             when_line = (
@@ -385,7 +408,7 @@ def render_digest(
                 f'<div style="margin-top:9px;">{"".join(chips)}</div>'
                 f"{pay_line}{when_line}"
                 f'<ul style="margin:9px 0 0 0;padding:0 0 0 18px;font-size:13px;line-height:1.5;color:#222;">{reasons_html}</ul>'
-                f"{caveat_line}{link}"
+                f"{notes_line}{caveat_line}{link}"
                 "</div>"
             )
         oss_html = (
@@ -455,9 +478,10 @@ def send_digest(
     if cfg.paid_oss.enabled and cfg.paid_oss.include_in_digest and cfg.paid_oss.digest_items > 0:
         source = oss_results if oss_results is not None else load_oss_results(cfg)
         if source:
-            oss_picks = [
-                it for it in (source.get("items") or []) if not it.get("expired")
-            ][: int(cfg.paid_oss.digest_items)]
+            # Top N NEW personal picks only: first seen since the last digest,
+            # never notified before, not ignored/closed. Persisted notify-once
+            # markers are written only after the email is actually sent.
+            oss_picks = select_digest_picks(source, load_state(cfg), cfg, now=now)
 
     hack_picks: list[dict[str, Any]] = []
     if cfg.hackathons.enabled and cfg.hackathons.include_in_digest and cfg.hackathons.digest_items > 0:
@@ -472,6 +496,7 @@ def send_digest(
             "status": "no_new_matches",
             "count": 0,
             "threshold": cfg.scoring.notify_min_score,
+            "oss_pick_count": len(oss_picks),
             "hack_pick_count": len(hack_picks),
         }
 
@@ -525,9 +550,12 @@ def send_digest(
         selected_keys = {_dedupe_key(m) for m in selected}
         sent_uids = [m["job_uid"] for m in raw if _dedupe_key(m) in selected_keys]
         store.mark_notified(sent_uids, to_iso(now))
+        if oss_picks:
+            mark_picks_notified(cfg, oss_picks, now)
         result["status"] = send_res.status
         result["detail"] = send_res.detail
         result["notified"] = len(sent_uids)
+        result["oss_notified"] = len(oss_picks)
         return result
 
     result["status"] = "outbox_only"

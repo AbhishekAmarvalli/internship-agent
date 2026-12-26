@@ -159,12 +159,31 @@ def build_dashboard_data(
         # No cached paid-OSS result yet: build offline so dashboard never blocks on the network.
         oss_results = build_oss_results(cfg, profile, now=now, offline=True)
     oss_items = (oss_results or {}).get("items") or []
+    oss_inventory = (oss_results or {}).get("inventory") or []
     oss_summary = (oss_results or {}).get("summary") or {}
     if oss_results is not None:
-        # Keep the public data file small: dashboard honours max_dashboard_items.
+        # Keep the public data file small: top cards honour max_dashboard_items;
+        # the full inventory table embeds at most max_inventory_items rows.
         oss_results = dict(oss_results)
         oss_results["items"] = list(oss_items)[: max(0, int(cfg.paid_oss.max_dashboard_items))]
+        oss_results["inventory"] = list(oss_inventory)[: max(0, int(cfg.paid_oss.max_inventory_items))]
+        oss_results["inventory_total"] = int(
+            (oss_results.get("inventory_total") or oss_summary.get("inventory_total") or len(oss_inventory))
+        )
+        settings = dict(oss_results.get("settings") or {})
+        defaults = {
+            "inventory_page_size": cfg.paid_oss.inventory_page_size,
+            "max_inventory_items": cfg.paid_oss.max_inventory_items,
+            "freshness_days": cfg.paid_oss.freshness_days,
+            "usd_inr_rate": cfg.paid_oss.usd_inr_rate,
+            "fx_rate_date": cfg.paid_oss.fx_rate_date,
+            "fx_rate_note": cfg.paid_oss.fx_rate_note,
+        }
+        for key, value in defaults.items():
+            settings.setdefault(key, value)
+        oss_results["settings"] = settings
         oss_items = oss_results["items"]
+        oss_inventory = oss_results["inventory"]
 
     if hackathon_results is None:
         hackathon_results = load_hackathon_results(cfg)
@@ -228,6 +247,7 @@ def build_dashboard_data(
             "notified_total": base_stats.get("notified", 0),
             "notify_ready": base_stats.get("notify_ready", 0),
             "paid_oss_shown": len(oss_items),
+            "paid_oss_inventory": len(oss_inventory),
             "paid_oss_live": int(oss_summary.get("live_active") or 0),
             "hackathons_shown": len(hackathon_items),
             "hackathons_near": sum(1 for h in hackathon_items if h.get("near_me")),
@@ -285,5 +305,6 @@ def write_dashboard(
         "index": str(docs / "index.html"),
         "matches": len(data["matches"]),
         "paid_oss": len((data.get("paid_oss") or {}).get("items") or []),
+        "paid_oss_inventory": len((data.get("paid_oss") or {}).get("inventory") or []),
         "hackathons": len((data.get("hackathons") or {}).get("items") or []),
     }

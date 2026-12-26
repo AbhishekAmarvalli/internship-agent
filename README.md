@@ -1,9 +1,9 @@
 # Internship Agent
 
-A zero-cost, offline-capable internship matcher that builds a profile from your **GitHub + LinkedIn export**, pulls internships from **official company career boards and free remote-job feeds**, filters out explicit year/degree mismatches, scams, PhD-only and non-tech roles, ranks what is left for a 2nd-year B.Tech CSE student based in India, and sends a twice-daily email digest plus a static dashboard. It also ranks **paid open-source opportunities** — bounties/microtasks, mentorship programs, paid fellowships, sponsored project grants and prize hackathons — by your skills, learning goals and realistic pay, and aggregates an upcoming **Hackathons** section from trusted public listings (**Devpost, Devfolio, MLH, Unstop, DoraHacks, HackerEarth, Hack2skill, Kaggle and curated university tech fests**) that shows only events explicitly labelled Free by default, hides explicit eligibility mismatches, boosts solo/small-team-friendly events, keeps all themes equally and puts the prize pool first on every card.
+A zero-cost, offline-capable internship matcher that builds a profile from your **GitHub + LinkedIn export**, pulls internships from **official company career boards and free remote-job feeds**, filters out explicit year/degree mismatches, scams, PhD-only and non-tech roles, ranks what is left for a 2nd-year B.Tech CSE student based in India, and sends a twice-daily email digest plus a static dashboard. It also discovers **paid projects and paid open-source opportunities** — curated mentorship programs, fellowships, grants and prize hackathons plus live keyless boards for open-source bounties, Web3 tasks, security bug bounties and smart-contract audit contests (with optional local legacy Algora import) — ranks personal picks by your skills, learning goals and realistic pay, and keeps every open project in a separate filterable, exportable inventory with offline USD/INR estimates, local workflow statuses and draft proposals. It aggregates an upcoming **Hackathons** section from trusted public listings (**Devpost, Devfolio, MLH, Unstop, DoraHacks, HackerEarth, Hack2skill, Kaggle and curated university tech fests**) that shows only events explicitly labelled Free by default, hides explicit eligibility mismatches, boosts solo/small-team-friendly events, keeps all themes equally and puts the prize pool first on every card.
 
 - **Core runtime cost: $0.** The core agent uses only the Python 3.11+ standard library — no pip packages, no API keys, no paid services, no cloud LLM.
-- **Offline-capable.** Profile and jobs are cached in SQLite (`data/agent.db`). `run --offline`, `score`, `oss --offline` and `hackathons --offline` work with no network; if every source fails, cached jobs are kept, live bounties fall back to a local cache (or the curated catalog), and hackathons reuse the per-source cache (each source is re-fetched only after `refresh_days = 7`, i.e. weekly; `--refresh-hackathons` forces a refresh).
+- **Offline-capable.** Profile and jobs are cached in SQLite (`data/agent.db`). `run --offline`, `score`, `oss --offline` and `hackathons --offline` work with no network; if every source fails, cached jobs are kept, each paid-project source falls back to its own local cache (plus the curated catalog and any optional local Algora import), and hackathons reuse the per-source cache (each source is re-fetched only after `refresh_days = 7`, i.e. weekly; `--refresh-hackathons` forces a refresh).
 - **Honest about limits.** "Free hosting for life" cannot be literally guaranteed (see [Free hosting caveats](#free-hosting-caveats)). Every match is a heuristic recommendation, not a guarantee of legitimacy — always open the official careers page and **never pay any fee**.
 
 ---
@@ -146,23 +146,38 @@ score     = clamp( (100 * (0.70 * relevance + 0.30 * quality) + location_adjust)
 - **Semantic backend**: pure-Python TF-IDF works everywhere with zero installs. If `sentence-transformers` is installed (`requirements-optional.txt`), `mode = "auto"` uses MiniLM embeddings on CPU instead and falls back to TF-IDF on any failure.
 - **Optional local LLM**: TinyLlama explanations are **off by default** (`[llm] enabled = false`) and never required for scoring.
 
-### Paid open-source opportunities (`oss`)
+### Paid open-source opportunities & paid-project discovery (`oss`)
 
-The agent keeps a source-verified catalog (facts checked **2026-12-25**) covering all five paid-OSS routes, plus a live **Opire** bounty feed:
+The agent combines a **source-verified curated catalog** (facts checked **2026-12-25**: mentorship programs, fellowships, grants and prize hackathons) with **live keyless paid-project feeds** across four categories. Every open project is kept in a full, separate inventory; the cards and digest show only your best personal picks.
+
+| Category | Live source / import | What it brings and how it is treated |
+|---|---|---|
+| Open-source dev bounties | **Opire** public rewards API (`https://app.opire.dev/api/backend/rewards`, unpaginated — every open reward fetched); **optional local Algora import** from `data/algora/*.json` / `*.csv` | Opire issues with USD rewards, competition, claimers and linked-PR counts. **Algora live is skipped deliberately** (the site pivoted in 2026 to technical recruiting; bounty/API routes 404 or redirect home), so locally imported records are labelled legacy, never live, and unvetted GitHub “escrowed” mirrors are ignored. |
+| Web3 / crypto task boards | **Superteam Earn** listings + detail pages | Open listings with token rewards, deadlines, sponsor verification and submission counts; explicit non-India eligibility mismatches are hidden, ambiguous ones kept with a caveat, and India payout/KYC/crypto-tax caveats are always attached. |
+| Security bug bounties | **Bugcrowd** public engagement JSON; **Immunefi** bug-bounty directory (embedded Next.js payload) | Cash/points/private/open programs plus max rewards, vault balance, platform-reported payouts, response time and KYC / invite-only / pay-to-submit flags. HackerOne is not included yet (its directory GraphQL could not be resolved reliably); Bugcrowd + Immunefi cover this category. |
+| Smart-contract audit contests | **Cantina** public opportunities; **Code4rena** audits API; **Sherlock** contests API | Cantina bounties/contests with prize pools, KYC/restricted access and submission-fee caveats. At the current probe Code4rena only exposes `Completed` audits and Sherlock only `FINISHED` contests, so both return an empty list gracefully (`status: ok`, `count: 0`); open states are parsed whenever the APIs expose them. |
+
+Live source counts change on every refresh; `live_feeds` in `data/oss_matches.json` / `docs/matches.json` records `ok`, `empty`, `cached`, `skipped_offline`, `disabled` or `error` per source. A failed live source falls back to its own cache when available; `--offline` never hits the network. Each source has its own toggle in `[paid_oss]` (all enabled by default in `config.toml`): `opire`, `superteam`, `cantina`, `code4rena`, `sherlock`, `bugcrowd`, `immunefi`, `algora_legacy`.
+
+**Curated catalog routes** (facts checked **2026-12-25**):
 
 | Type | Examples in the catalog | Pay realism |
 |---|---|---|
 | Mentorship programs | Google Summer of Code 2027, LFX Mentorship Spring 2027 (incl. RV-Sparse PyTorch on RISC-V), Summer of Bitcoin, C4GT Dedicated Mentoring Program | Guaranteed or program-defined stipends; some dates TBA |
-| Bounties & microtasks | Opire live board (issues with USD rewards, fetched from its keyless JSON API) | Paid only when the maintainer accepts your solution; competition counted |
+| Bounties & microtasks | Opire live board and the live paid-project feeds above | Paid only when the maintainer/platform accepts your solution or report; competition counted |
 | Paid OSS fellowships | MLH Fellowship Open Source (Spring 2027), Outreachy (May 2027 cohort) | MLH stipend is *select/not guaranteed*; Outreachy $7,000 but 30 h/week + eligibility criteria |
 | Sponsored project work / grants | NLnet NGI Zero (next deadline Jan 3, 2027), OpenSats (rolling) | Project/proposal grants, usually expect a track record |
 | Hackathons with prizes | FOSS Hack 2027 (Feb 1–28, 2027, ₹5,00,000 prize pool) | Prize, not a guaranteed stipend |
+
+**Ranking**
 
 Ranking uses your recorded paid-OSS profile (`Python`, `ML/AI`, `SQL/pandas`, `Java`, `C/C++`; 5–10 h/week during term, 10–20 h/week during breaks; start immediately; prefer microtasks; remote from India):
 
 ```
 score = 100 * (0.35*skill_fit + 0.25*learning_fit + 0.20*money_fit + 0.12*speed_fit + 0.08*access_fit)
         * gate_multiplier
+net_expected_usd = pay_usd_est * competition_odds * pay_certainty * effort_factor
+competition_odds = 1 / (1 + competition / 4)
 ```
 
 - **skill_fit** matches opportunity text against your profile skills + focus skills (≈4 weighted skills = full fit).
@@ -170,22 +185,35 @@ score = 100 * (0.35*skill_fit + 0.25*learning_fit + 0.20*money_fit + 0.12*speed_
 - **money_fit** distinguishes guaranteed stipends, cash bounties, variable/select stipends and prizes; bounties are discounted for competition (a $100 issue with 30 solvers is not worth $100 in expectation).
 - **speed_fit / access_fit** reward microtasks, flexible hours, immediate availability, remote, India eligibility and student-friendliness.
 - **Gate penalties** surface and down-rank time conflicts (e.g. 30 h/week when your break limit is 20), conditional eligibility (e.g. Outreachy) and project grants that expect prior experience. Outreachy stays listed with its eligibility criteria shown prominently (people facing under-representation, systemic bias or discrimination in tech in their country; 18+ by cohort start; students need 42 consecutive days free from school/exams; no full-time job during the internship). Bitcoin / nostr / freedom-tech entries stay listed but carry a 0.75× multiplier.
-- Live Opire tasks with spam/abuse signals (captcha solving etc.) are filtered out; each live task keeps its source URL and a "verify still open/funded + check payout for India" caveat.
-- **Never trust a score blindly**: pay amounts, dates and eligibility change; every item links to the official page and is labelled guaranteed / cash bounty / varies / selective / prize. `catalog_verified_on` is shown on the dashboard and stored in `data/oss_matches.json`.
+- **Order**: personal fit (`score`) first, then **net expected reward**, then **freshness** (newer first). Net expected reward is a prioritisation heuristic (pay certainty × competition odds × effort factor), not promised income.
+- **Compensation is always labelled** by pay kind (guaranteed stipend, cash bounty, security bug bounty, audit contest prize pool, grant, paid contract, paid trial, swag/kudos/points, and so on). Original currency is shown as stated (`$250`, `100 EUR`, `25,000 USDC`); USD and `≈ ₹… INR est.` estimates come from an offline static conversion table plus configurable `usd_inr_rate` / `fx_rate_date` (default `88.0` / `2026-12-25`) and are labelled estimates, not live FX. Tokens without an offline rate show the original currency only. Any stated reward `> 0` is kept and labelled (minimum/range/max/pool), and non-cash rewards stay labelled as non-cash.
+- **Effort, skill and trust**: effort inferred from timeframes/labels is labelled “(estimated)” (microtask <2h, short, day, days, week, multi-week); skill level is beginner/intermediate/advanced with a portfolio-value label; trust levels are verified platform / community or imported / unverified, alongside funding proof, repo activity, clarity and scam signals. Obvious spam, unfunded-escrow and unverified mirror listings are filtered; remaining unknowns stay marked unverified. Explicit hard eligibility mismatches are hidden; ambiguous or India-payout concerns stay with caveats.
+- **Freshness**: open projects with an explicit update within `freshness_days` (default 30) are kept; expired/closed/assigned items are filtered. Boards that expose no update timestamp (Opire, Bugcrowd, Code4rena, Sherlock, Cantina) count as observed open in this refresh; old creation dates stay in `published_at` and are not mislabelled as updates. Curated and legacy-imported items are never hidden for staleness, but carry caveats (legacy items are marked not live).
+- **Competition**: solver/applicant/claimer counts are shown; linked PRs and claims are counted so you can see work already in progress; crowded tasks get a lower net expected reward.
+- **Dedupe/merge**: the same normalised repo + issue URL (or URL/title fallback) merges across sources; one card lists all sources and multiple reward summaries, with merged sources recorded.
+- **Full inventory is separate from top picks**: every open eligible project, including low-fit items, stays in the inventory. Cards still respect `min_score` (35) and `max_dashboard_items` (24). The dashboard embeds up to `max_inventory_items` (500) rows, paginated at `inventory_page_size` (30) with search, source/category/reward/freshness/competition/status filters, sorting and client-side **JSON/CSV export**. A complete snapshot is written to gitignored `data/paid_projects_inventory.json` (with `data/paid_projects_cache.json` per-source cache and `data/paid_projects_state.json` local workflow state) and never committed.
+- **Local workflow**: mark items `New → Saved / Ignored / Applied → Submitted → Won/Paid` or `Lost/Closed`. In the browser this is stored only in `localStorage` (`ia-paid-status`); in the CLI it lives in the gitignored state file. Items missing from a source that refreshed successfully are auto-closed (and reopen with history if relisted); failed or offline sources never close anything. `--draft ITEM_ID` (or the dashboard modal) builds a short comment draft — problem understanding, proposed approach, test plan, time estimate, verification questions — that you copy and post yourself. Nothing is auto-applied or auto-posted.
+- **Digest policy**: the digest includes at most `digest_items` (3) **new** paid-project picks chosen from the full inventory, ranked by score and excluding ignored/won/lost/already-notified items. “New” means first seen since the last sent digest; each item is notified once, and markers are written only after an actual send (`sent_smtp` / `sent_resend`), never on dry-run, outbox-only or disabled runs.
+- **Never trust a score blindly**: pay amounts, dates, funding and eligibility change; every item links to the official page and shows its caveats. `catalog_verified_on` is shown on the dashboard and stored in `data/oss_matches.json`.
 
 ```powershell
-python -X utf8 -m internship_agent oss                  # top ranked, live Opire + curated
-python -X utf8 -m internship_agent oss --offline        # cached live feed + curated only
-python -X utf8 -m internship_agent oss --kind bounty    # bounty | mentorship | fellowship | sponsored_project | hackathon
-python -X utf8 -m internship_agent oss --live           # only live fetched bounties
+python -X utf8 -m internship_agent oss                  # refresh live sources + curated, top picks
+python -X utf8 -m internship_agent oss --refresh        # explicit manual refresh (same online path)
+python -X utf8 -m internship_agent oss --offline        # cached/legacy sources + curated only
+python -X utf8 -m internship_agent oss --inventory --limit 50   # print the full inventory, not just picks
+python -X utf8 -m internship_agent oss --json --limit 50
+python -X utf8 -m internship_agent oss --kind bounty --live
+python -X utf8 -m internship_agent oss --draft ITEM_ID  # comment draft; you post it manually
+python -X utf8 -m internship_agent oss --set-status ITEM_ID applied --note "posted on platform"
+python -X utf8 -m internship_agent oss --list-tracked --status-filter applied
 ```
 
-The dashboard gets a **Paid open-source opportunities** section (filter by kind, score breakdown, caveats, apply links) and the digest includes the top `digest_items` picks when it sends. `run`/`score`/`dashboard` refresh `data/oss_matches.json` and embed the picks in `docs/`.
+The dashboard gets a **Paid open-source opportunities** view (personal picks + full inventory panel, filters, export, local statuses and draft modal). `run`/`score`/`dashboard` refresh the paid-project snapshot, local cache/state and embed the capped picks and inventory in `docs/`. Optional local Algora imports go in `data/algora/` (see `data/algora/README.md`); they are read on every refresh and never presented as live.
 
 ### Email digest
 
 - Includes only **new, eligible** matches at or above `notify_min_score`, deduplicated by company + normalized title, capped at 20 per digest.
-- When enabled (`[hackathons] include_in_digest = true`), the email lists the top hackathon picks (`digest_items`, default 3) with the prize pool first, mode/fee tags, dates, team size, eligibility and caveats; when enabled (`[paid_oss] include_in_digest = true`), it also lists the top paid-OSS picks with explicit pay-kind labels, competition, caveats and official links. No separate OSS-only or hackathon-only email is sent when there are no new internship matches.
+- When enabled (`[hackathons] include_in_digest = true`), the email lists the top hackathon picks (`digest_items`, default 3) with the prize pool first, mode/fee tags, dates, team size, eligibility and caveats; when enabled (`[paid_oss] include_in_digest = true`), it lists up to 3 **new** paid-project picks with original currency + INR estimate, pay kind, effort/skill/trust labels, competition, caveats and official links. Paid-project picks are marked notified only after the email actually sends, so they are never repeated. No separate OSS-only or hackathon-only email is sent when there are no new internship matches.
 - Every card states the year label ("2nd year eligible" or "Year not stated — verify"), source, matched skills, caveats ("Pay not stated — verify", "Company not on the reputable list", prior-experience/CGPA verify labels, soft flags) and ends with the anti-fraud reminder.
 - **Only the items actually sent are marked notified** — including their cross-source duplicates; items beyond the digest limit stay pending for the next run.
 - If no email credentials are configured (or sending fails), the digest is saved to `data/outbox/digest_<timestamp>.html` + `digest_latest.html` and **nothing is marked notified**, so pending matches are sent once email is configured.
@@ -206,7 +234,8 @@ The static page (GitHub Pages or `internship_agent web`) is a calm single-page d
 - **Score tiles explain themselves** — select any score tile to open its breakdown bars (tap again to close); thresholds are defined in How it works.
 - **Shareable state** — view, query, filters and sorts are mirrored into the URL hash (`#v=internships&f=remote&q=python`, or `#v=hackathons&hf=near&hs=deadline`), so a reload or shared link restores the same view.
 - **How it works** — short panels spelling out both scoring formulas, the live paid-OSS weights (from `settings.weights`), hackathon score weights and labels, gate effects, every pay label and the hackathon fee/near-me caveats.
-- **Scannable money** — paid-OSS cards show a large tabular-figure amount (`$1,500`) with its pay-kind label, followed by one quiet facts line; full payout wording stays in the caveats panel.
+- **Scannable money** — paid-OSS cards show a large tabular-figure amount (`$1,500`) with its pay-kind label, followed by one quiet facts line; full payout wording and original currency stay in the caveats panel.
+- **Paid-project inventory** — below the personal picks, the full embedded inventory table paginates (`inventory_page_size`, default 30), searches title/org/skill/caveat, and filters by source, category, reward, freshness, competition and local status; sort by personal fit, net expected reward, sticker reward, freshness, deadline or least crowded. A quiet FX note states the offline USD→INR rate and date. `Export JSON` / `Export CSV` download the embedded rows (including browser-local statuses), while the complete local snapshot stays in gitignored `data/paid_projects_inventory.json`. Copy-draft opens a modal with the short comment draft and a copy button; nothing is posted or applied automatically. Statuses (New / Saved / Ignored / Applied / Submitted / Won–Paid / Lost–Closed) are stored only in this browser under `localStorage` key `ia-paid-status` and survive reloads.
 - **Quiet chrome** — one accent (actions/active/strong fit), sentence-case labels, 4px spacing grid, neutral chips, line-icon SVGs, focus rings for keyboard users, reduced-motion respected, light/dark theme persisted, and no text below 11px.
 
 ---
@@ -222,7 +251,7 @@ python -m internship_agent profile
 # 2. Full run without sending email — writes digest preview + dashboard
 python -m internship_agent run --dry-run
 
-# 3. Rank paid open-source opportunities (curated + live Opire bounties)
+# 3. Discover paid projects (curated + live sources + full inventory)
 python -m internship_agent oss --offline
 
 # 4. Upcoming free hackathons (refreshes sources weekly; add --refresh to force now)
@@ -321,13 +350,17 @@ Copy `.env.example` to `.env` (already git-ignored) and pick **one** option:
 | `[llm] enabled` | `false` | Optional TinyLlama explanations (requires `llama-cpp-python` + a local GGUF) |
 | `[notify] enabled`, `send_empty`, `timezone` | `true`, `false`, `Asia/Kolkata` | Digest behaviour and display timezone |
 | `[web] host`, `port` | `127.0.0.1`, `8765` | Local dashboard server |
-| `[paid_oss] enabled`, `include_in_digest`, `include_live_feeds` | `true`, `true`, `true` | Toggle the paid open-source module, digest picks, and live Opire fetch |
-| `[paid_oss] min_score`, `max_dashboard_items`, `digest_items`, `cli_items` | `35`, `24`, `3`, `15` | Score floor and display caps |
+| `[paid_oss] enabled`, `include_in_digest`, `include_live_feeds` | `true`, `true`, `true` | Toggle the paid-project module, digest picks, and live feeds |
+| `[paid_oss] min_score`, `max_dashboard_items`, `digest_items`, `cli_items` | `35`, `24`, `3`, `15` | Personal-pick score floor and display caps; digest sends top 3 new picks only |
+| `[paid_oss] max_inventory_items`, `inventory_page_size`, `freshness_days` | `500`, `30`, `30` | Dashboard inventory embed cap, default rows per page, and stale window (days) |
+| `[paid_oss] usd_inr_rate`, `fx_rate_date`, `fx_rate_note` | `88.0`, `"2026-12-25"`, offline-rate note | Configurable offline USD→INR estimate rate/date (not a live FX quote) |
+| `[paid_oss] opire`, `superteam`, `cantina`, `code4rena`, `sherlock`, `bugcrowd`, `immunefi`, `algora_legacy` | `true` (each) | Per-source toggles; `algora_legacy` only reads optional local imports from `data/algora/` |
+| `[paid_oss] bugcrowd_pages`, `superteam_limit`, `superteam_detail_limit`, `cantina_limit`, `code4rena_pages`, `sherlock_pages` | `15`, `100`, `40`, `100`, `3`, `2` | Fetch limits per live source |
 | `[paid_oss] focus_skills`, `learning_goals`, `domains` | recorded questionnaire answers | Skills, learning goals and domains used for OSS ranking |
 | `[paid_oss] location`, `experience_level`, `preferred_start` | `India`, `none`, `immediate` | Context for eligibility/project-grant gates |
 | `[paid_oss] availability_term_hours`, `availability_break_hours`, `prefer_microtasks` | `10`, `20`, `true` | Weekly-hours limits and microtask preference used for time gates |
 | `[paid_oss] skill_weight`, `learning_weight`, `money_weight`, `speed_weight`, `access_weight` | `0.35`, `0.25`, `0.20`, `0.12`, `0.08` | Ranking weights (normalized) |
-| `[paid_oss] timeout_seconds` | `20` | Live Opire API timeout |
+| `[paid_oss] timeout_seconds` | `20` | Per-request timeout for live paid-project feeds |
 | `[hackathons] enabled`, `min_score` | `true`, `25` | Toggle the Hackathons section and set its score floor (0–100) |
 | `[hackathons] max_dashboard_items`, `cli_items` | `60`, `15` | Best-fit card cap shown on the dashboard (all eligible near-you events are kept beyond the cap) and CLI list size |
 | `[hackathons] home_country`, `home_city`, `home_region` | `"India"`, `""`, `""` | Home base for “Near you”: country-level by default; set city/region to narrow it |
@@ -425,11 +458,12 @@ Run `python -m internship_agent run` twice a day with Windows Task Scheduler, cr
 | `run --refresh-hackathons` | Force re-fetching hackathon sources now (ignores the weekly cache) |
 | `profile [--offline --no-github --no-linkedin --no-public-scrape]` | Build/refresh `data/profile.json` |
 | `fetch` | Fetch all enabled sources into SQLite (no scoring) |
-| `score` | Re-score cached active jobs, rebuild dashboard (paid OSS and hackathons offline from cache/curated) |
-| `oss [--offline] [--kind KIND] [--live] [--limit N] [--json]` | Rank paid open-source opportunities by skills + learning + money |
+| `score` | Re-score cached active jobs, rebuild dashboard (paid projects from caches/legacy/curated; hackathons offline from cache) |
+| `oss [--offline] [--refresh] [--kind KIND] [--live] [--limit N] [--json] [--inventory]` | Refresh live paid-project sources (+ curated), rank personal picks, save full inventory/state; `--inventory` prints the full inventory |
+| `oss --draft ITEM_ID` / `oss --set-status ITEM_ID STATUS [--note TEXT]` / `oss --list-tracked [--status-filter STATUS]` | Local workflow: copyable comment draft (never posts), set/list statuses stored in gitignored `data/paid_projects_state.json` |
 | `hackathons [--offline] [--refresh] [--near] [--mode online\|offline\|hybrid] [--cost free\|paid\|unknown] [--limit N] [--json]` | Rank upcoming hackathons from all nine sources by fit, near-you access and timing; free-only + hide-mismatch policies applied; `--refresh` ignores the weekly cache |
-| `digest [--dry-run] [--limit N]` | Send/print the digest for unnotified matches (includes top hackathon and paid-OSS picks) |
-| `dashboard [--offline] [--refresh-hackathons]` | Rebuild `docs/index.html`, `docs/matches.json`, `docs/matches.js` (refreshes paid OSS; uses cached hackathon results or rebuilds them offline) |
+| `digest [--dry-run] [--limit N]` | Send/print the digest for unnotified matches (includes top new paid-project picks up to 3 and hackathon picks when enabled) |
+| `dashboard [--offline] [--refresh-hackathons]` | Rebuild `docs/index.html`, `docs/matches.json`, `docs/matches.js` (refreshes paid-project sources; uses cached hackathon results or rebuilds them offline) |
 | `web [--host --port]` | Serve `docs/` locally |
 | `test-email` | Send a test email to confirm credentials |
 | `status` | Show profile, DB stats, email config, thresholds, source counts, paid OSS and hackathon summary |
@@ -465,10 +499,11 @@ OpenCode discovers `~/.config/opencode/skills/internship-agent/SKILL.md`. If you
 python -m unittest discover -s tests -t .
 ```
 
-**185 unit tests**, standard library `unittest` only, all HTTP mocked — no network access needed. Coverage includes:
+**219 unit tests**, standard library `unittest` only, all HTTP mocked — no network access needed. Coverage includes:
 
 - hackathons: Devpost / Devfolio / MLH / Unstop / DoraHacks / HackerEarth / Hack2skill / Kaggle / techfests parser fixtures, date-range parsing, markdown-tolerant fee scanning and currency extraction, conservative country/near-me tiers (online, near, home country, abroad, unknown), cross-source dedupe with fee-conflict handling, free-only + hide-mismatch policies, team/beginner preferences, weekly per-source cache freshness and forced refresh, ranking gates/formula, offline cache fallback, disabled toggles and result persistence, dashboard/template assertions;
 - paid OSS: curated catalog completeness/verification dates, Opire JSON parsing (cents → USD, spam filtering, competition), offline cache/failure fallback, skill/learning/money/speed/access scoring, time/eligibility/experience gates, expired deadline filtering, limits, CLI output, dashboard section, digest picks with HTML escaping, notify bookkeeping unchanged;
+- paid-project discovery (`tests/test_paid_projects.py`): all source parsers (Opire, Superteam listings/detail, Cantina, Code4rena, Sherlock, Bugcrowd, Immunefi Next.js payload, Algora JSON/CSV legacy import), offline FX/INR estimates and original-currency labels, effort/skill/trust/scam/eligibility rules, dedupe/merge, per-source cache fallback/toggles, freshness windows and stale handling, score/net-reward/freshness ordering, local status workflow and auto-close from authoritative sources only, new-only digest top-3 pick selection with notify-once markers after send, full inventory snapshot vs capped dashboard embed, template hooks/anchors, gitignore rules and CLI inventory/draft/status/refresh flows;
 - text/date/normalisation utilities and remote-detection heuristics (boilerplate vs explicit role-level statements);
 - taxonomy: skill detection, internship/graduate/tech role gates, reputation lookup, scam detection including anti-scam disclaimers and negated clauses;
 - scoring: TF-IDF similarity, IDF weighting, location-fit classification, freshness decay, verification gates (unpaid rules, fee/URL exclusions, priority/excluded companies), score composition, remote-only outside India policy (remote-restricted allowed with penalty, on-site abroad blocked);
@@ -508,13 +543,13 @@ internship_agent/
   profile/                   github.py, linkedin.py, pdf_text.py, builder.py
   sources/                   ats.py (Greenhouse/Lever/Ashby), amazon.py, feeds.py, base.py
   scoring/                   keywords.py, similarity.py, verify.py, location_fit.py, rank.py, llm.py
-  oss/                       catalog.py (verified paid OSS), feeds.py (live Opire), rank.py (scoring/gates)
+  oss/                       catalog.py (verified paid OSS), feeds.py (live paid-project sources, caches, Algora legacy import), enrich.py (FX/labels/effort/skill/trust/scam/dedupe/draft), rank.py (collection/merge/freshness/ranking/inventory), state.py (local statuses/auto-close/digest notify)
   hackathons/                feeds.py (9 source fetchers + weekly cache), rank.py (policy filters, labels, score, dedupe, IO), techfests_data.py (curated SIH + data/techfests.json)
   notify/                    email.py (SMTP/Resend), digest.py (render/dedupe/send)
 tests/                       unittest suite + fixtures (no network)
 deploy/                      Oracle setup script, systemd units, crontab, Dockerfile
 .github/workflows/           agent.yml (twice-daily run) and tests.yml (CI)
-data/                        Runtime state: profile.json, agent.db, inbox/, outbox/ (inbox/outbox/raw ignored)
+data/                        Runtime state: profile.json, agent.db, inbox/, outbox/, paid_projects_*.json, algora/ (all ignored except profile.json, inbox/README.md and algora/README.md)
 docs/                        Generated dashboard served by GitHub Pages
 ```
 
@@ -540,6 +575,13 @@ These numbers will change as boards update; they illustrate what to expect with 
 - **Live Opire API**: 5 usable open rewards after filtering spam (`hcapcha`) — two agent402 `Example:` tasks at $100/$50 with 20–37 competing solvers, a Rust $42 task, a $100 task with no language/labels, and the Opire board itself. Competition is discounted in money fit so a crowded `Example:` task does not outrank GSoC/LFX.
 - Every ranking is a snapshot; deadlines and payouts change. Re-run `oss` before acting and confirm on the official page.
 
+### Paid-project inventory snapshot (26 Dec 2026)
+
+- **Live refresh**: all 8 sources configured; `live_feeds` reported `ok` for Opire, Superteam, Cantina, Code4rena, Sherlock, Bugcrowd and Immunefi, and `empty` for `algora_legacy` (no local import files).
+- **Full inventory**: **440 open projects** (439 eligible, 24 personal picks) — by source: Bugcrowd 294, Immunefi 91, Cantina 35, curated catalog 12, Opire 5, Superteam 3; Code4rena 0 (only completed audits exposed) and Sherlock 0 (only finished contests exposed). By category: security bounties 420, open-source bounties 5, Web3/crypto tasks 3, curated programs 12.
+- **Filtered before inventory**: Immunefi 51 stale + 7 paused/closed, Cantina 16 closed + 1 scam-signal, Bugcrowd 3 spam/scam, Superteam 3 explicit eligibility mismatches + 1 scam-signal, Code4rena/Sherlock closed contests.
+- **Dashboard payload**: 24 top cards + all 440 inventory rows embedded (under the 500 cap) with pagination; `docs/matches.js` ≈ 2.0 MB and `docs/index.html` ≈ 386 KB. The complete snapshot is local/gitignored (`data/paid_projects_inventory.json`). Counts change on every refresh — run `python -X utf8 -m internship_agent oss --inventory --limit 5` to check live.
+
 ### Hackathons snapshot (25 Dec 2026)
 
 - **Sources (keyless public endpoints)**: Devpost (52 active listings), Devfolio (24), MLH season 2027 (66), Unstop (20), DoraHacks (3) → **165 active listings**, **138 eligible** after dedupe and score floor.
@@ -561,9 +603,14 @@ These numbers will change as boards update; they illustrate what to expect with 
 - **Freshness/expiry**: jobs missing from a source that answered are deactivated immediately; jobs from failed sources stay active up to 7 days. Always confirm the posting is still live.
 - **LinkedIn** public scraping is blocked by LinkedIn (HTTP 999); the agent never bypasses authentication. Use the official "Save to PDF" or copy-paste export.
 - **Email deliverability**: Gmail App Passwords require 2-Step Verification, and Gmail may disconnect GitHub-hosted runners during SMTP AUTH (use Resend there); Resend without a verified domain must send from `onboarding@resend.dev` to your own address.
-- **No paid data, no scraping behind logins, no auto-applying.** The agent only reads public JSON APIs/RSS/HTML and suggests links for you to apply yourself.
+- **No paid data services, no scraping behind logins, no auto-applying.** The agent only reads public JSON APIs/RSS/HTML and suggests links for you to apply yourself; draft proposals are text you must review and post manually.
 - **Paid OSS is not guaranteed income.** Stipends vary by project; hackathon prizes are competitive; bounty payment depends on maintainer acceptance; Outreachy is aimed at people facing under-representation and requires 30 h/week; MLH's stipend is select and ~20 h/week; NLnet/OpenSats expect a technical proposal and track record. Eligibility (18+, student status, country, payout rails, full-time hours) must be checked on official pages. Never pay any fee to participate in a bounty or program.
-- **Catalog dates go stale.** Facts were verified on 2026-12-25; some 2027 dates (C4GT, Summer of Bitcoin, Outreachy May cohort) are not yet published and are labelled TBA. Live Opire items can close, change reward or gain competition at any time.
+- **Catalog dates go stale.** Facts were verified on 2026-12-25; some 2027 dates (C4GT, Summer of Bitcoin, Outreachy May cohort) are not yet published and are labelled TBA. Live paid-project items can close, change reward, fill escrow or gain competition at any time.
+- **Paid-project listings are source-stated snapshots, not guarantees.** Bounty/contest/security payouts depend on acceptance, scope and judging; platform-reported metrics (vault balance, total paid, response time, solver counts) may be stale. Verify scope, funding proof, deadline, payout method/KYC and eligibility on the official page before working. Never pay an unverified registration/deposit fee; platform-stated submission fees are shown as caveats, and never share wallet seed phrases or secrets.
+- **Algora live is intentionally absent.** Algora's public bounty routes/APIs were closed or redirected when the site moved to technical recruiting in 2026; the agent does not scrape unvetted “escrowed” mirrors. Optional local legacy records in `data/algora/*.json|csv` are merged in but marked legacy/unverified/not live, and you must confirm each is still open, funded and payable.
+- **Known source gaps.** HackerOne is not included because its public directory GraphQL could not be resolved reliably (security bounties are covered by Bugcrowd + Immunefi). Code4rena's current public API only exposes completed audits and Sherlock's public contest feed only returned finished contests at the last probe, so audit contests may come only from Cantina until those APIs expose open rounds. Open states are parsed and will appear automatically if the endpoints change.
+- **FX figures are offline estimates.** USD/INR uses a configurable static rate and date (`usd_inr_rate`, `fx_rate_date`), stablecoins are treated as ≈$1 USD, and unknown tokens show no USD/INR estimate. Crypto/stablecoin payouts to India are not guaranteed and carry KYC, platform-availability and Indian crypto tax/TDS/regulatory considerations — this is not tax advice; confirm with the platform and a qualified professional.
+- **Inventory and status limits.** The full local snapshot is gitignored and never published; the dashboard embeds at most `max_inventory_items` (500) rows and exports only what it embeds. Dashboard statuses live in this browser's `localStorage` and do not sync to the CLI state file or other devices, so exported JSON/CSV is the portable copy. CLI auto-close only trusts sources that refreshed successfully; a failed/offline source never closes items, so stale entries can remain until a live refresh confirms removal.
 - **Hackathon facts are source-stated, not guaranteed.** Listings are public data from Devpost, Devfolio, MLH, Unstop, DoraHacks, HackerEarth, Hack2skill, Kaggle and curated university tech fests; fees, dates, venues, prizes and eligibility can change after fetching. Under the default `free_only` policy a card is shown only when the source explicitly labels it **Free**; paid and fee-not-stated events (including HackerEarth and Kaggle, which do not expose a fee field) are hidden and counted in the summary. “Near you” is country-level by default (India) until you save a city/region; hybrid events with an online round may still require travel for finals, so read the mode/venue note and confirm on the official page before paying any registration fee. Sources refresh weekly per source (`refresh_days = 7`).
 
 ---

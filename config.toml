@@ -173,6 +173,36 @@ learning_weight = 0.25
 money_weight = 0.20
 speed_weight = 0.12
 access_weight = 0.08
+# ---- Paid-project inventory (all live boards are enabled by default) -------
+# Each source has its own toggle. Public/keyless endpoints only; failures fall
+# back to the local cache. Algora's live bounty board is closed, so live Algora
+# is skipped; optional legacy records can be dropped into data/algora/*.json|csv.
+opire = true
+superteam = true
+cantina = true
+code4rena = true
+sherlock = true
+bugcrowd = true
+immunefi = true
+algora_legacy = true
+# Full open inventory is saved locally (gitignored data/paid_projects_inventory.json);
+# the static dashboard embeds at most this many rows for its paginated table/export.
+max_inventory_items = 500
+inventory_page_size = 30
+# Freshness policy: open projects must be updated/observed live within this window.
+freshness_days = 30
+# Offline USD -> INR estimate used for every reward. Edit the rate/date yourself;
+# it is an estimate, not a live FX quote. Original currency is always shown.
+usd_inr_rate = 88.0
+fx_rate_date = "2026-12-25"
+fx_rate_note = "Offline configurable estimate from [paid_oss] usd_inr_rate / fx_rate_date; not a live FX quote."
+# Polite fetch limits for keyless public endpoints.
+bugcrowd_pages = 15
+superteam_limit = 100
+superteam_detail_limit = 40
+cantina_limit = 100
+code4rena_pages = 3
+sherlock_pages = 2
 
 # ============================================================================
 # Hackathons (dashboard section): upcoming events aggregated from trusted

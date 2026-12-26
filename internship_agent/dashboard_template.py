@@ -226,11 +226,55 @@ INDEX_HTML = r"""<!doctype html>
   .note { margin: 12px 0 0; padding: 10px 12px; border-left: 2px solid var(--accent); background: var(--surface-2); border-radius: 0 var(--tag) var(--tag) 0; font-size: 12px; color: var(--ink-2); }
 
   /* Paid OSS */
-  .payfig { display: flex; align-items: baseline; gap: 8px; margin-top: 14px; }
+  .payfig { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 8px; margin-top: 14px; }
   .payfig .fig { font-family: var(--font-display); font-size: 24px; font-weight: 500; line-height: 1.1; letter-spacing: -.01em; }
   .payfig .figlbl { color: var(--muted); font-size: 11px; }
-  .pay-text { margin: 8px 0 0; color: var(--ink-2); font-size: 12px; line-height: 1.5; }
+  .pay-text { margin: 8px 0 0; color: var(--ink-2); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
   .oss-facts { margin: 12px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+  .oss-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .oss-inr { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+  .oss-caveats { margin: 10px 0 0; padding: 10px 12px; border-left: 2px solid var(--warn); background: var(--surface-2); border-radius: 0 var(--tag) var(--tag) 0; color: var(--warn); font-size: 12px; line-height: 1.55; }
+  .oss-caveats ul { margin: 0; padding-left: 16px; }
+  .inv-panel { margin-top: 32px; padding-top: 26px; border-top: 1px solid var(--line); }
+  .inv-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .inv-head h2 { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: 24px; line-height: 1.25; letter-spacing: -.005em; }
+  .inv-lede { margin: 6px 0 0; max-width: 78ch; color: var(--ink-2); font-size: 13px; line-height: 1.55; }
+  .inv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .inv-controls { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 10px 12px; margin: 14px 0 10px; }
+  .inv-controls label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 11px; }
+  .inv-controls select, .inv-controls input { width: 100%; height: 34px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--ctl); background: var(--surface); color: var(--ink); font-size: 12px; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  table.inv { width: 100%; min-width: 1180px; border-collapse: collapse; font-size: 12px; }
+  table.inv th { padding: 10px; text-align: left; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.inv td { padding: 10px; vertical-align: top; border-bottom: 1px solid var(--line); color: var(--ink-2); line-height: 1.45; }
+  table.inv tbody tr:last-child td { border-bottom: 0; }
+  table.inv tbody tr:hover td { background: var(--surface-2); }
+  .inv-title { display: block; margin-bottom: 2px; color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
+  .inv-title a:hover { color: var(--accent); }
+  .inv-sub { color: var(--muted); font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }
+  .inv-reward { color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
+  .inv-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .inv-warn { color: var(--warn); }
+  .inv-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .inv-tag { display: inline-flex; align-items: center; padding: 2px 6px; border: 1px solid var(--line); border-radius: var(--tag); font-size: 10.5px; color: var(--ink-2); white-space: nowrap; }
+  .inv-tag.warn { border-color: var(--warn); color: var(--warn); }
+  .inv-empty { padding: 24px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+  .inv-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+  .inv-pager .pages { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .status-select { max-width: 132px; height: 30px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--ink); font-size: 11px; }
+  .status-select.wide { width: 100%; max-width: none; }
+  .status-inline { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+  .fx-note { margin: 6px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.55; }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; }
+  .btn.pressed { border-color: var(--accent); color: var(--accent); }
+  .modal-overlay { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(10, 9, 8, .56); }
+  .modal-overlay.hidden { display: none; }
+  .modal-card { width: min(720px, 100%); max-height: 88vh; overflow: auto; padding: 22px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: 0 20px 60px rgba(0, 0, 0, .28); }
+  .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .modal-head h3 { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: 20px; line-height: 1.3; }
+  .draft-box textarea { width: 100%; min-height: 190px; margin-top: 10px; padding: 10px; resize: vertical; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface-2); color: var(--ink); font: 12.5px/1.55 var(--font-body, inherit); }
+  .draft-box .draft-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+  .draft-box .copy-note { color: var(--muted); font-size: 11.5px; }
 
   /* Hackathons */
   .hack-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
@@ -291,6 +335,7 @@ INDEX_HTML = r"""<!doctype html>
     .stat .v { font-size: 28px; }
     .overview-stack { grid-template-columns: 1fr; }
     .card-grid, .how-grid, .link-grid { grid-template-columns: 1fr; }
+    .inv-controls { grid-template-columns: repeat(2, minmax(140px, 1fr)); }
     .how-grid .panel.wide { grid-column: auto; }
     .panel, .card { padding: 20px; }
     .list-count { flex-basis: 100%; margin-left: 0; }
@@ -476,6 +521,110 @@ INDEX_HTML = r"""<!doctype html>
         </div>
         <div id="oss-matches" class="card-grid" aria-live="polite"></div>
         <div id="oss-empty" class="empty hidden"></div>
+
+        <section class="inv-panel" id="oss-inventory-panel" aria-labelledby="inv-title">
+          <div class="inv-head">
+            <div>
+              <h2 id="inv-title">Full paid-project inventory</h2>
+              <p class="inv-lede" id="inv-lede">Every open project from enabled sources, kept separate from the personal top picks above. Ranked by personal fit, then net expected reward, then freshness; low-fit items stay in the table rather than disappearing.</p>
+            </div>
+            <div class="inv-actions">
+              <button type="button" class="btn" id="inv-export-json" title="Download the inventory embedded in this dashboard as JSON (client-side, with your local statuses)">Export JSON</button>
+              <button type="button" class="btn" id="inv-export-csv" title="Download the inventory embedded in this dashboard as CSV (client-side, with your local statuses)">Export CSV</button>
+            </div>
+          </div>
+          <div class="inv-controls" aria-label="Inventory filters">
+            <label>Search inventory
+              <input id="inv-search" type="search" placeholder="Title, org, skill, caveat…" autocomplete="off">
+            </label>
+            <label>Source
+              <select id="inv-source" aria-label="Filter inventory by source"></select>
+            </label>
+            <label>Category
+              <select id="inv-category" aria-label="Filter inventory by category"></select>
+            </label>
+            <label>Reward
+              <select id="inv-reward" aria-label="Filter inventory by reward">
+                <option value="all">Any stated reward</option>
+                <option value="cash">Cash / stated value</option>
+                <option value="high">$250+ est.</option>
+                <option value="low">Under $250 est.</option>
+                <option value="noncash">Non-cash / points / swag</option>
+                <option value="unknown">Reward not stated</option>
+              </select>
+            </label>
+            <label>Freshness
+              <select id="inv-fresh" aria-label="Filter inventory by freshness">
+                <option value="all">Any (inside freshness window)</option>
+                <option value="1">Today / 1 day</option>
+                <option value="7">Within 7 days</option>
+                <option value="30">Within 30 days</option>
+              </select>
+            </label>
+            <label>Competition
+              <select id="inv-comp" aria-label="Filter inventory by competition">
+                <option value="all">Any competition</option>
+                <option value="low">Low (0–2)</option>
+                <option value="medium">Medium (3–9)</option>
+                <option value="high">Crowded (10+)</option>
+                <option value="unstated">Not stated</option>
+              </select>
+            </label>
+            <label>Local status
+              <select id="inv-status" aria-label="Filter inventory by local status">
+                <option value="all">Any status</option>
+                <option value="new">New</option>
+                <option value="saved">Saved</option>
+                <option value="ignored">Ignored</option>
+                <option value="applied">Applied</option>
+                <option value="submitted">Submitted</option>
+                <option value="won_paid">Won / Paid</option>
+                <option value="lost_closed">Lost / Closed</option>
+              </select>
+            </label>
+            <label>Sort
+              <select id="inv-sort" aria-label="Sort inventory">
+                <option value="fit">Personal fit</option>
+                <option value="net">Net expected reward</option>
+                <option value="reward">Sticker reward</option>
+                <option value="fresh">Freshness</option>
+                <option value="deadline">Deadline soonest</option>
+                <option value="competition">Least crowded</option>
+              </select>
+            </label>
+          </div>
+          <p class="fx-note" id="inv-fx-note"></p>
+          <div class="table-wrap">
+            <table class="inv" aria-label="Full paid-project inventory">
+              <thead>
+                <tr>
+                  <th scope="col">Project</th>
+                  <th scope="col">Source</th>
+                  <th scope="col">Reward</th>
+                  <th scope="col">Fit / net</th>
+                  <th scope="col">Effort / level</th>
+                  <th scope="col">Freshness</th>
+                  <th scope="col">Competition</th>
+                  <th scope="col">Trust</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="inv-body"></tbody>
+            </table>
+          </div>
+          <div class="inv-pager">
+            <span class="pages" id="inv-pages"></span>
+            <div class="inv-actions">
+              <label class="control">Rows
+                <select id="inv-page-size" aria-label="Rows per page"></select>
+              </label>
+              <button type="button" class="btn" id="inv-prev">Previous</button>
+              <button type="button" class="btn" id="inv-next">Next</button>
+            </div>
+          </div>
+          <p class="panel-note">Statuses are saved only in this browser (localStorage): New → Saved / Ignored / Applied → Submitted → Won / Paid or Lost / Closed. Source state auto-closes projects that disappear when a source refreshes successfully. Draft proposal opens a short comment draft you copy and post yourself — nothing is auto-applied or auto-posted. Exported files come from the rows embedded in this dashboard; the complete local snapshot lives in gitignored <span class="mono">data/paid_projects_inventory.json</span>.</p>
+        </section>
       </section>
 
       <!-- Hackathons -->
@@ -570,6 +719,25 @@ INDEX_HTML = r"""<!doctype html>
   </div>
 </div>
 
+<div class="modal-overlay hidden" id="draft-modal" role="dialog" aria-modal="true" aria-labelledby="draft-title">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h3 id="draft-title">Proposal comment draft</h3>
+        <p class="panel-note">Copy, edit and post this yourself on the project page. Nothing is auto-applied or auto-posted.</p>
+      </div>
+      <button type="button" class="btn" id="draft-close">Close</button>
+    </div>
+    <div class="draft-box">
+      <textarea id="draft-text" readonly aria-label="Proposal comment draft"></textarea>
+      <div class="draft-actions">
+        <button type="button" class="btn primary" id="draft-copy">Copy draft</button>
+        <span class="copy-note" id="draft-copy-note"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="matches.js"></script>
 <script>
 (function () {
@@ -578,6 +746,7 @@ INDEX_HTML = r"""<!doctype html>
   var state = { view: "overview", q: "", filter: "all", sort: "score" };
   var ossState = { filter: "all", sort: "score" };
   var hackState = { filter: "all", sort: "score" };
+  var invState = { q: "", source: "all", category: "all", reward: "all", fresh: "all", comp: "all", status: "all", sort: "fit", page: 1, pageSize: 30 };
   var SAVED_KEY = "ia-saved";
   var saved = new Set();
   var VIEW_META = {
@@ -661,6 +830,66 @@ INDEX_HTML = r"""<!doctype html>
   var ossItems = Array.isArray(ossData.items) ? ossData.items : [];
   var hackData = DATA.hackathons || {};
   var hackItems = Array.isArray(hackData.items) ? hackData.items : [];
+  var invItems = Array.isArray(ossData.inventory) ? ossData.inventory : [];
+  var ossSettings = ossData.settings || {};
+  var invTotalFromSource = Number(ossData.inventory_total || (ossData.summary || {}).inventory_total || invItems.length) || 0;
+  invState.pageSize = Number(ossSettings.inventory_page_size) || 30;
+  var PAID_STATUS_KEY = "ia-paid-status";
+  var PAID_STATUS_LABELS = {
+    new: "New", saved: "Saved", ignored: "Ignored", applied: "Applied",
+    submitted: "Submitted", won_paid: "Won / Paid", lost_closed: "Lost / Closed"
+  };
+  var paidStatus = {};
+  try {
+    var rawPaid = JSON.parse(localStorage.getItem(PAID_STATUS_KEY) || "{}");
+    if (rawPaid && typeof rawPaid === "object" && !Array.isArray(rawPaid)) paidStatus = rawPaid;
+  } catch (e) {}
+  function persistPaidStatus() {
+    try { localStorage.setItem(PAID_STATUS_KEY, JSON.stringify(paidStatus)); } catch (e) {}
+  }
+  function paidKey(it) { return String((it && (it.id || it.dedupe_key)) || ""); }
+  function localPaidStatus(it) {
+    var rec = paidStatus[paidKey(it)];
+    return (rec && PAID_STATUS_LABELS[rec.status]) ? rec.status : "new";
+  }
+  function effectivePaidStatus(it) {
+    var s = localPaidStatus(it);
+    if (it && it.source_status === "closed" && s !== "won_paid" && s !== "lost_closed") return "lost_closed";
+    return s;
+  }
+  function paidStatusSelect(it, compact) {
+    var cur = effectivePaidStatus(it);
+    var id = paidKey(it);
+    var opts = Object.keys(PAID_STATUS_LABELS).map(function (k) {
+      return '<option value="' + k + '"' + (k === cur ? " selected" : "") + '>' + esc(PAID_STATUS_LABELS[k]) + '</option>';
+    }).join("");
+    return '<select class="status-select' + (compact ? "" : " wide") + '" data-paid-status="' + escapeAttr(id) + '" aria-label="Local status for ' + escapeAttr(it.title || id) + '">' + opts + '</select>';
+  }
+  function setPaidStatus(id, status) {
+    if (!id) return;
+    if (!PAID_STATUS_LABELS[status]) status = "new";
+    if (status === "new") delete paidStatus[id];
+    else paidStatus[id] = { status: status, updated_at: new Date().toISOString() };
+    persistPaidStatus();
+    renderOss();
+    renderInventory();
+  }
+  function proposalDraft(it) {
+    var title = String(it.title || "this task").trim();
+    var org = String(it.org || "the maintainers").trim();
+    var matched = (it.skills && it.skills.length ? it.skills : ((it.breakdown || {}).matched_skills || [])).slice(0, 4).map(String);
+    var EFFORT = { microtask: "a microtask (<2h)", short: "a few hours", day: "about a day", days: "a few days", week: "about a week", multi_week: "a few weeks" };
+    var effort = EFFORT[String(it.effort || "short")] || "a few hours";
+    var est = it.effort_estimated === false ? "" : " (estimated)";
+    var skillsLine = matched.length ? matched.join(", ") : "the stack used in this repo";
+    return "Hi " + org + " team, I'd like to work on \u201c" + title + "\u201d.\n" +
+      "Problem understanding: I understand this as delivering the requested change/fix with tests and a clear PR, using my experience in " + skillsLine + ".\n" +
+      "Proposed approach: reproduce/inspect the current behaviour, make a focused change, keep it scoped to the issue, and document any trade-offs in the PR.\n" +
+      "Test plan: add or update automated tests for the changed path, run the existing test suite/linters, and verify edge cases before opening the PR.\n" +
+      "Time estimate: " + effort + est + " for a first complete draft.\n" +
+      "Verification questions: Is the reward still funded/escrowed and open? Which branch or acceptance tests should I target? Are there payout/KYC constraints for contributors in India?\n" +
+      "\u2014 Send manually after reviewing the platform terms; this is only a draft. (" + title + ")";
+  }
   var HACK_MODE_LABEL = { online: "Online", offline: "In person", hybrid: "Hybrid", unknown: "Format not stated — verify" };
   var PAY_LABELS = {
     guaranteed: "Guaranteed stipend",
@@ -1140,28 +1369,65 @@ INDEX_HTML = r"""<!doctype html>
     el.value = ossState.filter;
   }
 
+  function clipText(s, n) {
+    s = String(s == null ? "" : s);
+    return s.length > n ? s.slice(0, n - 1) + "…" : s;
+  }
   function renderOssCard(it) {
     var b = it.breakdown || {};
     var score = Math.round(Number(it.score) || 0);
     var scoreCls = score >= 70 ? "high" : (score >= 55 ? "mid" : "");
     var payKind = String(it.pay_kind || "varies");
     var facts = [];
-    if (it.live) facts.push("Live bounty");
+    if (it.live) facts.push("Live listing");
+    if (it.source_label || it.source) facts.push(it.source_label || it.source);
+    if ((it.sources || []).length > 1) facts.push("Also on: " + (it.sources || []).join(", "));
     if (it.remote) facts.push("Remote");
     if (it.india_eligible === "conditional") facts.push("Eligibility conditional");
     else if (it.india_eligible === "check") facts.push("Check India/payout eligibility");
-    if (it.competition) facts.push(it.competition + " solvers competing");
+    if (it.competition || it.competition_text) facts.push(it.competition_text || (it.competition + " competing"));
+    if (it.linked_prs) facts.push(it.linked_prs + " linked PR" + (Number(it.linked_prs) === 1 ? "" : "s"));
+    if (it.claim_count) facts.push(it.claim_count + " claim" + (Number(it.claim_count) === 1 ? "" : "s"));
+    if (it.freshness_label) facts.push(it.freshness_label);
+    if (it.updated_at) facts.push("Updated " + fmtDate(it.updated_at));
     if (it.weekly_hours) facts.push(it.weekly_hours);
     if (it.timeline) facts.push(it.timeline);
     if (it.deadline_text) facts.push(it.deadline_text);
-    else if (it.deadline) facts.push("Due " + fmtDate(it.deadline));
+    else if (it.deadline) facts.push("Due " + fmtDate(it.deadline) + (it.days_left != null ? " (" + it.days_left + " day(s) left)" : ""));
     var factsHtml = facts.length ? '<p class="oss-facts">' + esc(facts.join(" · ")) + '</p>' : "";
 
     var figAmt = Number(it.pay_usd_est);
+    var figLabel = it.pay_kind_label || PAY_LABELS[payKind] || "Pay varies — verify";
     var figHtml = figAmt > 0
-      ? '<div class="payfig"><span class="fig">' + esc(money(figAmt)) + '</span><span class="figlbl">' + esc(PAY_LABELS[payKind] || "Pay varies") + '</span></div>'
+      ? '<div class="payfig"><span class="fig">' + esc(money(figAmt)) + '</span><span class="figlbl">' + esc(figLabel) + ' (USD est.)</span></div>'
       : "";
     var payHtml = (!figHtml && it.pay_text) ? '<p class="pay-text">' + esc(it.pay_text) + '</p>' : "";
+    var payBits = [];
+    if (it.pay_original_text && it.pay_currency && String(it.pay_currency).toUpperCase() !== "USD") {
+      payBits.push("Original: " + it.pay_original_text);
+      if (figAmt > 0) payBits.push("≈ " + money(figAmt) + " USD est.");
+    }
+    if (Number(it.pay_inr_est) > 0) {
+      payBits.push("≈ ₹" + Math.round(Number(it.pay_inr_est)).toLocaleString() + " INR est.");
+    }
+    if (payBits.length && ossSettings.usd_inr_rate) {
+      payBits.push("offline FX " + ossSettings.usd_inr_rate + " INR/USD" + (ossSettings.fx_rate_date ? " (" + ossSettings.fx_rate_date + ")" : ""));
+    }
+    var inrHtml = payBits.length ? '<p class="oss-inr">' + esc(payBits.join(" · ")) + '</p>' : "";
+
+    var metaChips = [];
+    if (it.pay_kind_label) metaChips.push(it.pay_kind_label);
+    if (it.effort_label) metaChips.push(it.effort_label);
+    if (it.skill_level_label) metaChips.push(it.skill_level_label);
+    if (it.portfolio_value_label) metaChips.push(it.portfolio_value_label);
+    if (it.trust_level_label) metaChips.push(it.trust_level_label);
+    var metaHtml = metaChips.length
+      ? '<div class="oss-meta">' + metaChips.map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join("") + '</div>'
+      : "";
+    var caveats = it.caveats || [];
+    var caveatHtml = caveats.length
+      ? '<div class="oss-caveats"><strong>Caveats</strong><ul>' + caveats.slice(0, 4).map(function (c) { return '<li>' + esc(c) + '</li>'; }).join("") + '</ul></div>'
+      : "";
 
     var plain = [], warns = [];
     (it.reasons || []).forEach(function (r) {
@@ -1186,6 +1452,15 @@ INDEX_HTML = r"""<!doctype html>
       bar("Money fit", b.money) +
       bar("Speed fit", b.speed) +
       bar("Access fit", b.access);
+    var trustBits = [];
+    if (it.funding_proof) trustBits.push("Funding proof: " + it.funding_proof);
+    if (it.repo_activity) trustBits.push("Repo activity: " + it.repo_activity);
+    if (it.clarity) trustBits.push("Clarity: " + it.clarity);
+    if ((it.scam_signals || []).length) trustBits.push("Scam signals: " + it.scam_signals.join("; "));
+    (it.trust_notes || []).forEach(function (n) { trustBits.push(String(n)); });
+    var trustHtml = trustBits.length
+      ? '<p class="detail-note"><span class="lbl">Trust and funding:</span> ' + esc(trustBits.join(" · ")) + '</p>'
+      : "";
     var details =
       '<details class="more"><summary>Details and payout caveats</summary>' +
         '<div class="bars">' + bars + '</div>' +
@@ -1193,10 +1468,13 @@ INDEX_HTML = r"""<!doctype html>
         (matchedLearning.length ? '<p class="detail-note"><span class="lbl">Learning goals covered:</span> ' + esc(matchedLearning.join(", ")) + '</p>' : "") +
         (b.multiplier != null && Number(b.multiplier) < 1 ? '<p class="detail-note"><span class="lbl">Fit adjustment:</span> ×' + esc(b.multiplier) + (b.raw_score != null ? ' (raw ' + esc(b.raw_score) + ')' : '') + '</p>' : "") +
         (it.pay_text ? '<p class="detail-note"><span class="lbl">Pay:</span> ' + esc(it.pay_text) + '</p>' : "") +
+        (it.pay_original_text && it.pay_original_text !== it.pay_text ? '<p class="detail-note"><span class="lbl">Original reward:</span> ' + esc(it.pay_original_text) + '</p>' : "") +
+        trustHtml +
         (requirements.length ? '<ul class="reasons">' + requirements.map(function (r) { return '<li class="warn">' + esc(r) + '</li>'; }).join("") + '</ul>' : "") +
         (reasonHtml ? '<ul class="reasons">' + reasonHtml + '</ul>' : "") +
         gapHtml +
-        '<p class="detail-note"><span class="lbl">Source:</span> ' + esc(it.source || "curated") + (it.verified_on ? ' · facts verified ' + esc(it.verified_on) : "") + '</p>' +
+        '<p class="detail-note"><span class="lbl">Source:</span> ' + esc(it.source_label || it.source || "curated") + (it.verified_on ? ' · facts verified ' + esc(it.verified_on) : "") +
+          (it.first_seen ? ' · first seen ' + esc(fmtDate(it.first_seen)) : "") + (it.last_seen ? ' · last seen ' + esc(fmtDate(it.last_seen)) : "") + '</p>' +
       '</details>';
 
     var applyUrl = it.apply_url || it.url || "";
@@ -1216,11 +1494,13 @@ INDEX_HTML = r"""<!doctype html>
         '<button type="button" class="score-btn ' + scoreCls + '" data-why title="Open the fit breakdown"><span class="n">' + score + '</span><span class="l">fit</span></button>' +
       '</div>' +
       '<div class="card-tags"><span class="tag">' + esc(sideStatus) + '</span><span class="tag">' + esc(ossKindLabel(it)) + '</span></div>' +
-      figHtml + payHtml + skillChips + factsHtml +
+      figHtml + payHtml + inrHtml + metaHtml + skillChips + factsHtml + caveatHtml +
       '<div class="card-foot">' +
         '<div class="card-actions">' + saveBtn(it.id) +
+          '<button type="button" class="btn" data-draft="' + escapeAttr(it.id || "") + '">Draft proposal</button>' +
           (applyUrl ? '<a class="btn primary" href="' + escapeAttr(applyUrl) + '" target="_blank" rel="noopener noreferrer">Open ' + OUT_SVG + '</a>' : "") +
         '</div>' +
+        '<div class="status-inline">Status ' + paidStatusSelect(it, true) + '</div>' +
       '</div>' +
       details +
     '</article>';
@@ -1241,6 +1521,351 @@ INDEX_HTML = r"""<!doctype html>
     return list;
   }
 
+  // ---------------- full paid-project inventory ----------------
+  function invHay(it) {
+    return [
+      it.title, it.org, it.description, it.source, it.source_label, it.source_category, it.source_category_label,
+      (it.sources || []).join(" "), it.pay_text, it.pay_original_text, it.pay_kind_label, it.pay_currency,
+      it.effort_label, it.skill_level_label, it.portfolio_value_label, it.trust_level_label,
+      it.funding_proof, it.repo_activity, it.clarity, it.competition_text, it.freshness_label,
+      (it.skills || []).join(" "), (it.caveats || []).join(" "), (it.requirements || []).join(" "),
+      (it.reasons || []).join(" "), (it.trust_notes || []).join(" "), (it.scam_signals || []).join(" "),
+      (it.reward_summaries || []).join(" "), ((it.breakdown || {}).matched_skills || []).join(" ")
+    ].join(" ").toLowerCase();
+  }
+  function invRewardOk(it, f) {
+    if (f === "all") return true;
+    var usd = Number(it.pay_usd_est) || 0;
+    var pk = String(it.pay_kind || "").toLowerCase();
+    var noncash = pk === "swag" || pk === "points";
+    if (f === "cash") return usd > 0 && !noncash;
+    if (f === "high") return usd >= 250;
+    if (f === "low") return usd > 0 && usd < 250;
+    if (f === "noncash") return noncash;
+    if (f === "unknown") return usd <= 0 && !noncash;
+    return true;
+  }
+  function invCompOk(it, f) {
+    if (f === "all") return true;
+    var c = Number(it.competition) || 0;
+    if (f === "unstated") return c <= 0;
+    if (c <= 0) return false;
+    if (f === "low") return c <= 2;
+    if (f === "medium") return c >= 3 && c <= 9;
+    if (f === "high") return c >= 10;
+    return true;
+  }
+  function invFilterOk(it) {
+    var q = invState.q.trim().toLowerCase();
+    if (q && !q.split(/\s+/).every(function (t) { return invHay(it).indexOf(t) !== -1; })) return false;
+    if (invState.source !== "all") {
+      var srcs = (it.sources && it.sources.length ? it.sources : [it.source]);
+      if (String(it.source || "") !== invState.source && srcs.indexOf(invState.source) === -1) return false;
+    }
+    if (invState.category !== "all" && String(it.source_category || "") !== invState.category) return false;
+    if (!invRewardOk(it, invState.reward)) return false;
+    if (invState.fresh !== "all") {
+      var days = it.freshness_days_ago == null ? 0 : Number(it.freshness_days_ago);
+      if (!(days <= Number(invState.fresh))) return false;
+    }
+    if (!invCompOk(it, invState.comp)) return false;
+    if (invState.status !== "all" && effectivePaidStatus(it) !== invState.status) return false;
+    return true;
+  }
+  function invSortNum(v, fallback) {
+    var n = Number(v);
+    return isFinite(n) ? n : fallback;
+  }
+  function sortedInventory() {
+    var list = invItems.filter(invFilterOk);
+    var s = invState.sort;
+    list.sort(function (a, b) {
+      if (s === "net") {
+        return (invSortNum(b.net_expected_usd, 0) - invSortNum(a.net_expected_usd, 0)) ||
+          (invSortNum(b.score, 0) - invSortNum(a.score, 0));
+      }
+      if (s === "reward") {
+        return (invSortNum(b.pay_usd_est, 0) - invSortNum(a.pay_usd_est, 0)) ||
+          (invSortNum(b.net_expected_usd, 0) - invSortNum(a.net_expected_usd, 0)) ||
+          (invSortNum(b.score, 0) - invSortNum(a.score, 0));
+      }
+      if (s === "fresh") {
+        return (invSortNum(a.freshness_days_ago, 0) - invSortNum(b.freshness_days_ago, 0)) ||
+          (invSortNum(b.score, 0) - invSortNum(a.score, 0));
+      }
+      if (s === "deadline") {
+        var da = String(a.deadline || "9999-12-31"), db = String(b.deadline || "9999-12-31");
+        return (da < db ? -1 : da > db ? 1 : 0) || (invSortNum(b.score, 0) - invSortNum(a.score, 0));
+      }
+      if (s === "competition") {
+        var ca = Number(a.competition) > 0 ? Number(a.competition) : 9999;
+        var cb = Number(b.competition) > 0 ? Number(b.competition) : 9999;
+        return (ca - cb) || (invSortNum(b.score, 0) - invSortNum(a.score, 0));
+      }
+      return (invSortNum(b.score, 0) - invSortNum(a.score, 0)) ||
+        (invSortNum(b.net_expected_usd, 0) - invSortNum(a.net_expected_usd, 0)) ||
+        (invSortNum(a.freshness_days_ago, 0) - invSortNum(b.freshness_days_ago, 0));
+    });
+    return list;
+  }
+  function fillInvSelect(id, options, value) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var sig = options.map(function (o) { return String(o.v); }).join("|");
+    if (el.getAttribute("data-sig") !== sig) {
+      el.innerHTML = options.map(function (o) {
+        return '<option value="' + escapeAttr(o.v) + '">' + esc(o.l) + '</option>';
+      }).join("");
+      el.setAttribute("data-sig", sig);
+    }
+    el.value = String(value);
+    if (el.value !== String(value) && options.length) {
+      el.value = String(options[0].v);
+    }
+  }
+  function renderInventoryControls() {
+    var sourceMap = {}, catMap = {};
+    invItems.forEach(function (it) {
+      var srcs = (it.sources && it.sources.length ? it.sources : [it.source]);
+      srcs.forEach(function (s) {
+        if (!s) return;
+        var label = (s === it.source && it.source_label) ? it.source_label : s;
+        if (!sourceMap[s]) sourceMap[s] = label;
+      });
+      if (it.source_category) catMap[it.source_category] = it.source_category_label || it.source_category;
+    });
+    var sources = [{ v: "all", l: "All sources" }];
+    Object.keys(sourceMap).sort(function (a, b) { return sourceMap[a].localeCompare(sourceMap[b]); }).forEach(function (k) {
+      sources.push({ v: k, l: sourceMap[k] });
+    });
+    fillInvSelect("inv-source", sources, invState.source);
+    var cats = [{ v: "all", l: "All categories" }];
+    Object.keys(catMap).sort(function (a, b) { return catMap[a].localeCompare(catMap[b]); }).forEach(function (k) {
+      cats.push({ v: k, l: catMap[k] });
+    });
+    fillInvSelect("inv-category", cats, invState.category);
+    var sizes = [25, 50, 100];
+    if ([25, 50, 100].indexOf(invState.pageSize) === -1) sizes.push(invState.pageSize);
+    sizes.sort(function (a, b) { return a - b; });
+    fillInvSelect("inv-page-size", sizes.map(function (n) { return { v: n, l: n + " / page" }; }), invState.pageSize);
+  }
+  function invRow(it) {
+    var id = paidKey(it);
+    var url = it.apply_url || it.url || "#";
+    var closed = it.source_status === "closed" || (it.auto_status === "closed_from_source");
+    var st = effectivePaidStatus(it);
+    var also = (it.sources || []).filter(function (s) { return s && s !== it.source; });
+    var srcCell =
+      '<span class="inv-title">' + esc(it.source_label || it.source || "—") + '</span>' +
+      (also.length ? '<div class="inv-sub">Also: ' + esc(also.join(", ")) + '</div>' : "") +
+      '<div class="inv-sub">' + esc(it.source_category_label || it.source_category || "") + '</div>';
+
+    var rewardBits = [];
+    var payLabel = it.pay_kind_label || PAY_LABELS[it.pay_kind] || it.pay_kind || "";
+    if (payLabel) rewardBits.push('<div class="inv-tags"><span class="inv-tag">' + esc(payLabel) + '</span></div>');
+    if (it.pay_original_text || it.pay_text) {
+      rewardBits.push('<div class="inv-reward">' + esc(it.pay_text || it.pay_original_text) + '</div>');
+    }
+    if (Number(it.pay_usd_est) > 0) {
+      rewardBits.push('<div class="inv-sub">≈ ' + esc(money(it.pay_usd_est)) + ' USD est.' +
+        (it.pay_currency && String(it.pay_currency).toUpperCase() !== "USD" ? ' (original ' + esc(it.pay_currency) + ')' : '') + '</div>');
+    }
+    if (Number(it.pay_inr_est) > 0) {
+      rewardBits.push('<div class="inv-sub">≈ ₹' + Math.round(Number(it.pay_inr_est)).toLocaleString() + ' INR est.</div>');
+    }
+    if (!rewardBits.length) rewardBits.push('<div class="inv-sub">Reward not stated</div>');
+
+    var net = Number(it.net_expected_usd) || 0;
+    var fitCell = '<span class="inv-title">' + Math.round(Number(it.score) || 0) + ' / 100</span>' +
+      '<div class="inv-sub">' + (net > 0 ? 'Net ≈ ' + esc(money(net)) : 'Net reward not stated') + '</div>';
+
+    var effortCell = '<span class="inv-title">' + esc(it.effort_label || it.effort || "—") + '</span>' +
+      '<div class="inv-sub">' + esc(it.skill_level_label || "") +
+      (it.portfolio_value_label ? (it.skill_level_label ? ' · ' : '') + esc(it.portfolio_value_label) : '') + '</div>';
+
+    var freshSub = [];
+    if (it.updated_at) freshSub.push('Updated ' + esc(fmtDate(it.updated_at)));
+    var dl = it.deadline_text || (it.deadline ? 'Due ' + fmtDate(it.deadline) : '');
+    if (it.days_left != null) dl += (dl ? ' · ' : '') + esc(String(it.days_left)) + ' day(s) left';
+    freshSub.push(dl ? esc(dl) : 'No stated deadline');
+    var freshCell = '<span class="inv-title">' + esc(it.freshness_label || 'Observed this refresh') + '</span>' +
+      '<div class="inv-sub">' + freshSub.join(' · ') + '</div>';
+
+    var comp = Number(it.competition) || 0;
+    var compBits = [];
+    if (it.linked_prs) compBits.push(it.linked_prs + ' linked PR' + (Number(it.linked_prs) === 1 ? '' : 's'));
+    if (it.claim_count) compBits.push(it.claim_count + ' claim' + (Number(it.claim_count) === 1 ? '' : 's'));
+    var compCell = '<span class="inv-title">' + esc(comp > 0 ? (comp + ' competing') : (it.competition_text || 'Not stated')) + '</span>' +
+      (compBits.length ? '<div class="inv-sub">' + esc(compBits.join(' · ')) + '</div>' : '');
+
+    var trustCls = it.trust_level === "verified_platform" ? "" : " warn";
+    var trustSub = [];
+    if (it.funding_proof) trustSub.push('Funding: ' + clipText(it.funding_proof, 90));
+    if (it.repo_activity) trustSub.push('Repo: ' + clipText(it.repo_activity, 60));
+    if ((it.scam_signals || []).length) trustSub.push('Scam signals: ' + clipText(it.scam_signals.join('; '), 100));
+    else if (it.clarity) trustSub.push('Clarity: ' + clipText(it.clarity, 50));
+    var trustCell = '<div class="inv-tags"><span class="inv-tag' + trustCls + '">' + esc(it.trust_level_label || it.trust_level || 'Unverified') + '</span></div>' +
+      (trustSub.length ? '<div class="inv-sub' + ((it.scam_signals || []).length ? ' inv-warn' : '') + '">' + esc(trustSub.join(' · ')) + '</div>' : '');
+
+    var statusCell = paidStatusSelect(it, true) +
+      (closed ? '<div class="inv-sub inv-warn">Auto-closed from source</div>' : '');
+
+    return '<tr data-inv-id="' + escapeAttr(id) + '">' +
+      '<td><a class="inv-title" href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer">' + esc(it.title || "Untitled project") + '</a>' +
+        (it.org ? '<div class="inv-sub">' + esc(it.org) + '</div>' : '') +
+        (it.description ? '<div class="inv-sub">' + esc(clipText(it.description, 150)) + '</div>' : '') +
+        ((it.skills || []).length ? '<div class="inv-tags" style="margin-top:5px">' + (it.skills || []).slice(0, 5).map(function (s) { return '<span class="inv-tag">' + esc(s) + '</span>'; }).join('') + '</div>' : '') +
+      '</td>' +
+      '<td>' + srcCell + '</td>' +
+      '<td>' + rewardBits.join('') + '</td>' +
+      '<td class="inv-num">' + fitCell + '</td>' +
+      '<td>' + effortCell + '</td>' +
+      '<td>' + freshCell + '</td>' +
+      '<td>' + compCell + '</td>' +
+      '<td>' + trustCell + '</td>' +
+      '<td>' + statusCell + '</td>' +
+      '<td><div class="inv-tags">' +
+        '<a class="btn" href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer">Open</a>' +
+        '<button type="button" class="btn" data-draft="' + escapeAttr(id) + '">Draft</button>' +
+      '</div></td>' +
+    '</tr>';
+  }
+  var invPageCount = 1;
+  function renderInventory() {
+    var body = document.getElementById("inv-body");
+    if (!body) return;
+    renderInventoryControls();
+    var fxEl = document.getElementById("inv-fx-note");
+    if (fxEl) {
+      var rate = ossSettings.usd_inr_rate;
+      var fxBits = ["Estimates only: original reward and currency are shown alongside USD/INR conversions."];
+      if (rate) fxBits.push("Offline FX rate: 1 USD = ₹" + rate + (ossSettings.fx_rate_date ? " (rate date " + ossSettings.fx_rate_date + ")" : "") + ".");
+      if (ossSettings.fx_rate_note) fxBits.push(String(ossSettings.fx_rate_note));
+      if (invTotalFromSource > invItems.length) {
+        fxBits.push("Dashboard embeds " + invItems.length + " of " + invTotalFromSource + " open projects (configurable cap " + (ossSettings.max_inventory_items || invItems.length) + "); the complete local snapshot is in gitignored data/paid_projects_inventory.json.");
+      } else if (invTotalFromSource) {
+        fxBits.push(invTotalFromSource + " open project" + (invTotalFromSource === 1 ? "" : "s") + " in the full open inventory.");
+      }
+      fxEl.textContent = fxBits.join(" ");
+    }
+    var filtered = sortedInventory();
+    var total = filtered.length;
+    var pageSize = Math.max(1, Number(invState.pageSize) || 30);
+    invPageCount = Math.max(1, Math.ceil(total / pageSize));
+    if (invState.page < 1) invState.page = 1;
+    if (invState.page > invPageCount) invState.page = invPageCount;
+    var start = (invState.page - 1) * pageSize;
+    var rows = filtered.slice(start, start + pageSize);
+    body.innerHTML = rows.length
+      ? rows.map(invRow).join("")
+      : '<tr><td colspan="10"><div class="inv-empty">No open projects match these filters' + (invState.q.trim() ? ' for “' + esc(invState.q.trim()) + '”' : '') + '. Clear the search or widen the filters.</div></td></tr>';
+    var pagesEl = document.getElementById("inv-pages");
+    if (pagesEl) {
+      pagesEl.textContent = total
+        ? "Showing " + (start + 1) + "–" + (start + rows.length) + " of " + total + " matching (page " + invState.page + " of " + invPageCount + ")"
+        : "Showing 0 of 0 matching";
+    }
+    var prev = document.getElementById("inv-prev");
+    var next = document.getElementById("inv-next");
+    if (prev) prev.disabled = invState.page <= 1;
+    if (next) next.disabled = invState.page >= invPageCount;
+    var pageSizeEl = document.getElementById("inv-page-size");
+    if (pageSizeEl) pageSizeEl.value = String(invState.pageSize);
+  }
+  function inventoryExportRows() {
+    var keys = [
+      "id", "title", "org", "url", "apply_url", "source", "source_label", "source_category", "source_category_label",
+      "sources", "score", "net_expected_usd", "pay_kind", "pay_kind_label", "pay_text", "pay_original_text",
+      "pay_currency", "pay_usd_est", "pay_inr_est", "effort", "effort_label", "effort_estimated",
+      "skill_level", "skill_level_label", "portfolio_value_label", "trust_level", "trust_level_label",
+      "funding_proof", "repo_activity", "competition", "competition_text", "linked_prs", "claim_count",
+      "deadline", "deadline_text", "days_left", "updated_at", "first_seen", "last_seen",
+      "freshness_label", "freshness_days_ago", "source_status", "auto_status", "caveats", "skills", "reward_summaries"
+    ];
+    return sortedInventory().map(function (it) {
+      var row = {};
+      keys.forEach(function (k) { if (it[k] !== undefined) row[k] = it[k]; });
+      var st = effectivePaidStatus(it);
+      row.user_status = st;
+      row.user_status_label = PAID_STATUS_LABELS[st] || st;
+      row.status_updated_at = (paidStatus[paidKey(it)] || {}).updated_at || "";
+      row.local_status_note = "Browser-local status; never sent anywhere";
+      return row;
+    });
+  }
+  function csvCell(v) {
+    var s = (v == null) ? "" : (Array.isArray(v) ? v.join("; ") : (typeof v === "object" ? JSON.stringify(v) : String(v)));
+    return '"' + s.replace(/"/g, '""').replace(/\r?\n/g, " ") + '"';
+  }
+  function downloadTextFile(filename, mime, text) {
+    try {
+      var blob = new Blob([text], { type: mime });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch (e) {}
+      }, 0);
+      return true;
+    } catch (e) { return false; }
+  }
+  function exportInventory(kind) {
+    var rows = inventoryExportRows();
+    if (kind === "csv") {
+      var cols = [
+        "id", "title", "org", "url", "source", "source_label", "source_category_label", "score", "net_expected_usd",
+        "pay_kind_label", "pay_text", "pay_currency", "pay_usd_est", "pay_inr_est", "effort_label",
+        "skill_level_label", "portfolio_value_label", "trust_level_label", "funding_proof", "repo_activity",
+        "competition", "competition_text", "linked_prs", "claim_count", "deadline", "days_left",
+        "freshness_label", "updated_at", "first_seen", "last_seen", "source_status", "user_status",
+        "user_status_label", "caveats", "skills"
+      ];
+      var lines = [cols.map(csvCell).join(",")];
+      rows.forEach(function (row) {
+        lines.push(cols.map(function (c) { return csvCell(row[c]); }).join(","));
+      });
+      downloadTextFile("paid-projects-inventory.csv", "text/csv;charset=utf-8", "\ufeff" + lines.join("\r\n"));
+      return;
+    }
+    var payload = {
+      exported_at: new Date().toISOString(),
+      generated_at: ossData.generated_at || DATA.generated_at || null,
+      note: "Client-side export of the rows embedded in this dashboard with your browser-local statuses. The complete local snapshot lives in gitignored data/paid_projects_inventory.json and is never published.",
+      inventory_total_at_source: invTotalFromSource,
+      embedded_count: invItems.length,
+      filtered_count: rows.length,
+      filters: {
+        q: invState.q, source: invState.source, category: invState.category, reward: invState.reward,
+        fresh: invState.fresh, comp: invState.comp, status: invState.status, sort: invState.sort
+      },
+      fx: {
+        usd_inr_rate: ossSettings.usd_inr_rate || null,
+        fx_rate_date: ossSettings.fx_rate_date || null,
+        note: ossSettings.fx_rate_note || ""
+      },
+      items: rows
+    };
+    downloadTextFile("paid-projects-inventory.json", "application/json;charset=utf-8", JSON.stringify(payload, null, 2));
+  }
+  function openDraft(it) {
+    var modal = document.getElementById("draft-modal");
+    var ta = document.getElementById("draft-text");
+    if (!modal || !ta) return;
+    ta.value = proposalDraft(it);
+    var titleEl = document.getElementById("draft-title");
+    if (titleEl) titleEl.textContent = "Proposal comment draft — " + (it.title || "project");
+    var note = document.getElementById("draft-copy-note");
+    if (note) note.textContent = "";
+    modal.classList.remove("hidden");
+  }
+  function closeDraft() {
+    var modal = document.getElementById("draft-modal");
+    if (modal) modal.classList.add("hidden");
+  }
+
   function renderOss() {
     var box = document.getElementById("oss-matches");
     var empty = document.getElementById("oss-empty");
@@ -1248,14 +1873,15 @@ INDEX_HTML = r"""<!doctype html>
     var count = document.getElementById("oss-count");
     if (sub) {
       var live = (ossData.live_feeds || {}).opire || {};
-      var sBits = ["Paid open-source opportunities: bounties, mentorships, fellowships, grants and prize hackathons, ranked by skills, learning goals and realistic pay."];
+      var sBits = ["Paid open-source opportunities: bounties, mentorships, fellowships, grants and prize hackathons, ranked by personal fit, net expected reward and freshness."];
       if (ossData.catalog_verified_on) sBits.push("Curated facts verified " + ossData.catalog_verified_on + "; re-check official pages.");
       if (live.status === "ok") sBits.push("Live Opire board connected (" + (live.count || 0) + " open bounties).");
       else if (live.status === "cached") sBits.push("Showing cached live bounties.");
+      if (invItems.length) sBits.push((Number(ossData.inventory_total) || invItems.length) + " open projects in the full inventory below.");
       sub.textContent = sBits.join(" ");
     }
     var list = sortedOss();
-    if (count) count.textContent = "Showing " + list.length + " of " + ossItems.length;
+    if (count) count.textContent = "Showing " + list.length + " of " + ossItems.length + " top picks";
     if (empty) {
       if (state.q.trim()) empty.innerHTML = 'No opportunities for “' + esc(state.q.trim()) + '” — clear the search or switch filters.';
       else if (ossState.filter === "saved") empty.innerHTML = "Nothing saved yet — select Save on an opportunity to keep it here.";
@@ -1264,6 +1890,7 @@ INDEX_HTML = r"""<!doctype html>
     }
     if (box) box.innerHTML = list.map(renderOssCard).join("");
     renderOssFilters();
+    renderInventory();
     renderOverview();
   }
 
@@ -1674,6 +2301,80 @@ INDEX_HTML = r"""<!doctype html>
   if (hackSortEl) {
     hackSortEl.addEventListener("change", function (e) { hackState.sort = e.target.value; syncHash(); renderHackathons(); });
   }
+  // ---- paid-project inventory controls ----
+  var invSearchEl = document.getElementById("inv-search");
+  if (invSearchEl) {
+    invSearchEl.addEventListener("input", function (e) { invState.q = e.target.value || ""; invState.page = 1; renderInventory(); });
+  }
+  [
+    ["inv-source", "source"], ["inv-category", "category"], ["inv-reward", "reward"],
+    ["inv-fresh", "fresh"], ["inv-comp", "comp"], ["inv-status", "status"], ["inv-sort", "sort"]
+  ].forEach(function (pair) {
+    var el = document.getElementById(pair[0]);
+    if (el) {
+      el.addEventListener("change", function (e) {
+        invState[pair[1]] = e.target.value || "all";
+        invState.page = 1;
+        renderInventory();
+      });
+    }
+  });
+  var invPageSizeEl = document.getElementById("inv-page-size");
+  if (invPageSizeEl) {
+    invPageSizeEl.addEventListener("change", function (e) {
+      invState.pageSize = Number(e.target.value) || 30;
+      invState.page = 1;
+      renderInventory();
+    });
+  }
+  var invPrevEl = document.getElementById("inv-prev");
+  if (invPrevEl) {
+    invPrevEl.addEventListener("click", function () {
+      if (invState.page > 1) { invState.page -= 1; renderInventory(); }
+    });
+  }
+  var invNextEl = document.getElementById("inv-next");
+  if (invNextEl) {
+    invNextEl.addEventListener("click", function () {
+      if (invState.page < invPageCount) { invState.page += 1; renderInventory(); }
+    });
+  }
+  var invExportJsonEl = document.getElementById("inv-export-json");
+  if (invExportJsonEl) invExportJsonEl.addEventListener("click", function () { exportInventory("json"); });
+  var invExportCsvEl = document.getElementById("inv-export-csv");
+  if (invExportCsvEl) invExportCsvEl.addEventListener("click", function () { exportInventory("csv"); });
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t && t.getAttribute && t.hasAttribute("data-paid-status")) {
+      setPaidStatus(t.getAttribute("data-paid-status"), t.value);
+    }
+  });
+  var draftCloseBtn = document.getElementById("draft-close");
+  if (draftCloseBtn) draftCloseBtn.addEventListener("click", closeDraft);
+  var draftModalEl = document.getElementById("draft-modal");
+  if (draftModalEl) {
+    draftModalEl.addEventListener("click", function (e) { if (e.target === draftModalEl) closeDraft(); });
+  }
+  var draftCopyBtn = document.getElementById("draft-copy");
+  if (draftCopyBtn) {
+    draftCopyBtn.addEventListener("click", function () {
+      var ta = document.getElementById("draft-text");
+      var note = document.getElementById("draft-copy-note");
+      if (!ta) return;
+      function copied() { if (note) note.textContent = "Copied — paste it on the project page yourself."; }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(ta.value).then(copied, function () {
+            ta.focus(); ta.select();
+            try { document.execCommand("copy"); copied(); } catch (err) {}
+          });
+          return;
+        }
+      } catch (e) {}
+      ta.focus(); ta.select();
+      try { document.execCommand("copy"); copied(); } catch (err) {}
+    });
+  }
 
   // navigation and "view all" buttons
   document.addEventListener("click", function (e) {
@@ -1703,6 +2404,17 @@ INDEX_HTML = r"""<!doctype html>
       renderHackathons();
       return;
     }
+    var draftBtn = t.closest("[data-draft]");
+    if (draftBtn) {
+      var did = String(draftBtn.getAttribute("data-draft") || "");
+      var allPaid = invItems.concat(ossItems);
+      var chosen = null;
+      for (var di = 0; di < allPaid.length; di++) {
+        if (paidKey(allPaid[di]) === did) { chosen = allPaid[di]; break; }
+      }
+      if (chosen) openDraft(chosen);
+      return;
+    }
     var sv = t.closest("[data-save]");
     if (sv) {
       var id = String(sv.getAttribute("data-save") || "");
@@ -1718,6 +2430,10 @@ INDEX_HTML = r"""<!doctype html>
   document.addEventListener("keydown", function (e) {
     var t = document.activeElement;
     var tag = t ? t.tagName : "";
+    if (e.key === "Escape") {
+      var modalEl = document.getElementById("draft-modal");
+      if (modalEl && !modalEl.classList.contains("hidden")) { closeDraft(); return; }
+    }
     if (e.key === "/" && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") {
       e.preventDefault();
       if (searchEl) { searchEl.focus(); searchEl.select(); }
@@ -1742,6 +2458,7 @@ INDEX_HTML = r"""<!doctype html>
   renderGateInfo();
   renderOssFilters();
   renderOss();
+  renderInventory();
   renderCareer();
   renderFooter();
   render();

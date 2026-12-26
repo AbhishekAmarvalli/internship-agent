@@ -124,8 +124,13 @@ def run_once(
             "enabled": bool(oss_results.get("enabled", True)),
             "eligible": oss_summary.get("eligible", 0),
             "shown": oss_summary.get("shown", 0),
+            "inventory_total": oss_summary.get("inventory_total", 0),
+            "inventory_shown": oss_summary.get("inventory_shown", 0),
+            "by_source": oss_summary.get("by_source") or {},
+            "by_category": oss_summary.get("by_category") or {},
             "live_active": oss_summary.get("live_active", 0),
             "live_feeds": oss_results.get("live_feeds") or {},
+            "inventory_file": str(cfg.paid_projects_inventory_path),
         }
 
         # 3c) hackathons from trusted public listings (dashboard section) ----

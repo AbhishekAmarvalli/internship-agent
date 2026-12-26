@@ -6,6 +6,7 @@ import importlib.util
 import json
 import logging
 import sys
+from pathlib import Path
 from typing import Any
 
 from . import __version__
@@ -15,6 +16,14 @@ from .hackathons import build_hackathon_results, load_hackathon_results, write_h
 from .notify.digest import send_digest
 from .notify.email import email_config_status, send_email
 from .oss import build_oss_results, load_oss_results, write_oss_results
+from .oss.enrich import build_proposal_draft
+from .oss.state import (
+    USER_STATUSES,
+    list_tracked,
+    load_state,
+    set_user_status,
+    state_counts,
+)
 from .pipeline import fetch_jobs, run_once
 from .profile.builder import build_profile, load_profile
 from .scoring.rank import score_jobs
@@ -163,13 +172,30 @@ def _print_oss(results: dict[str, Any], limit: int) -> None:
     summary = results.get("summary") or {}
     live = (results.get("live_feeds") or {}).get("opire") or {}
     print(
-        f"Paid open-source opportunities — {summary.get('eligible', len(items))} active matches "
+        f"Paid open-source opportunities — {summary.get('eligible', len(items))} active matches; "
+        f"{summary.get('inventory_total', summary.get('active', len(items)))} open in full inventory "
         f"(curated facts verified {results.get('catalog_verified_on', '?')}; "
         f"live Opire: {live.get('status', 'off')}"
         + (f", {live.get('count')} open" if live.get("count") else "")
         + ")"
     )
-    print("Ranked by skills · learning · money (then speed and access). Verify pay/dates on the official page.")
+    feeds = results.get("live_feeds") or {}
+    if feeds:
+        feed_bits = [
+            f"{name}: {info.get('status')}"
+            + (f" ({info.get('count')})" if info.get("count") else "")
+            for name, info in feeds.items()
+            if isinstance(info, dict) and name != "opire"
+        ]
+        if feed_bits:
+            print("Sources: " + " · ".join(feed_bits))
+    settings = results.get("settings") or {}
+    if settings.get("usd_inr_rate"):
+        print(
+            f"USD→INR estimates use an offline rate of {settings.get('usd_inr_rate')} "
+            f"({settings.get('fx_rate_date', 'rate date n/a')}); original currency is always shown."
+        )
+    print("Ranked by personal fit, then net expected reward, then freshness. Verify pay/dates on the official page.")
     print("")
     if not items:
         print("No paid open-source opportunities matched yet. Run without --offline once to refresh live feeds.")
@@ -199,14 +225,83 @@ def _print_oss(results: dict[str, Any], limit: int) -> None:
         print(f"… {remaining} more in data/oss_matches.json (use --limit {len(items)} or --json).")
 
 
+def _find_paid_item(cfg: Config, item_id: str) -> dict[str, Any] | None:
+    """Find a cached inventory item by id or dedupe key (local, no network)."""
+    wanted = str(item_id or "").strip()
+    if not wanted:
+        return None
+    candidates: list[dict[str, Any]] = []
+    results = load_oss_results(cfg)
+    if results:
+        candidates.extend(x for x in (results.get("items") or []) if isinstance(x, dict))
+        candidates.extend(x for x in (results.get("inventory") or []) if isinstance(x, dict))
+    snapshot = Path(cfg.paid_projects_inventory_path)
+    if snapshot.exists():
+        try:
+            snap = json.loads(snapshot.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            snap = {}
+        candidates.extend(x for x in (snap.get("items") or []) if isinstance(x, dict))
+    for row in candidates:
+        if wanted in {str(row.get("id") or ""), str(row.get("dedupe_key") or "")}:
+            return row
+    return None
+
+
 def _cmd_oss(cfg: Config, args: argparse.Namespace) -> int:
+    # ---- local workflow actions (no network) -------------------------------
+    if getattr(args, "list_tracked", False):
+        wanted = getattr(args, "status_filter", None)
+        try:
+            rows = list_tracked(cfg, status=wanted)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+        if args.json:
+            _print_json({"statuses": list(USER_STATUSES), "count": len(rows), "items": rows})
+        else:
+            if not rows:
+                print("No tracked paid projects yet. Run `python -X utf8 -m internship_agent oss` first.")
+            for row in rows:
+                print(
+                    f"[{row.get('status_label', row.get('user_status', 'new'))}] {row.get('title') or row.get('id')} "
+                    f"— {row.get('org') or ''} · {row.get('url') or ''}"
+                )
+        return 0
+    if getattr(args, "set_status", None):
+        item_id, status = args.set_status
+        try:
+            entry = set_user_status(cfg, item_id, status, note=str(getattr(args, "note", "") or ""))
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+        if args.json:
+            _print_json(entry)
+        else:
+            print(f"{entry.get('id') or entry.get('key')}: {entry.get('status_label')}")
+            if entry.get("url"):
+                print(f"  {entry.get('url')}")
+        return 0
+    if getattr(args, "draft", None):
+        item = _find_paid_item(cfg, args.draft)
+        if item is None:
+            print(f"No cached paid project matches {args.draft!r}. Run `oss` first or pass an id from the inventory.", file=sys.stderr)
+            return 1
+        draft = build_proposal_draft(item)
+        if args.json:
+            _print_json({"id": item.get("id"), "title": item.get("title"), "draft": draft})
+        else:
+            print(draft)
+        return 0
+
     profile = load_profile(cfg)
     if profile is None:
         print("No profile yet — run `python -m internship_agent profile` first.", file=sys.stderr)
         return 1
     results = build_oss_results(cfg, profile, offline=bool(args.offline))
     write_oss_results(cfg, results)
-    items = list(results.get("items") or [])
+    source_key = "inventory" if getattr(args, "inventory", False) else "items"
+    items = list(results.get(source_key) or [])
     if args.kind:
         items = [it for it in items if it.get("kind") == args.kind]
     if args.live:
@@ -220,6 +315,12 @@ def _cmd_oss(cfg: Config, args: argparse.Namespace) -> int:
         filtered = dict(results)
         filtered["items"] = items
         _print_oss(filtered, limit)
+        inv_total = int(results.get("inventory_total") or 0)
+        if inv_total:
+            print(
+                f"Full open inventory: {inv_total} item(s) · local snapshot {cfg.paid_projects_inventory_path} "
+                f"(gitignored) · dashboard embeds up to {cfg.paid_oss.max_inventory_items} with pagination, filters and JSON/CSV export."
+            )
     return 0
 
 
@@ -434,7 +535,25 @@ def _cmd_status(cfg: Config, args: argparse.Namespace) -> int:
             "enabled": cfg.paid_oss.enabled,
             "summary": (oss or {}).get("summary") or {},
             "live_feeds": (oss or {}).get("live_feeds") or {},
+            "tracked": state_counts(load_state(cfg)),
             "results_file": str(cfg.oss_matches_path),
+            "inventory_file": str(cfg.paid_projects_inventory_path),
+            "inventory_exists": Path(cfg.paid_projects_inventory_path).exists(),
+            "cache_file": str(cfg.paid_projects_cache_path),
+            "state_file": str(cfg.paid_projects_state_path),
+            "algora_import_dir": str(cfg.algora_import_dir),
+            "fx": {
+                "usd_inr_rate": cfg.paid_oss.usd_inr_rate,
+                "fx_rate_date": cfg.paid_oss.fx_rate_date,
+                "note": cfg.paid_oss.fx_rate_note,
+            },
+            "source_toggles": {
+                name: bool(getattr(cfg.paid_oss, name, False))
+                for name in (
+                    "opire", "superteam", "cantina", "code4rena", "sherlock",
+                    "bugcrowd", "immunefi", "algora_legacy",
+                )
+            },
         },
         "hackathons": {
             "enabled": cfg.hackathons.enabled,
@@ -486,13 +605,25 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("score", help="re-score cached jobs + rebuild dashboard")
     sp.set_defaults(func=_cmd_score)
 
-    sp = sub.add_parser("oss", help="rank paid open-source opportunities by skills + learning + money")
-    sp.add_argument("--offline", action="store_true", help="use cached live bounties only (no network)")
+    sp = sub.add_parser("oss", help="rank paid open-source + paid-project opportunities by personal fit")
+    sp.add_argument("--offline", action="store_true", help="use cached sources only (no network)")
+    sp.add_argument("--refresh", action="store_true", help="manually refresh every enabled paid-project source now (same as online default)")
     sp.add_argument("--kind", choices=["mentorship", "bounty", "fellowship", "sponsored_project", "hackathon"], default=None,
                     help="only show one opportunity type")
-    sp.add_argument("--live", action="store_true", help="only show live fetched bounties (e.g. Opire)")
+    sp.add_argument("--live", action="store_true", help="only show live fetched projects")
     sp.add_argument("--limit", type=int, default=None, help="max items to print")
     sp.add_argument("--json", action="store_true", help="print full JSON")
+    sp.add_argument("--inventory", action="store_true", help="print the full open inventory instead of only the personal top picks")
+    sp.add_argument("--set-status", nargs=2, metavar=("ITEM_ID", "STATUS"), default=None,
+                    help=f"save local status for an item ({'|'.join(USER_STATUSES)})")
+    sp.add_argument("--note", default="", help="optional note to save with --set-status")
+    sp.add_argument("--list-tracked", action="store_true", help="list locally tracked paid projects and their statuses")
+    sp.add_argument(
+        "--status-filter",
+        default=None,
+        help="filter --list-tracked by status (new, saved, ignored, applied, submitted, won_paid, lost_closed; common aliases like won/paid/closed accepted)",
+    )
+    sp.add_argument("--draft", metavar="ITEM_ID", default=None, help="print a short proposal comment draft (never posts it)")
     sp.set_defaults(func=_cmd_oss)
 
     sp = sub.add_parser("hackathons", help="upcoming free hackathons from Devpost, Devfolio, MLH, Unstop, DoraHacks, HackerEarth, Hack2skill, Kaggle and curated tech fests")

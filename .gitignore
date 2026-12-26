@@ -21,6 +21,10 @@ data/oss_live.json
 data/oss_matches.json
 data/hackathons_cache.json
 data/hackathons_matches.json
+# Paid-project inventory caches, personal state and complete local snapshots stay local.
+data/paid_projects_*.json
+data/algora/*
+!data/algora/README.md
 models/
 
 # OS / editors

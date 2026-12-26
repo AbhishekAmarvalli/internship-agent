@@ -96,6 +96,39 @@ class OssOpportunity:
     live: bool = False
     competition: int = 0  # live feeds: number of solvers already trying/claiming
 
+    # ---- paid-project inventory metadata (all optional for curated entries) ----
+    source_category: str = "curated"  # curated|open_source_bounties|web3_tasks|security_bounties|audit_contests|legacy_algora
+    sources: list[str] = field(default_factory=list)
+    source_urls: list[str] = field(default_factory=list)
+    reward_summaries: list[str] = field(default_factory=list)
+    pay_currency: str = ""
+    pay_original: float | None = None
+    pay_original_text: str = ""
+    pay_basis: str = "fixed"  # fixed|range|max|pool|points|varies
+    pay_kind_label: str = ""
+    effort: str = ""  # microtask|short|day|days|week|multi_week
+    effort_estimated: bool = False
+    skill_level: str = "intermediate"  # beginner|intermediate|advanced
+    portfolio_value: str = "medium"  # low|medium|high
+    trust_level: str = "verified_platform"  # verified_platform|community|unverified
+    funding_proof: str = ""
+    repo_activity: str = ""
+    clarity: str = ""
+    scam_signals: list[str] = field(default_factory=list)
+    trust_notes: list[str] = field(default_factory=list)
+    updated_at: str | None = None
+    published_at: str | None = None
+    first_seen: str | None = None
+    last_seen: str | None = None
+    source_status: str = "open"
+    competition_text: str = ""
+    linked_prs: int = 0
+    claim_count: int = 0
+    caveats: list[str] = field(default_factory=list)
+    dedupe_key: str = ""
+    auto_status: str = ""
+    source_meta: dict[str, Any] = field(default_factory=dict)
+
     def search_text(self) -> str:
         return " ".join(
             p
@@ -109,6 +142,9 @@ class OssOpportunity:
                 self.pay_text,
                 self.timeline,
                 self.weekly_hours,
+                self.effort,
+                " ".join(self.caveats),
+                " ".join(self.trust_notes),
             )
             if p
         )
