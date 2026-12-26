@@ -222,6 +222,26 @@ def _access_fit(opp: OssOpportunity) -> float:
     return _clamp(0.38 * remote + 0.34 * india + 0.14 * student + 0.14 * exp)
 
 
+FREEDOM_TECH_MULTIPLIER = 0.75
+_FREEDOM_TECH_RE = re.compile(
+    r"\b(?:bitcoin|nostr|freedom[\s-]?tech|lightning\s+network|cryptocurrency)\b", re.I
+)
+
+
+def _is_freedom_tech(opp: OssOpportunity) -> bool:
+    """Bitcoin / nostr / freedom-tech entries are kept but weighted lower."""
+    blob = " ".join(
+        [
+            opp.title,
+            opp.org,
+            opp.description,
+            " ".join(opp.domains),
+            " ".join(opp.requirements),
+        ]
+    )
+    return bool(_FREEDOM_TECH_RE.search(blob))
+
+
 def _gates(opp: OssOpportunity, cfg: Config, today: date) -> list[str]:
     """Practical blockers that should lower the rank for *this* user's availability."""
     gates: list[str] = []
@@ -232,7 +252,15 @@ def _gates(opp: OssOpportunity, cfg: Config, today: date) -> list[str]:
             f"{cfg.paid_oss.availability_break_hours} h/week break limit"
         )
     if opp.india_eligible == "conditional":
-        gates.append("Eligibility gate: conditional criteria — confirm you qualify before investing time")
+        if opp.id.startswith("outreachy"):
+            gates.append(
+                "Eligibility gate: Outreachy is for people facing under-representation, "
+                "systemic bias or discrimination in tech in their country; 18+ by cohort start; "
+                "students need 42 consecutive days free from school/exams; no full-time job "
+                "during the internship — confirm you qualify before applying"
+            )
+        else:
+            gates.append("Eligibility gate: conditional criteria — confirm you qualify before investing time")
     if opp.deadline:
         try:
             days = (date.fromisoformat(opp.deadline[:10]) - today).days
@@ -300,6 +328,7 @@ def _compact_breakdown(breakdown: dict[str, Any]) -> dict[str, Any]:
         "weights",
         "raw_score",
         "multiplier",
+        "freedom_tech",
         "gates",
     )
     return {k: breakdown.get(k) for k in keep if k in breakdown}
@@ -377,6 +406,12 @@ def score_opportunity(
     )
     gates = _gates(opp, cfg, now.date())
     multiplier = _gate_multiplier(gates, opp, cfg)
+    freedom_tech = _is_freedom_tech(opp)
+    if freedom_tech:
+        multiplier *= FREEDOM_TECH_MULTIPLIER
+        gates.append(
+            "Lower weight: Bitcoin/nostr/freedom-tech focus (kept per your policy — lower priority)"
+        )
     score = round(_clamp(raw_score * multiplier, 0.0, 100.0), 1)
 
     status, days_left, expired = _status(opp, now.date())
@@ -413,6 +448,7 @@ def score_opportunity(
         "weights": {k: round(v, 3) for k, v in w.items()},
         "raw_score": round(raw_score, 1),
         "multiplier": round(multiplier, 3),
+        "freedom_tech": freedom_tech,
         "gates": gates,
     }
 

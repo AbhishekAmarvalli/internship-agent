@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from ..config import Config
+from ..hackathons import load_hackathon_results
 from ..models import Profile
 from ..oss import load_oss_results
 from ..storage import Store
@@ -88,6 +89,7 @@ def render_digest(
     now: datetime,
     tz_name: str = "Asia/Kolkata",
     oss_picks: list[dict[str, Any]] | None = None,
+    hack_picks: list[dict[str, Any]] | None = None,
 ) -> tuple[str, str, str]:
     """Return (subject, html_body, text_body)."""
     local = now.astimezone(_local_tz(tz_name))
@@ -98,6 +100,9 @@ def render_digest(
     picks = list(oss_picks or [])
     if picks:
         subject += f" + {len(picks)} paid OSS pick{'s' if len(picks) != 1 else ''}"
+    hacks = list(hack_picks or [])
+    if hacks:
+        subject += f" + {len(hacks)} hackathon pick{'s' if len(hacks) != 1 else ''}"
 
     # ---------------- plain text ----------------
     lines = [
@@ -153,6 +158,32 @@ def render_digest(
             if p.get("requirements"):
                 lines.append(f"   Caveats: {'; '.join(p['requirements'][:3])}")
             lines.append(f"   Info/apply: {p.get('apply_url') or p.get('url', '')}")
+            lines.append("")
+    if hacks:
+        lines += [
+            "TOP HACKATHON PICKS (upcoming, explicitly free, best fit):",
+            "",
+        ]
+        for i, h in enumerate(hacks, 1):
+            lines.append(f"H{i}. [{float(h.get('score') or 0):.0f}/100] {h.get('title', '')} — {h.get('org', '')}")
+            if h.get("prize_text"):
+                lines.append(f"   Prize: {h['prize_text']}")
+            meta = [str(h.get("mode_label") or ""), str(h.get("cost_label") or "")]
+            meta = [m for m in meta if m]
+            if h.get("near_me"):
+                meta.append("Near you")
+            if meta:
+                lines.append("   " + " · ".join(meta))
+            when = h.get("date_text") or h.get("deadline_text") or h.get("status_label") or ""
+            if when:
+                lines.append(f"   When: {when}")
+            if h.get("team_text"):
+                lines.append(f"   Team: {h['team_text']}")
+            if h.get("eligibility_note"):
+                lines.append(f"   Eligibility: {h['eligibility_note']}")
+            for c in (h.get("caveats") or [])[:3]:
+                lines.append(f"   ! {c}")
+            lines.append(f"   Open: {h.get('apply_url') or h.get('url', '')}")
             lines.append("")
     lines += [
         "Verify every posting on the company's official careers page before applying.",
@@ -226,6 +257,75 @@ def render_digest(
             f'<ul style="margin:10px 0 0 0;padding:0 0 0 18px;font-size:13.5px;line-height:1.55;color:#222;">{reason_html}</ul>'
             f"{gaps_html}{apply_html}"
             "</div>"
+        )
+
+    hack_html = ""
+    if hacks:
+        hack_cards: list[str] = []
+        hchip = (
+            'display:inline-block;padding:3px 9px;border-radius:999px;background:#eef0ec;'
+            'color:#1c2b25;font-size:12px;margin:0 5px 5px 0;'
+        )
+        for h in hacks:
+            score = float(h.get("score") or 0)
+            score_color = "#0e6f5c" if score >= 70 else ("#8a6a1c" if score >= 55 else "#555")
+            prize_html = (
+                '<p style="margin:8px 0 0 0;font-size:14px;line-height:1.4;color:#16181b;">'
+                f'<strong>Prize:</strong> {_e(h.get("prize_text"))}</p>'
+                if h.get("prize_text") else ""
+            )
+            meta = [str(h.get("mode_label") or ""), str(h.get("cost_label") or "")]
+            if h.get("near_me"):
+                meta.append("Near you")
+            if h.get("team_text"):
+                meta.append(str(h.get("team_text")))
+            hchips = "".join(
+                f'<span style="{hchip}">{_e(m)}</span>' for m in meta if m
+            )
+            when = h.get("date_text") or h.get("deadline_text") or h.get("status_label") or ""
+            when_html = (
+                f'<p style="margin:4px 0 0 0;font-size:13px;color:#222;"><strong>When:</strong> {_e(when)}</p>'
+                if when else ""
+            )
+            elig_html = (
+                f'<p style="margin:4px 0 0 0;font-size:12.5px;color:#555;">Eligibility: {_e(h.get("eligibility_note"))}</p>'
+                if h.get("eligibility_note") else ""
+            )
+            cav_html = (
+                '<p style="margin:6px 0 0 0;font-size:12.5px;color:#8a6218;">'
+                + _e("; ".join(str(c) for c in (h.get("caveats") or [])[:3])) + "</p>"
+                if h.get("caveats") else ""
+            )
+            url = str(h.get("apply_url") or h.get("url") or "")
+            link = (
+                f'<a href="{_e(url)}" style="display:inline-block;margin-top:10px;padding:8px 14px;'
+                'background:#0e6f5c;color:#ffffff;border-radius:8px;text-decoration:none;font-weight:600;'
+                'font-size:13px;">Open event ↗</a>'
+                if url else ""
+            )
+            hack_cards.append(
+                '<div style="background:#ffffff;border:1px solid #e4e1d8;border-radius:12px;padding:15px 18px;margin:0 0 12px 0;">'
+                '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
+                f'<td width="56" valign="top"><div style="width:48px;height:48px;border-radius:11px;border:1px solid #e4e1d8;'
+                f'text-align:center;line-height:1.1;padding-top:7px;color:{score_color};font-weight:700;font-size:16px;">{score:.0f}'
+                '<div style="font-size:8.5px;letter-spacing:1px;color:#777;font-weight:500;text-transform:uppercase;">fit</div></div></td>'
+                '<td valign="top" style="padding-left:6px;">'
+                f'<div style="font-size:15.5px;font-weight:700;line-height:1.3;color:#16181b;">{_e(h.get("title", ""))}</div>'
+                f'<div style="font-size:13px;color:#5f646b;margin-top:2px;">{_e(h.get("org", ""))}</div>'
+                "</td></tr></table>"
+                f"{prize_html}"
+                f'<div style="margin-top:8px;">{hchips}</div>'
+                f"{when_html}{elig_html}{cav_html}{link}"
+                "</div>"
+            )
+        hack_html = (
+            '<tr><td style="font-family:Arial,sans-serif;padding:14px 4px 8px 4px;">'
+            '<div style="font-family:Georgia,serif;font-size:19px;font-weight:700;color:#16181b;">Top hackathon picks</div>'
+            '<div style="font-size:12.5px;color:#6b6f75;margin-top:2px;line-height:1.5;">'
+            "Upcoming events that are explicitly labelled Free, fit your skills and allow solo or small teams. "
+            "Verify dates, fee, venue and eligibility on the official page.</div>"
+            "</td></tr>"
+            f'<tr><td>{"".join(hack_cards)}</td></tr>'
         )
 
     oss_html = ""
@@ -313,6 +413,7 @@ def render_digest(
         f"Hi {_e(first_name)}, here {'are' if n != 1 else 'is'} your new verified internship match{'es' if n != 1 else ''}, "
         "ranked by skill overlap, semantic fit, source trust and company reputation.</td></tr>"
         f'<tr><td>{"".join(cards)}</td></tr>'
+        f"{hack_html}"
         f"{oss_html}"
         '<tr><td style="font-family:Arial,sans-serif;font-size:12px;color:#6b6f75;line-height:1.6;padding:6px 4px 0 4px;">'
         "<p style=\"margin:0 0 6px 0;\"><strong>Verify before you apply.</strong> Scores are heuristic rankings, not guarantees. "
@@ -334,6 +435,7 @@ def send_digest(
     limit: int | None = None,
     now: datetime | None = None,
     oss_results: dict[str, Any] | None = None,
+    hackathon_results: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build and send the digest for unnotified matches. Returns a summary dict."""
     now = now or utc_now()
@@ -346,9 +448,9 @@ def send_digest(
     outbox = cfg.outbox_dir
     outbox.mkdir(parents=True, exist_ok=True)
 
-    if not selected and not cfg.notify.send_empty:
-        return {"status": "no_new_matches", "count": 0, "threshold": cfg.scoring.notify_min_score}
-
+    # Collect picks before the early return so a digest with no new internship
+    # matches can still include hackathon (and paid OSS) picks when send_empty
+    # is on; callers that only want "new matches" still get no_new_matches.
     oss_picks: list[dict[str, Any]] = []
     if cfg.paid_oss.enabled and cfg.paid_oss.include_in_digest and cfg.paid_oss.digest_items > 0:
         source = oss_results if oss_results is not None else load_oss_results(cfg)
@@ -357,8 +459,25 @@ def send_digest(
                 it for it in (source.get("items") or []) if not it.get("expired")
             ][: int(cfg.paid_oss.digest_items)]
 
+    hack_picks: list[dict[str, Any]] = []
+    if cfg.hackathons.enabled and cfg.hackathons.include_in_digest and cfg.hackathons.digest_items > 0:
+        hsource = hackathon_results if hackathon_results is not None else load_hackathon_results(cfg)
+        if hsource:
+            hack_picks = [
+                it for it in (hsource.get("items") or []) if not it.get("expired")
+            ][: int(cfg.hackathons.digest_items)]
+
+    if not selected and not cfg.notify.send_empty:
+        return {
+            "status": "no_new_matches",
+            "count": 0,
+            "threshold": cfg.scoring.notify_min_score,
+            "hack_pick_count": len(hack_picks),
+        }
+
     subject, html_body, text_body = render_digest(
-        profile, selected, now, cfg.notify.timezone, oss_picks=oss_picks
+        profile, selected, now, cfg.notify.timezone,
+        oss_picks=oss_picks, hack_picks=hack_picks,
     )
     stamp = now.strftime("%Y%m%d_%H%M%S")
     dated = outbox / f"digest_{stamp}.html"
@@ -379,6 +498,15 @@ def send_digest(
         "oss_picks": [
             {"score": p.get("score"), "title": p.get("title"), "org": p.get("org")}
             for p in oss_picks
+        ],
+        "hack_picks": [
+            {
+                "score": h.get("score"),
+                "title": h.get("title"),
+                "org": h.get("org"),
+                "prize_text": h.get("prize_text", ""),
+            }
+            for h in hack_picks
         ],
     }
 

@@ -150,6 +150,8 @@ class Hackathon:
     themes: list[str] = field(default_factory=list)
     skills: list[str] = field(default_factory=list)
     team_text: str = ""
+    team_min: int | None = None
+    team_max: int | None = None
     eligibility_text: str = ""
     description: str = ""
     invite_only: bool = False

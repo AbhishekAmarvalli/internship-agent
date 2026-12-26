@@ -209,6 +209,29 @@ class HackathonsConfig:
     home_city: str = ""
     home_region: str = ""
     timeout_seconds: float = 20.0
+    # Recorded preferences:
+    # - free_only = only events explicitly labelled Free in the listing/source;
+    #   paid and fee-not-stated events stay hidden. show_all disables the filter.
+    fee_policy: str = "free_only"
+    # - hide_mismatches = hide listings whose stated eligibility explicitly
+    #   excludes a B.Tech student (high-school-only, PhD/doctoral-only,
+    #   postgraduate-only, professionals-only, startups-only,
+    #   foreign-residency-only). warn keeps them visible with a caveat.
+    #   Softer restrictions (women-only, 18+, India-residency, invite-only)
+    #   are always kept with a caveat, never hidden.
+    eligibility_policy: str = "hide_mismatches"
+    # Team preference: solo_or_small boosts events that allow solo or small teams;
+    # any treats team size as neutral.
+    team_preference: str = "solo_or_small"
+    # Beginner preference: no_preference lowers the beginner-friendliness weight;
+    # beginner_friendly restores it.
+    beginner_preference: str = "no_preference"
+    # Digest: include the current top hackathon picks whenever a digest is sent.
+    include_in_digest: bool = True
+    digest_items: int = 3
+    # Network refresh cadence (days). Hackathon sources are re-fetched only when
+    # a source's cached copy is older than this; other runs reuse the cache.
+    refresh_days: int = 7
     devpost: bool = True
     devpost_pages: int = 6
     devfolio: bool = True
@@ -220,6 +243,12 @@ class HackathonsConfig:
     unstop_pages: int = 2
     dorahacks: bool = True
     dorahacks_pages: int = 2
+    hackerearth: bool = True
+    hack2skill: bool = True
+    hack2skill_records: int = 100
+    kaggle: bool = True
+    kaggle_limit: int = 50
+    university_techfests: bool = True
 
 
 @dataclass
@@ -448,6 +477,10 @@ def load_config(
 
     ha = _sec(raw, "hackathons")
     ha_defaults = HackathonsConfig()
+    _fee = str(ha.get("fee_policy", ha_defaults.fee_policy)).strip().lower()
+    _elig = str(ha.get("eligibility_policy", ha_defaults.eligibility_policy)).strip().lower()
+    _team = str(ha.get("team_preference", ha_defaults.team_preference)).strip().lower()
+    _beginner = str(ha.get("beginner_preference", ha_defaults.beginner_preference)).strip().lower()
     hackathons = HackathonsConfig(
         enabled=bool(ha.get("enabled", ha_defaults.enabled)),
         min_score=float(ha.get("min_score", ha_defaults.min_score)),
@@ -457,6 +490,21 @@ def load_config(
         home_city=str(ha.get("home_city", ha_defaults.home_city)).strip(),
         home_region=str(ha.get("home_region", ha_defaults.home_region)).strip(),
         timeout_seconds=float(ha.get("timeout_seconds", ha_defaults.timeout_seconds)),
+        fee_policy=_fee if _fee in {"free_only", "show_all"} else ha_defaults.fee_policy,
+        eligibility_policy=(
+            _elig if _elig in {"hide_mismatches", "warn"} else ha_defaults.eligibility_policy
+        ),
+        team_preference=(
+            _team if _team in {"solo_or_small", "any"} else ha_defaults.team_preference
+        ),
+        beginner_preference=(
+            _beginner
+            if _beginner in {"no_preference", "beginner_friendly"}
+            else ha_defaults.beginner_preference
+        ),
+        include_in_digest=bool(ha.get("include_in_digest", ha_defaults.include_in_digest)),
+        digest_items=int(ha.get("digest_items", ha_defaults.digest_items)),
+        refresh_days=int(ha.get("refresh_days", ha_defaults.refresh_days)),
         devpost=bool(ha.get("devpost", ha_defaults.devpost)),
         devpost_pages=int(ha.get("devpost_pages", ha_defaults.devpost_pages)),
         devfolio=bool(ha.get("devfolio", ha_defaults.devfolio)),
@@ -468,6 +516,12 @@ def load_config(
         unstop_pages=int(ha.get("unstop_pages", ha_defaults.unstop_pages)),
         dorahacks=bool(ha.get("dorahacks", ha_defaults.dorahacks)),
         dorahacks_pages=int(ha.get("dorahacks_pages", ha_defaults.dorahacks_pages)),
+        hackerearth=bool(ha.get("hackerearth", ha_defaults.hackerearth)),
+        hack2skill=bool(ha.get("hack2skill", ha_defaults.hack2skill)),
+        hack2skill_records=int(ha.get("hack2skill_records", ha_defaults.hack2skill_records)),
+        kaggle=bool(ha.get("kaggle", ha_defaults.kaggle)),
+        kaggle_limit=int(ha.get("kaggle_limit", ha_defaults.kaggle_limit)),
+        university_techfests=bool(ha.get("university_techfests", ha_defaults.university_techfests)),
     )
 
     data_env = os.environ.get("INTERN_AGENT_DATA_DIR", "").strip()

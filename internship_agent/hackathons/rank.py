@@ -51,10 +51,16 @@ COST_LABELS: dict[str, str] = {
 SOURCE_PRIORITY: dict[str, int] = {
     "devfolio": 4,
     "unstop": 4,
+    "techfests": 4,
+    "hack2skill": 3,
     "mlh": 3,
     "devpost": 2,
+    "hackerearth": 2,
+    "kaggle": 2,
     "dorahacks": 1,
 }
+# Weights when beginner-friendliness is preferred; no_preference lowers the
+# beginner component (see _effective_weights).
 WEIGHTS: dict[str, float] = {
     "skills": 0.34,
     "relevance": 0.16,
@@ -63,6 +69,8 @@ WEIGHTS: dict[str, float] = {
     "timing": 0.09,
     "beginner": 0.07,
 }
+NO_PREFERENCE_BEGINNER_WEIGHT = 0.02
+TEAM_BOOST_MAX = 0.08
 _PLACEHOLDER_ORGS = {
     "",
     "Devpost host",
@@ -103,46 +111,77 @@ _ELIG_POSITIVE: tuple[str, ...] = (
     "no experience required", "no prior experience", "students only", "for students",
     "high school students", "high-school students",
 )
-_ELIG_RESTRICTIONS: tuple[tuple[str, str], ...] = (
+# (key, pattern, message, severity). "hard" restrictions explicitly exclude a
+# B.Tech student and are hidden under eligibility_policy = "hide_mismatches"
+# (kept with a caveat + lower rank under "warn"). "soft" restrictions are
+# always kept with a caveat (women-only, 18+, India-residency); invite-only is
+# handled separately as a score gate.
+_ELIG_RESTRICTIONS: tuple[tuple[str, str, str, str], ...] = (
     (
+        "high_school",
         r"\bhigh[- ]?school(?:ers| students?)?\s+only\b|\b(?:only\s+for|open\s+only\s+to|exclusively\s+for)\s+high[- ]?school",
         "Listing says high-school students only — verify you qualify",
+        "hard",
     ),
     (
+        "women_only",
         r"\bwomen[- ]only\b|\bonly\s+for\s+women\b|\bfemale\s+students?\s+only\b",
         "Listing says women-only — verify whether you qualify",
+        "soft",
     ),
     (
+        "phd_only",
         r"\b(?:phd|doctoral)\s+students?\s+only\b|\bopen\s+only\s+to\s+phd\b",
         "Listing says PhD students only — verify you qualify",
+        "hard",
     ),
     (
+        "postgraduate_only",
         r"\bpostgraduate\s+students?\s+only\b|\bpg\s+students?\s+only\b",
         "Listing says postgraduate students only — verify you qualify",
+        "hard",
     ),
     (
+        "professionals_only",
         r"\bworking\s+professionals?\s+only\b|\bprofessionals?\s+only\b",
         "Listing says working professionals only — verify you qualify",
+        "hard",
     ),
     (
-        r"\bmust\s+be\s+18\b|\b18\+\s+only\b|\bage\s+18\s+or\s+older\b",
+        "age_18_plus",
+        r"\bmust\s+be\s+18\b|\b18\+\s*only\b|\bage\s+18\s+or\s+older\b",
         "Listing mentions an 18+ age requirement — verify you qualify",
+        "soft",
     ),
     (
+        "startups_only",
         r"\bstartups?\s+only\b",
         "Listing mentions startups only — verify you qualify",
+        "hard",
     ),
     (
-        r"\b(?:us|usa|united\s+states)\s+residents?\s+only\b|\bmust\s+be\s+(?:based|located)\s+in\s+the\s+(?:us|usa|united\s+states)\b",
+        "us_residency",
+        r"\b(?:us|usa|united\s+states)\s+(?:residents?|citizens?)\s+only\b|\bmust\s+be\s+(?:a\s+)?(?:resident|citizen)\s+of\s+the\s+(?:us|usa|united\s+states)\b|\bmust\s+be\s+(?:based|located)\s+in\s+the\s+(?:us|usa|united\s+states)\b",
         "Listing mentions a US residency requirement — verify you qualify",
+        "hard",
     ),
     (
+        "india_residency",
         r"\bindia\s+only\b|\bindian\s+residents?\s+only\b|\bmust\s+be\s+(?:based|located)\s+in\s+india\b",
         "Listing says India-based participants only — verify you qualify",
+        "soft",
     ),
     (
-        r"\b(?:eu|europe)\s+residents?\s+only\b|\bmust\s+be\s+(?:based|located)\s+in\s+(?:the\s+)?eu\b",
+        "eu_residency",
+        r"\b(?:eu|europe)\s+(?:residents?|citizens?)\s+only\b|\bmust\s+be\s+(?:based|located)\s+in\s+(?:the\s+)?eu\b",
         "Listing mentions an EU residency requirement — verify you qualify",
+        "hard",
+    ),
+    (
+        "foreign_residency",
+        r"\b(?:uk|united\s+kingdom|canada|australia|singapore)\s+(?:residents?|citizens?)\s+only\b|\bmust\s+be\s+(?:based|located)\s+in\s+(?:the\s+)?(?:uk|united\s+kingdom|canada|australia|singapore)\b",
+        "Listing mentions a foreign residency requirement — verify you qualify",
+        "hard",
     ),
 )
 
@@ -354,12 +393,28 @@ def _timing_status(
     return "upcoming", f"Ends {when} ({left})", days, False, f"Ends {when}", deadline, kind
 
 
-def eligibility_info(h: Hackathon) -> tuple[str, list[str]]:
-    """Return (eligibility_note, caveats) from explicit listing wording only."""
+def assess_eligibility(h: Hackathon) -> dict[str, Any]:
+    """Return structured eligibility info from explicit listing wording only.
+
+    ``hard`` restrictions explicitly exclude a B.Tech student (high-school-only,
+    PhD-only, postgraduate-only, professionals-only, startups-only,
+    foreign-residency-only). ``soft`` restrictions are kept with a caveat.
+    """
     blob = _text_blob(h).casefold()
     caveats: list[str] = []
-    for pattern, message in _ELIG_RESTRICTIONS:
-        if re.search(pattern, blob, re.I) and message not in caveats:
+    hard: list[dict[str, str]] = []
+    soft: list[dict[str, str]] = []
+    for key, pattern, message, severity in _ELIG_RESTRICTIONS:
+        if not re.search(pattern, blob, re.I):
+            continue
+        entry = {"key": key, "message": message}
+        if severity == "hard":
+            if not any(x["key"] == key for x in hard):
+                hard.append(entry)
+        else:
+            if not any(x["key"] == key for x in soft):
+                soft.append(entry)
+        if message not in caveats:
             caveats.append(message)
     explicit = (h.eligibility_text or "").strip()
     positive = next((p for p in _ELIG_POSITIVE if _has_phrase(blob, p)), "")
@@ -379,7 +434,45 @@ def eligibility_info(h: Hackathon) -> tuple[str, list[str]]:
         caveats.append("Eligibility not stated by the source — check that students can participate")
     if h.invite_only and not any("invite" in c.casefold() for c in caveats):
         caveats.append("Invite-only listing — you need an invitation to join")
-    return note, caveats
+    return {"note": note, "caveats": caveats, "hard": hard, "soft": soft}
+
+
+def eligibility_info(h: Hackathon) -> tuple[str, list[str]]:
+    """Return (eligibility_note, caveats) from explicit listing wording only."""
+    info = assess_eligibility(h)
+    return info["note"], info["caveats"]
+
+
+def _effective_weights(cfg: Config) -> dict[str, float]:
+    """Normalised weights for the configured beginner preference."""
+    base = dict(WEIGHTS)
+    if cfg.hackathons.beginner_preference == "no_preference":
+        base["beginner"] = NO_PREFERENCE_BEGINNER_WEIGHT
+    total = sum(base.values()) or 1.0
+    return {k: v / total for k, v in base.items()}
+
+
+def _team_fit(h: Hackathon, cfg: Config) -> float:
+    """How well the event fits the solo-or-small-teams preference (0..1)."""
+    if cfg.hackathons.team_preference != "solo_or_small":
+        return 0.0
+    blob = (h.team_text or "").casefold()
+    team_min = h.team_min
+    team_max = h.team_max
+    solo_ok = (team_min is not None and team_min <= 1) or any(
+        k in blob for k in ("solo", "individual")
+    )
+    if solo_ok and (team_max is None or team_max <= 4):
+        return 1.0
+    if team_max is not None and team_max <= 4:
+        return 0.8
+    if solo_ok:
+        return 0.7
+    if team_max is not None and team_max <= 6:
+        return 0.45
+    if team_max is not None and team_max <= 8:
+        return 0.25
+    return 0.0
 
 
 def _cost_fit(h: Hackathon) -> float:
@@ -497,8 +590,7 @@ def score_hackathon(
     timing_fit = _timing_fit(days_left)
     beginner_fit = _beginner_fit(h, blob)
 
-    wsum = sum(WEIGHTS.values()) or 1.0
-    w = {k: v / wsum for k, v in WEIGHTS.items()}
+    w = _effective_weights(cfg)
     raw_score = 100.0 * (
         w["skills"] * skills_fit
         + w["relevance"] * relevance_fit
@@ -508,22 +600,36 @@ def score_hackathon(
         + w["beginner"] * beginner_fit
     )
 
-    # --- gates --------------------------------------------------------------
+    elig = assess_eligibility(h)
+    elig_note = elig["note"]
+    elig_caveats = elig["caveats"]
+    hard_keys = [x["key"] for x in elig["hard"]]
+    soft_keys = [x["key"] for x in elig["soft"]]
+
+    # --- gates / boosts -----------------------------------------------------
     gates: list[str] = []
     multiplier = 1.0
     if h.invite_only:
         multiplier *= 0.55
         gates.append("Invite-only — you need an invitation to join")
+    if elig["hard"]:
+        if cfg.hackathons.eligibility_policy == "warn":
+            multiplier *= 0.6
+            gates.append("Explicit eligibility restriction — verify you qualify")
+        else:
+            # Under hide_mismatches these records are filtered out after scoring.
+            multiplier *= 0.6
     if status in ("reg_closed", "ended"):
         multiplier *= 0.5
         if status == "reg_closed":
             gates.append("Registration deadline listed as passed — verify whether late entry is possible")
         else:
             gates.append("Event dates have passed — verify")
-    score = round(_clamp(raw_score * multiplier, 0.0, 100.0), 1)
+    team_fit = _team_fit(h, cfg)
+    team_boost = 1.0 + TEAM_BOOST_MAX * team_fit if cfg.hackathons.team_preference == "solo_or_small" else 1.0
+    score = round(_clamp(raw_score * multiplier * team_boost, 0.0, 100.0), 1)
 
     # --- explanation --------------------------------------------------------
-    elig_note, elig_caveats = eligibility_info(h)
     caveats: list[str] = []
 
     def add_caveat(message: str) -> None:
@@ -580,6 +686,11 @@ def score_hackathon(
         reasons.append(f"Prize: {h.prize_text}")
     if h.team_text:
         reasons.append(h.team_text)
+    if team_fit > 0:
+        reasons.append(
+            f"Team fit: {h.team_text or 'solo or small teams allowed'}"
+            + (" (eligible for your solo/small-team preference)" if team_fit >= 0.8 else "")
+        )
     if h.also_on:
         reasons.append(f"Also listed on {', '.join(h.also_on)}")
 
@@ -590,9 +701,13 @@ def score_hackathon(
         "cost": round(cost_fit, 3),
         "timing": round(timing_fit, 3),
         "beginner": round(beginner_fit, 3),
+        "team_fit": round(team_fit, 3),
+        "team_boost": round(team_boost, 3),
         "matched_skills": matched_skills[:12],
         "matched_learning": matched_learning[:8],
         "matched_domains": matched_domains,
+        "eligibility_hard": hard_keys,
+        "eligibility_soft": soft_keys,
         "weights": {k: round(v, 3) for k, v in w.items()},
         "raw_score": round(raw_score, 1),
         "multiplier": round(multiplier, 3),
@@ -643,8 +758,12 @@ def score_hackathon(
         "themes": list(h.themes),
         "skills": list(h.skills),
         "team_text": h.team_text,
+        "team_min": h.team_min,
+        "team_max": h.team_max,
         "eligibility_text": h.eligibility_text,
         "eligibility_note": elig_note,
+        "eligibility_hard": hard_keys,
+        "eligibility_soft": soft_keys,
         "description": description,
         "caveats": caveats,
         "reasons": reasons,
@@ -687,7 +806,8 @@ def compact_hackathon_item(item: dict[str, Any]) -> dict[str, Any]:
         "starts_at", "ends_at", "date_text", "reg_deadline", "deadline", "deadline_kind",
         "deadline_text", "days_left", "status", "status_label",
         "cost", "cost_label", "cost_text", "cost_evidence", "fee_amount", "fee_currency",
-        "prize_text", "themes", "skills", "team_text", "eligibility_text", "eligibility_note",
+        "prize_text", "themes", "skills", "team_text", "team_min", "team_max",
+        "eligibility_text", "eligibility_note", "eligibility_hard", "eligibility_soft",
         "description", "caveats", "reasons", "score", "breakdown", "fetched_at",
     )
     out = {k: item.get(k) for k in keep}
@@ -696,7 +816,8 @@ def compact_hackathon_item(item: dict[str, Any]) -> dict[str, Any]:
         k: breakdown.get(k)
         for k in (
             "skills", "relevance", "access", "cost", "timing", "beginner",
-            "matched_skills", "matched_learning", "matched_domains",
+            "team_fit", "team_boost", "matched_skills", "matched_learning", "matched_domains",
+            "eligibility_hard", "eligibility_soft",
             "weights", "raw_score", "multiplier", "gates",
         )
         if k in breakdown
@@ -812,6 +933,10 @@ def _merge_group(group: list[Hackathon]) -> Hackathon:
             merged.prize_text = other.prize_text
         if not merged.team_text and other.team_text:
             merged.team_text = other.team_text
+        if merged.team_min is None and other.team_min is not None:
+            merged.team_min = other.team_min
+        if merged.team_max is None and other.team_max is not None:
+            merged.team_max = other.team_max
         if not merged.eligibility_text and other.eligibility_text:
             merged.eligibility_text = other.eligibility_text
         if merged.org in _PLACEHOLDER_ORGS and other.org and other.org not in _PLACEHOLDER_ORGS:
@@ -836,6 +961,15 @@ def _merge_group(group: list[Hackathon]) -> Hackathon:
         ) or merged.venue or "Location not stated — verify"
     if merged.starts_at or merged.ends_at:
         merged.date_text = _fmt_range(merged.starts_at, merged.ends_at)
+    if not merged.team_text and (merged.team_min or merged.team_max):
+        lo = merged.team_min or 0
+        hi = merged.team_max or 0
+        if hi and lo > 1:
+            merged.team_text = f"Teams of {lo}–{hi}"
+        elif hi:
+            merged.team_text = f"Up to {hi} members"
+        elif lo:
+            merged.team_text = f"At least {lo} members"
     if fee_conflict:
         merged.caveats.append("Sources disagree on whether there is a registration fee — verify on the official page")
         merged.cost_text = "Sources disagree on the fee — verify on the official page"
@@ -870,6 +1004,7 @@ def dedupe_hackathons(items: list[Hackathon]) -> list[Hackathon]:
 def _empty_summary() -> dict[str, Any]:
     return {
         "fetched": 0, "merged": 0, "active": 0, "eligible": 0, "shown": 0, "expired": 0,
+        "hidden_paid": 0, "hidden_fee_unknown": 0, "hidden_eligibility": 0,
         "near": 0, "online": 0, "offline": 0, "hybrid": 0, "unknown_mode": 0,
         "free": 0, "paid": 0, "fee_unknown": 0, "by_source": {}, "by_mode": {},
     }
@@ -881,8 +1016,17 @@ def build_hackathon_results(
     now: datetime | None = None,
     *,
     offline: bool = False,
+    force_refresh: bool = False,
 ) -> dict[str, Any]:
-    """Collect, merge, rank and summarise upcoming hackathons."""
+    """Collect, merge, rank, apply policy filters and summarise upcoming hackathons.
+
+    Policy (config ``[hackathons]``):
+      * ``fee_policy = "free_only"`` keeps only events explicitly labelled Free;
+        paid and fee-not-stated events are hidden and counted in the summary.
+      * ``eligibility_policy = "hide_mismatches"`` hides events whose stated
+        eligibility explicitly excludes a B.Tech student; soft restrictions stay
+        with a caveat. ``warn`` keeps all with a caveat.
+    """
     now = now or utc_now()
     today = now.date()
     ha = cfg.hackathons
@@ -893,11 +1037,14 @@ def build_hackathon_results(
         "region": ha.home_region,
         "label": ", ".join(x for x in (ha.home_city, ha.home_region, home_country) if x),
     }
-    wsum = sum(WEIGHTS.values()) or 1.0
     settings = {
         "min_score": float(ha.min_score),
         "max_dashboard_items": int(ha.max_dashboard_items),
-        "weights": {k: round(v / wsum, 3) for k, v in WEIGHTS.items()},
+        "weights": {k: round(v, 3) for k, v in _effective_weights(cfg).items()},
+        "fee_policy": ha.fee_policy,
+        "eligibility_policy": ha.eligibility_policy,
+        "team_preference": ha.team_preference,
+        "beginner_preference": ha.beginner_preference,
         "home": home,
         "note": (
             "Facts come from public source listings; dates, fees, venues and eligibility "
@@ -915,7 +1062,9 @@ def build_hackathon_results(
             "items": [],
         }
 
-    raw_items, source_status = collect_hackathons(cfg, now, offline=offline)
+    raw_items, source_status = collect_hackathons(
+        cfg, now, offline=offline, force_refresh=force_refresh
+    )
     # A cached record may have ended since it was fetched.
     upcoming = [
         h for h in raw_items
@@ -925,8 +1074,27 @@ def build_hackathon_results(
     ranked = rank_hackathons(merged, profile, cfg, now=now)
     active = [r for r in ranked if not r.get("expired")]
     expired_count = len(ranked) - len(active)
+
+    # ---- policy: fee (only events explicitly labelled Free by default) -----
+    hidden_paid = 0
+    hidden_fee_unknown = 0
+    if ha.fee_policy == "free_only":
+        hidden_paid = sum(1 for r in active if r.get("cost") == "paid")
+        hidden_fee_unknown = sum(1 for r in active if r.get("cost") not in ("free", "paid"))
+        fee_pool = [r for r in active if r.get("cost") == "free"]
+    else:
+        fee_pool = list(active)
+
+    # ---- policy: explicit eligibility mismatches ---------------------------
+    hidden_eligibility = 0
+    if ha.eligibility_policy == "hide_mismatches":
+        hidden_eligibility = sum(1 for r in fee_pool if r.get("eligibility_hard"))
+        elig_pool = [r for r in fee_pool if not r.get("eligibility_hard")]
+    else:
+        elig_pool = fee_pool
+
     min_score = float(ha.min_score)
-    eligible = [r for r in active if float(r.get("score") or 0) >= min_score]
+    eligible = [r for r in elig_pool if float(r.get("score") or 0) >= min_score]
     limit = max(int(ha.max_dashboard_items), int(ha.cli_items), 0)
     if limit <= 0:
         shown = eligible
@@ -953,6 +1121,9 @@ def build_hackathon_results(
         "eligible": len(eligible),
         "shown": len(items),
         "expired": expired_count,
+        "hidden_paid": hidden_paid,
+        "hidden_fee_unknown": hidden_fee_unknown,
+        "hidden_eligibility": hidden_eligibility,
         "near": sum(1 for r in eligible if r.get("near_me")),
         "online": sum(1 for r in eligible if r.get("mode") == "online"),
         "offline": sum(1 for r in eligible if r.get("mode") == "offline"),

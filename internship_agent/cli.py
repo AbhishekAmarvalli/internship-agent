@@ -72,6 +72,7 @@ def _cmd_run(cfg: Config, args: argparse.Namespace) -> int:
         send_email_flag=not args.no_email,
         dry_run=bool(args.dry_run),
         allow_public_scrape=not (args.no_public_scrape or offline),
+        refresh_hackathons=bool(getattr(args, "refresh_hackathons", False)),
     )
     _print_json(summary)
     return 0
@@ -242,9 +243,13 @@ def _cmd_dashboard(cfg: Config, args: argparse.Namespace) -> int:
         print("No profile yet — run `python -m internship_agent profile` first.", file=sys.stderr)
         return 1
     now = utc_now()
-    oss_results = build_oss_results(cfg, profile, now=now, offline=bool(getattr(args, "offline", False)))
+    offline = bool(getattr(args, "offline", False))
+    oss_results = build_oss_results(cfg, profile, now=now, offline=offline)
     write_oss_results(cfg, oss_results)
-    hackathon_results = build_hackathon_results(cfg, profile, now=now, offline=bool(getattr(args, "offline", False)))
+    hackathon_results = build_hackathon_results(
+        cfg, profile, now=now, offline=offline,
+        force_refresh=bool(getattr(args, "refresh_hackathons", False)),
+    )
     write_hackathon_results(cfg, hackathon_results)
     store = Store(cfg.db_path)
     try:
@@ -262,12 +267,24 @@ def _print_hackathons(results: dict[str, Any], limit: int) -> None:
     items = results.get("items") or []
     summary = results.get("summary") or {}
     home = (results.get("home") or {}).get("label") or "India"
+    settings = results.get("settings") or {}
+    fee_policy = settings.get("fee_policy", "free_only")
+    if fee_policy == "free_only":
+        fee_line = f"{summary.get('free', 0)} free (explicitly labelled Free only)"
+    else:
+        fee_line = (
+            f"{summary.get('free', 0)} free · {summary.get('paid', 0)} paid · "
+            f"{summary.get('fee_unknown', 0)} fee not stated"
+        )
     print(
         f"Upcoming hackathons — {len(items)} shown (best fit + near you) of {summary.get('eligible', len(items))} eligible "
-        f"({summary.get('near', 0)} near {home} · {summary.get('online', 0)} online · "
-        f"{summary.get('free', 0)} free · {summary.get('paid', 0)} paid · "
-        f"{summary.get('fee_unknown', 0)} fee not stated)"
+        f"({summary.get('near', 0)} near {home} · {summary.get('online', 0)} online · {fee_line})"
     )
+    hidden = (
+        f"{summary.get('hidden_paid', 0)} paid + {summary.get('hidden_fee_unknown', 0)} fee-not-stated hidden by free_only; "
+        f"{summary.get('hidden_eligibility', 0)} explicit eligibility mismatches hidden"
+    )
+    print(f"Policy: {hidden}.")
     print("Facts come from public source listings — verify dates, fee, venue and eligibility on the official page.")
     print("")
     if not items:
@@ -275,6 +292,8 @@ def _print_hackathons(results: dict[str, Any], limit: int) -> None:
         return
     for i, it in enumerate(items[:limit], 1):
         print(f"{i:2d}. [{it.get('score', 0):5.1f}] {it.get('title', '')}  ({it.get('source_label') or it.get('source', '')})")
+        if it.get("prize_text"):
+            print(f"    Prize: {it.get('prize_text')}")
         fee = it.get("cost_text") or it.get("cost_label", "Fee not stated")
         print(f"    {it.get('mode_label', '')} · {it.get('near_label', '')} · {fee}")
         status = it.get("status_label") or ""
@@ -282,8 +301,6 @@ def _print_hackathons(results: dict[str, Any], limit: int) -> None:
         when = status + (f" · {dates}" if dates and dates not in status else "")
         if when:
             print(f"    When: {when}")
-        if it.get("prize_text"):
-            print(f"    Prize: {it.get('prize_text')}")
         if it.get("eligibility_note"):
             print(f"    Eligibility: {it.get('eligibility_note')}")
         for reason in (it.get("reasons") or [])[:4]:
@@ -303,7 +320,10 @@ def _cmd_hackathons(cfg: Config, args: argparse.Namespace) -> int:
     if profile is None:
         print("No profile yet — run `python -m internship_agent profile` first.", file=sys.stderr)
         return 1
-    results = build_hackathon_results(cfg, profile, offline=bool(args.offline))
+    results = build_hackathon_results(
+        cfg, profile, offline=bool(args.offline),
+        force_refresh=bool(getattr(args, "refresh", False)),
+    )
     write_hackathon_results(cfg, results)
     items = list(results.get("items") or [])
     if args.mode:
@@ -450,6 +470,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--no-linkedin-refresh", action="store_true", help="skip LinkedIn inbox/public refresh")
     sp.add_argument("--no-public-scrape", action="store_true", help="skip best-effort LinkedIn public URL fetch")
     sp.add_argument("--offline", action="store_true", help="no network at all: cached profile + cached jobs")
+    sp.add_argument("--refresh-hackathons", action="store_true", help="re-fetch hackathon sources now instead of waiting for the weekly refresh")
     sp.set_defaults(func=_cmd_run)
 
     sp = sub.add_parser("profile", help="build/refresh data/profile.json from GitHub + LinkedIn export")
@@ -474,8 +495,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--json", action="store_true", help="print full JSON")
     sp.set_defaults(func=_cmd_oss)
 
-    sp = sub.add_parser("hackathons", help="upcoming hackathons from Devpost, Devfolio, MLH, Unstop and DoraHacks")
+    sp = sub.add_parser("hackathons", help="upcoming free hackathons from Devpost, Devfolio, MLH, Unstop, DoraHacks, HackerEarth, Hack2skill, Kaggle and curated tech fests")
     sp.add_argument("--offline", action="store_true", help="use cached listings only (no network)")
+    sp.add_argument("--refresh", "--refresh-hackathons", dest="refresh", action="store_true", help="ignore the weekly cache and re-fetch sources now")
     sp.add_argument("--near", action="store_true", help="only in-person/hybrid events near your saved home base")
     sp.add_argument("--mode", choices=["online", "offline", "hybrid", "unknown"], default=None, help="only this format")
     sp.add_argument("--cost", choices=["free", "paid", "unknown"], default=None, help="only this fee status")
@@ -490,6 +512,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("dashboard", help="rebuild docs/index.html from the database + paid OSS + hackathons")
     sp.add_argument("--offline", action="store_true", help="use cached paid-OSS and hackathon listings only")
+    sp.add_argument("--refresh-hackathons", action="store_true", help="re-fetch hackathon sources now instead of waiting for the weekly refresh")
     sp.set_defaults(func=_cmd_dashboard)
 
     sp = sub.add_parser("web", help="serve the dashboard locally")

@@ -56,6 +56,7 @@ def run_once(
     send_email_flag: bool = True,
     dry_run: bool = False,
     allow_public_scrape: bool = True,
+    refresh_hackathons: bool = False,
     now: datetime | None = None,
 ) -> dict[str, Any]:
     """Run the full pipeline once. Returns a JSON-serialisable summary."""
@@ -128,7 +129,10 @@ def run_once(
         }
 
         # 3c) hackathons from trusted public listings (dashboard section) ----
-        hackathon_results = build_hackathon_results(cfg, profile, now=score_now, offline=not fetch)
+        hackathon_results = build_hackathon_results(
+            cfg, profile, now=score_now, offline=not fetch,
+            force_refresh=bool(refresh_hackathons),
+        )
         write_hackathon_results(cfg, hackathon_results)
         hack_summary = hackathon_results.get("summary") or {}
         summary["hackathons"] = {
@@ -137,13 +141,17 @@ def run_once(
             "eligible": hack_summary.get("eligible", 0),
             "shown": hack_summary.get("shown", 0),
             "near": hack_summary.get("near", 0),
+            "hidden_paid": hack_summary.get("hidden_paid", 0),
+            "hidden_fee_unknown": hack_summary.get("hidden_fee_unknown", 0),
+            "hidden_eligibility": hack_summary.get("hidden_eligibility", 0),
             "sources": hackathon_results.get("sources") or {},
         }
 
         # 4) digest ----------------------------------------------------------
         if send_email_flag or dry_run:
             digest_result = send_digest(
-                cfg, store, profile, dry_run=dry_run, now=score_now, oss_results=oss_results
+                cfg, store, profile, dry_run=dry_run, now=score_now,
+                oss_results=oss_results, hackathon_results=hackathon_results,
             )
         else:
             digest_result = {"status": "skipped"}

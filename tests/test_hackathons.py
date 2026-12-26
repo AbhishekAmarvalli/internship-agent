@@ -1,10 +1,12 @@
 """Hackathon section tests: source parsers, fee/mode/near-me labels, merge, rank, cache."""
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 from internship_agent.hackathons import (
     build_hackathon_results,
@@ -13,7 +15,11 @@ from internship_agent.hackathons import (
     fetch_devfolio,
     fetch_devpost,
     fetch_dorahacks,
+    fetch_hack2skill,
+    fetch_hackerearth,
+    fetch_kaggle,
     fetch_mlh,
+    fetch_techfests,
     fetch_unstop,
     load_hackathon_results,
     mlh_season_for,
@@ -21,8 +27,12 @@ from internship_agent.hackathons import (
     parse_devfolio_listing,
     parse_devpost_payload,
     parse_dorahacks_payload,
+    parse_hack2skill_payload,
+    parse_hackerearth_payload,
+    parse_kaggle_payload,
     parse_mlh_detail,
     parse_mlh_listing,
+    parse_techfests,
     parse_unstop_payload,
     rank_hackathons,
     resolve_country,
@@ -31,6 +41,7 @@ from internship_agent.hackathons import (
     score_hackathon,
     write_hackathon_results,
 )
+from internship_agent.hackathons.feeds import collect_hackathons
 from internship_agent.hackathons.feeds import (
     DEFAULT_COST_TEXT,
     _apply_devfolio_detail,
@@ -725,6 +736,161 @@ class NearMeAndRankingTests(unittest.TestCase):
         self.assertGreaterEqual(rows[0]["score"], rows[1]["score"])
 
 
+class ExtraSourceTests(unittest.TestCase):
+    def test_hackerearth_filters_to_hackathons_and_drops_past(self) -> None:
+        payload = {
+            "data": [
+                {
+                    "title": "AI Build Sprint", "slug": "ai-build", "type": "Hackathon",
+                    "start": "2026-12-20 00:00:00", "end": "2027-01-10 00:00:00",
+                    "url": "https://www.hackerearth.com/challenges/hackathon/ai-build/",
+                    "company_name": "Acme", "min_team_size": 1, "max_team_size": 4,
+                },
+                {
+                    "title": "Hiring Challenge", "slug": "hire", "type": "Hiring",
+                    "start": "2026-12-20 00:00:00", "end": "2027-01-10 00:00:00",
+                    "url": "https://www.hackerearth.com/challenges/hiring/hire/",
+                },
+                {
+                    "title": "Past Hack", "slug": "past", "type": "Hackathon",
+                    "start": "2026-01-01 00:00:00", "end": "2026-02-01 00:00:00",
+                    "url": "https://www.hackerearth.com/challenges/hackathon/past/",
+                },
+            ]
+        }
+        items = parse_hackerearth_payload(payload, now=NOW)
+        self.assertEqual([h.id for h in items], ["hackerearth:ai-build"])
+        h = items[0]
+        self.assertEqual(h.source, "hackerearth")
+        self.assertEqual(h.org, "Acme")
+        self.assertEqual((h.team_min, h.team_max), (1, 4))
+        self.assertIn("Solo or teams", h.team_text)
+        self.assertEqual((h.starts_at, h.ends_at), ("2026-12-20", "2027-01-10"))
+        self.assertEqual(h.cost, "unknown")
+        self.assertEqual(h.mode, "unknown")
+
+    def test_hack2skill_modes_tickets_team_and_status(self) -> None:
+        payload = {
+            "success": True,
+            "data": {
+                "flagshipEvents": [
+                    {
+                        "_id": "ev1", "eventUrl": "ai-build", "title": "AI Build",
+                        "status": "APPROVED",
+                        "registrationStart": "2026-12-01T00:00:00.000Z",
+                        "registrationEnd": "2027-01-05T00:00:00.000Z",
+                        "customEventUrl": "https://hack2skill.com/event/ai-build",
+                        "tags": {
+                            "mode": {"value": "VIRTUAL"},
+                            "ticket": {"value": "FREE"},
+                            "teamSize": {"min": 1, "max": 4, "isHidden": False},
+                            "technology": {"value": ["AI", "Web"]},
+                        },
+                    },
+                    {
+                        "_id": "ev2", "eventUrl": "paid-offline", "title": "Paid Offline",
+                        "status": "APPROVED", "registrationEnd": "2027-01-05T00:00:00.000Z",
+                        "tags": {
+                            "mode": {"value": "IN_PERSON"},
+                            "ticket": {"value": "PAID"},
+                            "teamSize": {"min": 2, "max": 3},
+                        },
+                    },
+                    {
+                        "_id": "ev3", "eventUrl": "old", "title": "Closed Reg",
+                        "status": "APPROVED", "registrationEnd": "2026-01-01T00:00:00.000Z",
+                        "tags": {},
+                    },
+                    {
+                        "_id": "ev4", "eventUrl": "pending", "title": "Pending",
+                        "status": "PENDING", "registrationEnd": "2027-01-05T00:00:00.000Z",
+                        "tags": {},
+                    },
+                ],
+                "communityEvents": [
+                    {
+                        "_id": "ev5", "eventUrl": "comm", "title": "Community Hybrid",
+                        "status": "APPROVED", "registrationEnd": "2027-01-05T00:00:00.000Z",
+                        "tags": {"mode": {"value": "HYBRID"}, "ticket": {"value": "FREE"}},
+                    }
+                ],
+            },
+        }
+        items = parse_hack2skill_payload(payload, now=NOW)
+        self.assertEqual([h.id for h in items], ["hack2skill:ev1", "hack2skill:ev2", "hack2skill:ev5"])
+        a, b, c = items
+        self.assertEqual((a.mode, a.cost, a.team_min, a.team_max), ("online", "free", 1, 4))
+        self.assertEqual(a.url, "https://hack2skill.com/event/ai-build")
+        self.assertEqual(a.themes, ["AI", "Web"])
+        self.assertEqual(a.reg_deadline, "2027-01-05")
+        self.assertEqual((b.mode, b.cost, b.team_min, b.team_max), ("offline", "paid", 2, 3))
+        self.assertEqual(b.url, "https://hack2skill.com/event/paid-offline")
+        self.assertEqual((c.mode, c.cost), ("hybrid", "free"))
+
+    def test_kaggle_rewards_team_and_deadline(self) -> None:
+        payload = {
+            "competitions": [
+                {
+                    "id": 123, "competitionName": "ai-2027", "title": "AI Challenge 2027",
+                    "briefDescription": "Build models.",
+                    "dateEnabled": "2026-12-20T00:00:00Z", "deadline": "2027-01-15T00:00:00Z",
+                    "maxTeamSize": 5, "reward": {"id": "USD", "quantity": 50000},
+                    "hostName": "Acme", "categories": [{"name": "ai", "displayName": "Artificial Intelligence"}],
+                },
+                {
+                    "id": 124, "competitionName": "past", "title": "Past",
+                    "deadline": "2026-01-01T00:00:00Z", "reward": {"id": "KUDOS"},
+                    "hostName": "X",
+                },
+                {
+                    "id": 125, "competitionName": "swag", "title": "Swag Sprint",
+                    "deadline": "2027-02-01T00:00:00Z", "maxTeamSize": 1,
+                    "reward": {"id": "SWAG", "quantity": 3},
+                    "organization": {"name": "Org Name"},
+                },
+            ]
+        }
+        items = parse_kaggle_payload(payload, now=NOW)
+        self.assertEqual([h.id for h in items], ["kaggle:123", "kaggle:125"])
+        a, b = items
+        self.assertIn("$50,000", a.prize_text)
+        self.assertEqual((a.starts_at, a.ends_at, a.reg_deadline), ("2026-12-20", "2027-01-15", None))
+        self.assertEqual((a.team_min, a.team_max), (1, 5))
+        self.assertEqual(a.org, "Acme")
+        self.assertEqual(a.themes, ["Artificial Intelligence"])
+        self.assertEqual(a.url, "https://www.kaggle.com/competitions/ai-2027")
+        self.assertEqual((a.mode, a.cost), ("online", "unknown"))
+        self.assertIn("3 swag prizes", b.prize_text)
+        self.assertEqual(b.org, "Org Name")
+        self.assertEqual((b.team_min, b.team_max), (1, 1))
+
+    def test_techfests_curated_and_extra_json(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        cfg = make_config(tmp.name, "")
+        Path(cfg.data_dir).mkdir(parents=True, exist_ok=True)
+        (Path(cfg.data_dir) / "techfests.json").write_text(
+            json.dumps([
+                {"id": "campus-1", "title": "Campus AI Fest", "url": "https://campus.example/fest",
+                 "cost": "free", "team_min": 2, "team_max": 4, "mode": "offline", "country": "India"},
+                {"title": "Bad URL", "url": "ftp://nope"},
+            ]),
+            encoding="utf-8",
+        )
+        items = fetch_techfests(cfg, now=NOW)
+        ids = [h.id for h in items]
+        self.assertIn("techfests:sih", ids)
+        self.assertIn("techfests:campus-1", ids)
+        self.assertEqual(len(ids), 2)
+        sih = next(h for h in items if h.id == "techfests:sih")
+        self.assertEqual(sih.cost, "free")
+        self.assertEqual((sih.team_min, sih.team_max), (6, 6))
+        extra = next(h for h in items if h.id == "techfests:campus-1")
+        self.assertEqual((extra.team_min, extra.team_max), (2, 4))
+        self.assertTrue(extra.caveats)
+        self.assertEqual(parse_techfests([{"title": "", "url": "x"}]), [])
+
+
 class DedupeAndBuildTests(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -808,62 +974,172 @@ home_country = "India"
         )
 
     def test_build_offline_from_cache_and_summary(self) -> None:
-        self._cache_one_source(
-            [
-                _hack(id="devfolio:ai-build", title="AI Build Weekend", mode="offline", cost="free"),
-                _hack(id="devfolio:virtual", title="Online AI Sprint", mode="online", location="Online",
-                      city="", region="", country="", cost="unknown", cost_text=DEFAULT_COST_TEXT),
-                _hack(id="devfolio:abroad", title="Berlin AI Summit", mode="offline", country="Germany",
-                      city="Berlin", region="", location="Berlin, Germany", cost="paid",
-                      cost_text="Paid registration — €25", fee_amount=25.0, fee_currency="EUR",
-                      starts_at="2027-02-01", ends_at="2027-02-02", reg_deadline="2027-01-20"),
-                _hack(id="devfolio:ended", title="Ended Hack", starts_at="2026-12-01", ends_at="2026-12-03",
-                      reg_deadline=None),
-                _hack(id="devfolio:closed", title="Closed Registration Hack", starts_at="2027-01-20",
-                      ends_at="2027-01-21", reg_deadline="2026-12-20"),
-                _hack(id="devfolio:low-score", title="Low Score Webinar", description="A webinar for professionals only.",
-                      themes=[], skills=[], mode="offline", country="Germany", city="Berlin", region="",
-                      location="Berlin, Germany", cost="paid", cost_text="Paid — €10", eligibility_text="Professionals only",
-                      starts_at="2027-03-01", ends_at="2027-03-02", reg_deadline="2027-02-20"),
-            ]
-        )
+        items = [
+            _hack(id="devfolio:ai-build", title="AI Build Weekend", mode="offline", cost="free"),
+            _hack(id="devfolio:virtual", title="Online AI Sprint", mode="online", location="Online",
+                  city="", region="", country="", cost="unknown", cost_text=DEFAULT_COST_TEXT),
+            _hack(id="devfolio:abroad", title="Berlin AI Summit", mode="offline", country="Germany",
+                  city="Berlin", region="", location="Berlin, Germany", cost="paid",
+                  cost_text="Paid registration — €25", fee_amount=25.0, fee_currency="EUR",
+                  starts_at="2027-02-01", ends_at="2027-02-02", reg_deadline="2027-01-20"),
+            _hack(id="devfolio:ended", title="Ended Hack", starts_at="2026-12-01", ends_at="2026-12-03",
+                  reg_deadline=None),
+            _hack(id="devfolio:closed", title="Closed Registration Hack", starts_at="2027-01-20",
+                  ends_at="2027-01-21", reg_deadline="2026-12-20"),
+            _hack(id="devfolio:low-score", title="Low Score Webinar", description="A webinar for professionals only.",
+                  themes=[], skills=[], mode="offline", country="Germany", city="Berlin", region="",
+                  location="Berlin, Germany", cost="paid", cost_text="Paid — €10", eligibility_text="Professionals only",
+                  starts_at="2027-03-01", ends_at="2027-03-02", reg_deadline="2027-02-20"),
+        ]
+        self._cache_one_source(items)
+
+        # Default policy: free_only hides paid + fee-not-stated; hide_mismatches
+        # hides explicit eligibility mismatches. Only the free, eligible event shows.
         results = build_hackathon_results(self.cfg, PROFILE, now=NOW, offline=True)
         self.assertTrue(results["enabled"])
         self.assertEqual(results["home"]["country"], "India")
         self.assertEqual(results["sources"]["devfolio"]["status"], "cached")
         self.assertEqual(results["sources"]["devfolio"]["count"], 6)
-        # Only devfolio is cached; the other enabled sources are reported as no_cache offline.
         self.assertEqual(results["sources"]["mlh"]["status"], "no_cache")
-        ids = [it["id"] for it in results["items"]]
-        self.assertEqual(ids, ["devfolio:ai-build", "devfolio:virtual", "devfolio:abroad"])
+        self.assertEqual([it["id"] for it in results["items"]], ["devfolio:ai-build"])
         summary = results["summary"]
         self.assertEqual(summary["fetched"], 6)
         self.assertEqual(summary["active"], 4)
         self.assertEqual(summary["expired"], 1)
-        self.assertEqual(summary["eligible"], 3)
-        self.assertEqual(summary["shown"], 3)
+        self.assertEqual(summary["eligible"], 1)
+        self.assertEqual(summary["shown"], 1)
+        self.assertEqual(summary["hidden_paid"], 2)
+        self.assertEqual(summary["hidden_fee_unknown"], 1)
+        self.assertEqual(summary["hidden_eligibility"], 0)
         self.assertEqual(summary["near"], 1)
-        self.assertEqual(summary["online"], 1)
-        self.assertEqual(summary["offline"], 2)
+        self.assertEqual(summary["online"], 0)
+        self.assertEqual(summary["offline"], 1)
         self.assertEqual(summary["free"], 1)
-        self.assertEqual(summary["paid"], 1)
-        self.assertEqual(summary["fee_unknown"], 1)
-        self.assertEqual(summary["by_source"], {"devfolio": 3})
-        self.assertEqual(summary["by_mode"], {"offline": 2, "online": 1})
-        self.assertEqual(results["settings"]["weights"]["skills"], 0.34)
+        self.assertEqual(summary["paid"], 0)
+        self.assertEqual(summary["fee_unknown"], 0)
+        self.assertEqual(summary["by_source"], {"devfolio": 1})
+        self.assertEqual(summary["by_mode"], {"offline": 1})
+        self.assertEqual(results["settings"]["fee_policy"], "free_only")
+        self.assertEqual(results["settings"]["eligibility_policy"], "hide_mismatches")
+        self.assertEqual(results["settings"]["team_preference"], "solo_or_small")
+        self.assertEqual(results["settings"]["beginner_preference"], "no_preference")
         self.assertIn("re-check", results["settings"]["note"].casefold())
-
-        first, online, abroad = results["items"]
+        first = results["items"][0]
         self.assertTrue(first["near_me"])
         self.assertEqual(first["near_label"], "Near you — Pune, India")
         self.assertEqual(first["mode_label"], "In person")
         self.assertEqual(first["cost_label"], "Free")
-        self.assertEqual(online["near_label"], "Online — join from anywhere")
-        self.assertFalse(online["near_me"])
-        self.assertEqual(online["cost_label"], "Fee not stated")
-        self.assertEqual(abroad["near_label"], "Outside India — not near you")
-        self.assertEqual(abroad["cost_label"], "Paid")
         self.assertIn("breakdown", first)
+
+        # show_all + warn restores the old everything-visible view.
+        all_cfg = make_config(
+            self.tmp.name + "/all",
+            """
+[hackathons]
+min_score = 25.0
+max_dashboard_items = 40
+cli_items = 10
+fee_policy = "show_all"
+eligibility_policy = "warn"
+""",
+        )
+        save_hackathon_cache(
+            all_cfg,
+            {"fetched_at": NOW.isoformat(), "sources": {"devfolio": {"fetched_at": NOW.isoformat(), "items": [h.to_dict() for h in items]}}},
+        )
+        show = build_hackathon_results(all_cfg, PROFILE, now=NOW, offline=True)
+        ids = [it["id"] for it in show["items"]]
+        self.assertEqual(ids, ["devfolio:ai-build", "devfolio:virtual", "devfolio:abroad"])
+        sum_all = show["summary"]
+        self.assertEqual(sum_all["eligible"], 3)
+        self.assertEqual(sum_all["paid"], 1)
+        self.assertEqual(sum_all["fee_unknown"], 1)
+        self.assertEqual(sum_all["online"], 1)
+        self.assertEqual(sum_all["offline"], 2)
+        by_id = {it["id"]: it for it in show["items"]}
+        self.assertEqual(by_id["devfolio:virtual"]["near_label"], "Online — join from anywhere")
+        self.assertEqual(by_id["devfolio:virtual"]["cost_label"], "Fee not stated")
+        self.assertEqual(by_id["devfolio:abroad"]["near_label"], "Outside India — not near you")
+        self.assertEqual(by_id["devfolio:abroad"]["cost_label"], "Paid")
+
+    def test_policy_filters_free_only_and_eligibility_mismatches(self) -> None:
+        items = [
+            _hack(id="x:free-ok", title="AI Build Free OK", cost="free"),
+            _hack(id="x:paid", title="AI Build Paid", cost="paid", cost_text="Paid — ₹200"),
+            _hack(id="x:unknown", title="AI Build Unknown Fee", cost="unknown", cost_text=DEFAULT_COST_TEXT),
+            _hack(id="x:highschool", title="AI Build High School", cost="free",
+                  description="High school students only. AI with Python."),
+            _hack(id="x:women", title="AI Build Women", cost="free",
+                  description="Women-only hackathon. Build with Python and AI."),
+            _hack(id="x:invite", title="AI Build Invite", cost="free", invite_only=True),
+        ]
+        self._cache_one_source(items)
+        res = build_hackathon_results(self.cfg, PROFILE, now=NOW, offline=True)
+        ids = {it["id"] for it in res["items"]}
+        self.assertEqual(ids, {"x:free-ok", "x:women", "x:invite"})
+        s = res["summary"]
+        self.assertEqual(s["hidden_paid"], 1)
+        self.assertEqual(s["hidden_fee_unknown"], 1)
+        self.assertEqual(s["hidden_eligibility"], 1)
+        by_id = {it["id"]: it for it in res["items"]}
+        self.assertTrue(by_id["x:women"]["eligibility_soft"])
+        self.assertIn("women_only", by_id["x:women"]["eligibility_soft"])
+        self.assertIn("women-only", " ".join(by_id["x:women"]["caveats"]).casefold())
+        self.assertIn("Invite-only", " ".join(by_id["x:invite"]["caveats"]))
+
+    def test_team_preference_and_beginner_weight_are_configurable(self) -> None:
+        solo = _hack(id="x:solo", title="Solo AI Build", team_text="Solo or teams up to 2", team_min=1, team_max=2,
+                     description="Build AI agents with Python. Beginners welcome.")
+        big = _hack(id="x:big", title="Big AI Build", team_text="Teams of 6–8", team_min=6, team_max=8,
+                    description="Build AI agents with Python. Beginners welcome.")
+        rows = {r["id"]: r for r in rank_hackathons([solo, big], PROFILE, self.cfg, now=NOW)}
+        self.assertGreater(rows["x:solo"]["score"], rows["x:big"]["score"])
+        self.assertGreater(rows["x:solo"]["breakdown"]["team_fit"], 0.0)
+        self.assertGreater(rows["x:solo"]["breakdown"]["team_boost"], 1.0)
+
+        cfg_any = make_config(self.tmp.name + "/any", '[hackathons]\nteam_preference = "any"\nbeginner_preference = "beginner_friendly"\n')
+        rows_any = {r["id"]: r for r in rank_hackathons([solo, big], PROFILE, cfg_any, now=NOW)}
+        self.assertEqual(rows_any["x:solo"]["breakdown"]["team_boost"], 1.0)
+        self.assertEqual(rows_any["x:solo"]["score"], rows_any["x:big"]["score"])
+        self.assertGreater(
+            rows_any["x:solo"]["breakdown"]["weights"]["beginner"],
+            rows["x:solo"]["breakdown"]["weights"]["beginner"],
+        )
+        res = build_hackathon_results(cfg_any, PROFILE, now=NOW, offline=True)
+        self.assertEqual(res["settings"]["beginner_preference"], "beginner_friendly")
+
+    def test_weekly_cache_freshness_and_force_refresh(self) -> None:
+        cfg = make_config(
+            self.tmp.name + "/weekly",
+            "[hackathons]\ndevpost = true\ndevfolio = false\nmlh = false\nunstop = false\n"
+            "dorahacks = false\nhackerearth = false\nhack2skill = false\nkaggle = false\n"
+            "university_techfests = false\nrefresh_days = 7\n",
+        )
+        fresh_item = _hack(id="devpost:fresh", source="devpost", title="Fresh Cached")
+        stale_item = _hack(id="devpost:stale", source="devpost", title="Stale Cached")
+        fresh = {"fetched_at": NOW.isoformat(), "items": [fresh_item.to_dict()]}
+
+        save_hackathon_cache(cfg, {"fetched_at": NOW.isoformat(), "sources": {"devpost": fresh}})
+        fetched = [_hack(id="devpost:new", source="devpost", title="Newly Fetched")]
+        with patch.dict("internship_agent.hackathons.feeds.FETCHERS", {"devpost": lambda c, n: fetched}):
+            items, status = collect_hackathons(cfg, NOW, offline=False)
+        self.assertEqual([h.id for h in items], ["devpost:fresh"])
+        self.assertEqual(status["devpost"]["status"], "fresh_cache")
+
+        # Older than refresh_days -> re-fetch.
+        stale = {"fetched_at": (NOW - timedelta(days=8)).isoformat(), "items": [stale_item.to_dict()]}
+        save_hackathon_cache(cfg, {"fetched_at": (NOW - timedelta(days=8)).isoformat(), "sources": {"devpost": stale}})
+        with patch.dict("internship_agent.hackathons.feeds.FETCHERS", {"devpost": lambda c, n: fetched}):
+            items, status = collect_hackathons(cfg, NOW, offline=False)
+        self.assertEqual([h.id for h in items], ["devpost:new"])
+        self.assertEqual(status["devpost"]["status"], "ok")
+
+        # Fresh cache but force_refresh=True -> re-fetch.
+        save_hackathon_cache(cfg, {"fetched_at": NOW.isoformat(), "sources": {"devpost": fresh}})
+        with patch.dict("internship_agent.hackathons.feeds.FETCHERS", {"devpost": lambda c, n: fetched}):
+            items, status = collect_hackathons(cfg, NOW, offline=False, force_refresh=True)
+        self.assertEqual([h.id for h in items], ["devpost:new"])
+        self.assertEqual(status["devpost"]["status"], "ok")
 
     def test_build_cap_includes_near_items_beyond_the_cap(self) -> None:
         items = [
@@ -924,12 +1200,17 @@ cli_items = 2
         # Network is never touched here: all sources are disabled, so collect returns no calls.
         cfg = make_config(
             self.tmp.name + "/none",
-            "[hackathons]\ndevpost = false\ndevfolio = false\nmlh = false\nunstop = false\ndorahacks = false\n",
+            "[hackathons]\ndevpost = false\ndevfolio = false\nmlh = false\nunstop = false\n"
+            "dorahacks = false\nhackerearth = false\nhack2skill = false\nkaggle = false\n"
+            "university_techfests = false\n",
         )
         results = build_hackathon_results(cfg, PROFILE, now=NOW, offline=False)
         self.assertEqual(results["sources"], {})
         self.assertEqual(results["items"], [])
-        for fn in (fetch_devpost, fetch_devfolio, fetch_mlh, fetch_unstop, fetch_dorahacks):
+        for fn in (
+            fetch_devpost, fetch_devfolio, fetch_mlh, fetch_unstop, fetch_dorahacks,
+            fetch_hackerearth, fetch_hack2skill, fetch_kaggle, fetch_techfests,
+        ):
             self.assertTrue(callable(fn))
 
 

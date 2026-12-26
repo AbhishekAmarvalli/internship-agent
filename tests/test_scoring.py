@@ -418,6 +418,23 @@ flag_cgpa_cutoff = true
             self.assertEqual(m.breakdown["year_category"], category, uid)
             self.assertTrue(m.breakdown["year_evidence"], uid)
 
+    def test_recent_grad_roles_are_kept_with_caveat_not_rejected(self) -> None:
+        jobs = [
+            make_job(uid="recent", description="Open to recent graduates (2025 or 2026 batch). Build Python APIs."),
+            make_job(uid="batch2526", description="2025 or 2026 graduates only. Build Python APIs and SQL."),
+            make_job(uid="batch2027", description="2027 graduates only. Build Python APIs and SQL."),
+        ]
+        res = self._score(jobs)
+        for uid in ("recent", "batch2526"):
+            m = res[uid]
+            self.assertTrue(m.eligible, uid)
+            self.assertEqual(m.breakdown["year_fit"], "mismatch", uid)
+            self.assertEqual(m.breakdown["year_category"], "recent_grad", uid)
+            self.assertEqual(m.breakdown["year_label"], "Recent-grad role — verify", uid)
+            self.assertTrue(any("Recent-grad role" in c for c in m.breakdown["eligibility_caveats"]), uid)
+        self.assertFalse(res["batch2027"].eligible)
+        self.assertEqual(res["batch2027"].breakdown["gate"], "year_of_study")
+
     def test_warn_mode_keeps_mismatch_with_caveat(self) -> None:
         cfg = make_config(
             self.tmp.name,

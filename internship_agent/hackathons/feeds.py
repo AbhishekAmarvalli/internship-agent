@@ -1,4 +1,5 @@
-"""Keyless hackathon listings: Devpost, Devfolio, MLH, Unstop and DoraHacks.
+"""Keyless hackathon listings: Devpost, Devfolio, MLH, Unstop, DoraHacks,
+HackerEarth, Hack2skill, Kaggle and curated university tech fests.
 
 Every parser only records what the listing states. Fee labels are conservative:
 "Free" or "Paid" only when the source says so (or exposes a payment flag /
@@ -13,13 +14,14 @@ import json
 import logging
 import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from ..config import Config
-from ..http import HttpError, fetch_json, fetch_text
+from ..http import HttpError, fetch_bytes, fetch_json, fetch_text
 from ..models import Hackathon
 from ..textutil import utc_now
+from .techfests_data import fetch_techfests
 
 log = logging.getLogger(__name__)
 
@@ -29,6 +31,10 @@ SOURCE_LABELS: dict[str, str] = {
     "mlh": "MLH",
     "unstop": "Unstop",
     "dorahacks": "DoraHacks",
+    "hackerearth": "HackerEarth",
+    "hack2skill": "Hack2skill",
+    "kaggle": "Kaggle",
+    "techfests": "University tech fests",
 }
 DEFAULT_COST_TEXT = "Fee not stated — verify on the official page"
 
@@ -40,6 +46,14 @@ MLH_EVENT_URL = "https://www.mlh.com/events/{slug}"
 UNSTOP_API = "https://unstop.com/api/public/opportunity/search-new?opportunity=hackathons&page={page}"
 DORAHACKS_API = "https://dorahacks.io/api/v1/hub/hackathons?page={page}&page_size=50"
 DORAHACKS_EVENT_URL = "https://dorahacks.io/hackathon/{uname}"
+HACKEREARTH_API = "https://hackerearth.com/api/community/challenges/compete/"
+HACKEREARTH_PAGE_URL = "https://www.hackerearth.com/challenges/hackathon/{slug}/"
+HACK2SKILL_API = "https://hack2skill.com/api/v1/innovator/public/event/list?page=1&records={records}"
+HACK2SKILL_EVENT_URL = "https://hack2skill.com/event/{slug}"
+KAGGLE_API = (
+    "https://www.kaggle.com/api/i/competitions.CompetitionService/ListCompetitions"
+)
+KAGGLE_PAGE_URL = "https://www.kaggle.com/competitions/{slug}"
 
 
 # --------------------------------------------------------------------------- #
@@ -192,6 +206,32 @@ def _fmt_range(start: str | None, end: str | None) -> str:
         return _fmt_day(raw)
     except ValueError:
         return raw
+
+
+def _as_int(value: Any) -> int | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        return None
+    return n if n > 0 else None
+
+
+def _team_text(team_min: int | None, team_max: int | None) -> str:
+    lo = team_min if (team_min or 0) > 0 else 0
+    hi = team_max if (team_max or 0) > 0 else 0
+    if hi and lo > 1:
+        return f"Teams of {lo}–{hi} members"
+    if hi == 1 and lo <= 1:
+        return "Solo only"
+    if hi > 1 and lo <= 1:
+        return f"Solo or teams of up to {hi} members"
+    if hi:
+        return f"Up to {hi} members"
+    if lo == 1:
+        return "Solo allowed"
+    return ""
 
 
 # --------------------------------------------------------------------------- #
@@ -764,10 +804,16 @@ def _apply_devfolio_detail(h: Hackathon, info: dict[str, Any]) -> None:
         if theme and theme not in merged_themes:
             merged_themes.append(theme)
     h.themes = merged_themes
-    team_min, team_max = info.get("team_min"), info.get("team_max")
-    if isinstance(team_min, int) and isinstance(team_max, int) and team_max > 0:
+    team_min, team_max = _as_int(info.get("team_min")), _as_int(info.get("team_max"))
+    if team_min is not None:
+        h.team_min = team_min
+    if team_max is not None:
+        h.team_max = team_max
+    if team_min is not None and team_max is not None:
         h.team_text = f"Teams of {team_min}–{team_max} members"
-    elif isinstance(team_max, int) and team_max > 0:
+    elif team_min is not None and team_min > 1:
+        h.team_text = f"Teams of at least {team_min} members"
+    elif team_max is not None:
         h.team_text = f"Up to {team_max} members"
     if info.get("cost") and info["cost"] != "unknown":
         h.cost = info["cost"]
@@ -1285,6 +1331,8 @@ def parse_unstop_payload(payload: Any, now: datetime | None = None) -> list[Hack
             min_n, max_n = 0, 0
         if max_n > 0:
             team_text = f"Teams of {min_n}–{max_n}" if min_n > 0 else f"Up to {max_n} members"
+        team_min = min_n if min_n > 0 else None
+        team_max = max_n if max_n > 0 else None
 
         seo_url = str(x.get("seo_url") or "").strip()
         public_url = str(x.get("public_url") or "").strip()
@@ -1321,6 +1369,8 @@ def parse_unstop_payload(payload: Any, now: datetime | None = None) -> list[Hack
                 themes=themes,
                 skills=skills,
                 team_text=team_text,
+                team_min=team_min,
+                team_max=team_max,
                 eligibility_text=", ".join(eligible_filters[:6]),
                 description=_clean_text(x.get("details"), limit=900),
                 caveats=caveats,
@@ -1509,6 +1559,405 @@ def fetch_dorahacks(cfg: Config, now: datetime | None = None) -> list[Hackathon]
 
 
 # --------------------------------------------------------------------------- #
+# HackerEarth (public compete-listing JSON; the feed mixes hackathons with
+# hiring/college/competitive rows, so only type == "Hackathon" is kept)
+# --------------------------------------------------------------------------- #
+def parse_hackerearth_payload(payload: Any, now: datetime | None = None) -> list[Hackathon]:
+    now = now or utc_now()
+    today = now.date().isoformat()
+    rows = payload.get("data") if isinstance(payload, dict) else payload
+    if not isinstance(rows, list):
+        return []
+    out: list[Hackathon] = []
+    seen: set[str] = set()
+    for x in rows:
+        if not isinstance(x, dict):
+            continue
+        if str(x.get("type") or "").strip().casefold() != "hackathon":
+            continue
+        title = _clean_text(x.get("title"))
+        slug = _clean_text(x.get("slug"))
+        url = str(x.get("url") or "").strip()
+        if not url.startswith(("http://", "https://")) and slug:
+            url = HACKEREARTH_PAGE_URL.format(slug=slug)
+        if not title or not url.startswith(("http://", "https://")):
+            continue
+        raw_id = slug or str(x.get("id") or url).strip()
+        record_id = f"hackerearth:{raw_id}"
+        if record_id in seen:
+            continue
+        seen.add(record_id)
+        starts_at = _iso_date(x.get("start"))
+        ends_at = _iso_date(x.get("end"))
+        if ends_at and ends_at < today:
+            continue
+        team_min = _as_int(x.get("min_team_size"))
+        team_max = _as_int(x.get("max_team_size"))
+        caveats = ["Format and location not stated on HackerEarth — verify whether it is online or in person"]
+        if not ends_at:
+            caveats.append("Closing date not stated on HackerEarth — verify")
+        out.append(
+            Hackathon(
+                id=record_id,
+                source="hackerearth",
+                title=title,
+                org=_clean_text(x.get("company_name")) or "HackerEarth host",
+                url=url,
+                apply_url=url,
+                mode="unknown",
+                location="",
+                city="",
+                region="",
+                country="",
+                venue="",
+                starts_at=starts_at,
+                ends_at=ends_at,
+                date_text=_fmt_range(starts_at, ends_at),
+                cost="unknown",
+                cost_text=DEFAULT_COST_TEXT,
+                prize_text="",
+                themes=[],
+                skills=[],
+                team_text=_team_text(team_min, team_max),
+                team_min=team_min,
+                team_max=team_max,
+                eligibility_text="",
+                description="",
+                caveats=caveats,
+                fetched_at=now.isoformat(),
+            )
+        )
+    return out
+
+
+def fetch_hackerearth(cfg: Config, now: datetime | None = None) -> list[Hackathon]:
+    now = now or utc_now()
+    payload = fetch_json(
+        HACKEREARTH_API,
+        headers={"Referer": "https://www.hackerearth.com/challenges/"},
+        timeout=float(cfg.hackathons.timeout_seconds),
+    )
+    return parse_hackerearth_payload(payload, now=now)
+
+
+# --------------------------------------------------------------------------- #
+# Hack2skill (public innovator event list JSON: flagship + community events)
+# --------------------------------------------------------------------------- #
+def _h2s_tag_value(tags: dict[str, Any], key: str) -> str:
+    raw = tags.get(key)
+    if isinstance(raw, dict):
+        return _clean_text(raw.get("value")).casefold()
+    return _clean_text(raw).casefold()
+
+
+def parse_hack2skill_payload(payload: Any, now: datetime | None = None) -> list[Hackathon]:
+    now = now or utc_now()
+    today = now.date().isoformat()
+    data = payload.get("data") if isinstance(payload, dict) else payload
+    if not isinstance(data, dict):
+        return []
+    rows: list[Any] = []
+    for key in ("flagshipEvents", "communityEvents"):
+        group = data.get(key)
+        if isinstance(group, list):
+            rows.extend(group)
+    out: list[Hackathon] = []
+    seen: set[str] = set()
+    for x in rows:
+        if not isinstance(x, dict):
+            continue
+        status = str(x.get("status") or "").strip().upper()
+        if status and status != "APPROVED":
+            continue
+        title = _clean_text(x.get("title"))
+        slug = _clean_text(x.get("eventUrl"))
+        raw_id = str(x.get("_id") or slug).strip()
+        if not title or not raw_id:
+            continue
+        record_id = f"hack2skill:{raw_id}"
+        if record_id in seen:
+            continue
+        seen.add(record_id)
+
+        reg_start = _iso_date(x.get("registrationStart"))
+        reg_end = _iso_date(x.get("registrationEnd"))
+        if reg_end and reg_end < today:
+            continue
+        custom = str(x.get("customEventUrl") or "").strip()
+        url = custom if custom.startswith(("http://", "https://")) else (
+            HACK2SKILL_EVENT_URL.format(slug=slug) if slug else custom
+        )
+        if not url.startswith(("http://", "https://")):
+            continue
+
+        tags = x.get("tags") if isinstance(x.get("tags"), dict) else {}
+        raw_mode = _h2s_tag_value(tags, "mode")
+        if raw_mode in ("virtual", "online"):
+            mode = "online"
+        elif raw_mode in ("in_person", "in-person", "in person", "offline", "onsite", "on-site"):
+            mode = "offline"
+        elif raw_mode == "hybrid":
+            mode = "hybrid"
+        else:
+            mode = "unknown"
+
+        raw_ticket = _h2s_tag_value(tags, "ticket")
+        if raw_ticket == "free":
+            cost = "free"
+            cost_text = "Free registration — Hack2skill lists the ticket as FREE (verify)"
+            cost_evidence = "Hack2skill tags.ticket.value=FREE"
+        elif raw_ticket == "paid":
+            cost = "paid"
+            cost_text = "Paid — Hack2skill lists the ticket as PAID (amount not stated; verify)"
+            cost_evidence = "Hack2skill tags.ticket.value=PAID"
+        else:
+            cost = "unknown"
+            cost_text = DEFAULT_COST_TEXT
+            cost_evidence = ""
+
+        team_info = tags.get("teamSize") if isinstance(tags.get("teamSize"), dict) else {}
+        if team_info.get("isHidden") is True:
+            team_min = team_max = None
+        else:
+            team_min = _as_int(team_info.get("min"))
+            team_max = _as_int(team_info.get("max"))
+
+        themes: list[str] = []
+        for key in ("technology", "region"):
+            raw = tags.get(key)
+            values = raw.get("value") if isinstance(raw, dict) else raw
+            if isinstance(values, str):
+                values = [values]
+            for value in values or []:
+                name = _clean_text(value)
+                if name and name not in themes:
+                    themes.append(name)
+
+        caveats: list[str] = []
+        if mode in ("offline", "hybrid"):
+            caveats.append("Venue/city not stated on Hack2skill — verify before planning travel")
+        if not reg_end:
+            caveats.append("Registration deadline not stated on Hack2skill — verify")
+        out.append(
+            Hackathon(
+                id=record_id,
+                source="hack2skill",
+                title=title,
+                org="",
+                url=url,
+                apply_url=url,
+                mode=mode,
+                location="Online" if mode == "online" else "",
+                city="",
+                region="",
+                country="",
+                venue="",
+                starts_at=None,
+                ends_at=None,
+                reg_deadline=reg_end,
+                date_text="",
+                cost=cost,
+                cost_text=cost_text,
+                cost_evidence=cost_evidence,
+                prize_text="",
+                themes=themes[:8],
+                skills=[],
+                team_text=_team_text(team_min, team_max),
+                team_min=team_min,
+                team_max=team_max,
+                eligibility_text="",
+                description="",
+                caveats=caveats,
+                fetched_at=now.isoformat(),
+            )
+        )
+    return out
+
+
+def fetch_hack2skill(cfg: Config, now: datetime | None = None) -> list[Hackathon]:
+    now = now or utc_now()
+    records = max(1, min(int(cfg.hackathons.hack2skill_records), 200))
+    payload = fetch_json(
+        HACK2SKILL_API.format(records=records),
+        headers={"Referer": "https://hack2skill.com/"},
+        timeout=float(cfg.hackathons.timeout_seconds),
+    )
+    return parse_hack2skill_payload(payload, now=now)
+
+
+# --------------------------------------------------------------------------- #
+# Kaggle (public active-competitions JSON; POST endpoint)
+# --------------------------------------------------------------------------- #
+def _kaggle_prize_text(item: dict[str, Any]) -> str:
+    reward = item.get("reward") if isinstance(item.get("reward"), dict) else {}
+    rid = _clean_text(reward.get("id")).upper()
+    try:
+        qty = float(reward.get("quantity")) if reward.get("quantity") is not None else 0.0
+    except (TypeError, ValueError):
+        qty = 0.0
+    if rid == "USD":
+        if qty > 0:
+            return f"${qty:,.0f} total prize pool listed on Kaggle (verify)"
+        return "Cash prize listed on Kaggle (verify)"
+    if rid == "SWAG":
+        if qty > 0:
+            return f"{qty:g} swag prize{'s' if qty != 1 else ''} listed on Kaggle (verify)"
+        return "Swag prizes listed on Kaggle (verify)"
+    if rid == "KUDOS":
+        return "Kaggle Kudos listed — no cash prize stated (verify)"
+    if rid == "KNOWLEDGE":
+        return "Knowledge competition — no cash prize listed on Kaggle"
+    if rid:
+        return f"{rid} reward listed on Kaggle (verify)"
+    return ""
+
+
+def parse_kaggle_payload(payload: Any, now: datetime | None = None) -> list[Hackathon]:
+    now = now or utc_now()
+    today = now.date().isoformat()
+    rows = payload.get("competitions") if isinstance(payload, dict) else payload
+    if not isinstance(rows, list):
+        return []
+    out: list[Hackathon] = []
+    seen: set[str] = set()
+    for x in rows:
+        if not isinstance(x, dict):
+            continue
+        title = _clean_text(x.get("title"))
+        slug = _clean_text(x.get("competitionName"))
+        raw_id = str(x.get("id") or slug).strip()
+        if not title or not raw_id or not slug:
+            continue
+        record_id = f"kaggle:{raw_id}"
+        if record_id in seen:
+            continue
+        seen.add(record_id)
+        starts_at = _iso_date(x.get("dateEnabled")) or _iso_date(x.get("dateCreated"))
+        ends_at = _iso_date(x.get("deadline"))
+        if ends_at and ends_at < today:
+            continue
+        team_max = _as_int(x.get("maxTeamSize"))
+        team_min = 1 if team_max else None
+        org = _clean_text(x.get("hostName"))
+        if not org:
+            org_obj = x.get("organization") if isinstance(x.get("organization"), dict) else {}
+            org = _clean_text(org_obj.get("name"))
+        themes: list[str] = []
+        for cat in x.get("categories") or []:
+            if not isinstance(cat, dict):
+                continue
+            name = _clean_text(cat.get("displayName") or cat.get("name"))
+            if name and name not in themes:
+                themes.append(name)
+        url = KAGGLE_PAGE_URL.format(slug=slug)
+        caveats = [
+            "Kaggle competition — participation, eligibility and prize rules vary by competition (some are 18+ or region-limited); verify on the competition page"
+        ]
+        out.append(
+            Hackathon(
+                id=record_id,
+                source="kaggle",
+                title=title,
+                org=org or "Kaggle host",
+                url=url,
+                apply_url=url,
+                mode="online",
+                location="Online",
+                city="",
+                region="",
+                country="",
+                venue="",
+                starts_at=starts_at,
+                ends_at=ends_at,
+                reg_deadline=None,
+                date_text=_fmt_range(starts_at, ends_at),
+                cost="unknown",
+                cost_text=DEFAULT_COST_TEXT,
+                prize_text=_kaggle_prize_text(x),
+                themes=themes[:8],
+                skills=[],
+                team_text=_team_text(team_min, team_max),
+                team_min=team_min,
+                team_max=team_max,
+                eligibility_text="",
+                description=_clean_text(x.get("briefDescription"), limit=900),
+                caveats=caveats,
+                fetched_at=now.isoformat(),
+            )
+        )
+    return out
+
+
+def _fetch_kaggle_json(payload: dict[str, Any], timeout: float) -> Any:
+    raw = fetch_bytes(
+        KAGGLE_API,
+        method="POST",
+        headers={
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "Origin": "https://www.kaggle.com",
+            "Referer": "https://www.kaggle.com/competitions",
+        },
+        data=json.dumps(payload).encode("utf-8"),
+        timeout=timeout,
+    )
+    try:
+        return json.loads(raw.decode("utf-8", errors="replace"))
+    except json.JSONDecodeError as exc:
+        raise HttpError(f"Invalid JSON from {KAGGLE_API}: {exc}", url=KAGGLE_API) from exc
+
+
+def _kaggle_request(page_token: str, page_size: int) -> dict[str, Any]:
+    # Kaggle's public web API uses a proto-JSON selector; active + open
+    # competitions with rewards are listed for the "Competitions" page.
+    return {
+        "selector": {
+            "competitionIds": [],
+            "listOption": "LIST_OPTION_ACTIVE",
+            "sortOption": "SORT_OPTION_DEFAULT",
+            "hostSegmentIdFilter": 0,
+            "searchQuery": "",
+            "prestigeFilter": "PRESTIGE_FILTER_UNSPECIFIED",
+            "visibilityFilter": "VISIBILITY_FILTER_UNSPECIFIED",
+            "participationFilter": "PARTICIPATION_FILTER_OPEN",
+            "tagIds": [],
+            "excludeTagIds": [],
+            "requireSimulations": False,
+            "requireKernels": False,
+            "requireHackathons": False,
+        },
+        "pageToken": page_token,
+        "pageSize": page_size,
+        "readMask": "competitions,competitionUsers,thumbnailImageUrls,headerImageUrls",
+    }
+
+
+def fetch_kaggle(cfg: Config, now: datetime | None = None) -> list[Hackathon]:
+    now = now or utc_now()
+    limit = max(1, min(int(cfg.hackathons.kaggle_limit), 100))
+    page_size = min(limit, 50)
+    out: list[Hackathon] = []
+    seen: set[str] = set()
+    timeout = float(cfg.hackathons.timeout_seconds)
+    token = ""
+    for _ in range(5):
+        payload = _fetch_kaggle_json(_kaggle_request(token, page_size), timeout)
+        rows = payload.get("competitions") if isinstance(payload, dict) else None
+        if not rows:
+            break
+        for h in parse_kaggle_payload(payload, now=now):
+            if h.id not in seen:
+                seen.add(h.id)
+                out.append(h)
+        if len(out) >= limit:
+            return out[:limit]
+        token = _clean_text(payload.get("nextPageToken")) if isinstance(payload, dict) else ""
+        if not token:
+            break
+    return out
+
+
+# --------------------------------------------------------------------------- #
 # Cache + collection
 # --------------------------------------------------------------------------- #
 FETCHERS = {
@@ -1517,6 +1966,10 @@ FETCHERS = {
     "mlh": fetch_mlh,
     "unstop": fetch_unstop,
     "dorahacks": fetch_dorahacks,
+    "hackerearth": fetch_hackerearth,
+    "hack2skill": fetch_hack2skill,
+    "kaggle": fetch_kaggle,
+    "techfests": fetch_techfests,
 }
 SOURCE_FLAGS = {
     "devpost": "devpost",
@@ -1524,6 +1977,10 @@ SOURCE_FLAGS = {
     "mlh": "mlh",
     "unstop": "unstop",
     "dorahacks": "dorahacks",
+    "hackerearth": "hackerearth",
+    "hack2skill": "hack2skill",
+    "kaggle": "kaggle",
+    "techfests": "university_techfests",
 }
 
 
@@ -1560,17 +2017,43 @@ def _cached_items(entry: Any) -> list[Hackathon]:
     return out
 
 
+def _parse_cached_at(value: Any) -> datetime | None:
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
 def collect_hackathons(
-    cfg: Config, now: datetime | None = None, *, offline: bool = False
+    cfg: Config,
+    now: datetime | None = None,
+    *,
+    offline: bool = False,
+    force_refresh: bool = False,
 ) -> tuple[list[Hackathon], dict[str, dict[str, Any]]]:
-    """Fetch enabled sources (falling back to per-source cache) or read cache offline."""
+    """Collect enabled sources, re-fetching each source only when its cache is stale.
+
+    Freshness is tracked per source in ``data/hackathons_cache.json``. A cached
+    source younger than ``[hackathons] refresh_days`` (default 7) is reused
+    without touching the network, so twice-daily runs stay polite and offline-
+    safe; ``force_refresh`` (CLI ``--refresh`` / ``--refresh-hackathons``)
+    overrides the TTL.
+    """
     now = now or utc_now()
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
     enabled = [name for name, flag in SOURCE_FLAGS.items() if getattr(cfg.hackathons, flag, True)]
     cache = load_hackathon_cache(cfg)
     cached_sources = cache.get("sources") if isinstance(cache.get("sources"), dict) else {}
     items: list[Hackathon] = []
     status: dict[str, dict[str, Any]] = {}
     new_sources: dict[str, Any] = {}
+    refresh_days = int(cfg.hackathons.refresh_days)
 
     if offline:
         for name in enabled:
@@ -1582,7 +2065,26 @@ def collect_hackathons(
                 status[name] = {"status": "no_cache", "count": 0}
     else:
         for name in enabled:
-            cached = _cached_items(cached_sources.get(name))
+            cached_entry = cached_sources.get(name)
+            cached = _cached_items(cached_entry)
+            fetched_at = _parse_cached_at(
+                cached_entry.get("fetched_at") if isinstance(cached_entry, dict) else ""
+            )
+            is_fresh = (
+                not force_refresh
+                and refresh_days > 0
+                and fetched_at is not None
+                and fetched_at <= now + timedelta(minutes=5)
+                and now - fetched_at < timedelta(days=refresh_days)
+            )
+            if is_fresh:
+                items.extend(cached)
+                status[name] = {
+                    "status": "fresh_cache",
+                    "count": len(cached),
+                    "fetched_at": str(cached_entry.get("fetched_at") or ""),
+                }
+                continue
             try:
                 fetched = FETCHERS[name](cfg, now)
                 new_sources[name] = {
@@ -1595,7 +2097,7 @@ def collect_hackathons(
                 log.warning("Hackathon source %s failed (using cache if any): %s", name, exc)
                 if cached:
                     items.extend(cached)
-                    new_sources[name] = cached_sources[name]
+                    new_sources[name] = cached_entry
                     status[name] = {
                         "status": "cached",
                         "count": len(cached),
@@ -1607,9 +2109,10 @@ def collect_hackathons(
                         "count": 0,
                         "error": str(exc)[:200],
                     }
-        merged = dict(cached_sources)
-        merged.update(new_sources)
-        save_hackathon_cache(cfg, {"fetched_at": now.isoformat(), "sources": merged})
+        if new_sources or not cache.get("fetched_at"):
+            merged = dict(cached_sources)
+            merged.update(new_sources)
+            save_hackathon_cache(cfg, {"fetched_at": now.isoformat(), "sources": merged})
 
     # Dedupe by stable id, preserving source order.
     deduped: list[Hackathon] = []

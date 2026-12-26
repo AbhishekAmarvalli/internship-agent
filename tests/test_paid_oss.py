@@ -223,6 +223,36 @@ class RankingTests(unittest.TestCase):
         self.assertGreater(rows["solo"]["score"], rows["crowded"]["score"])
         self.assertEqual(rows["solo"]["breakdown"]["gates"], [])
 
+    def test_bitcoin_and_freedom_tech_entries_kept_but_lower_weighted(self) -> None:
+        plain = _opp(id="plain", title="Open-source tools grant", description="Grants for open-source developer tooling.")
+        bitcoin = _opp(
+            id="btc", title="Bitcoin developer grant",
+            description="Grants for Bitcoin, nostr and freedom tech contributors.",
+        )
+        rows = {r["id"]: r for r in rank_oss([plain, bitcoin], self.profile, self.cfg, now=NOW)}
+        self.assertIn("btc", rows)
+        self.assertTrue(rows["btc"]["breakdown"]["freedom_tech"])
+        self.assertFalse(rows["plain"]["breakdown"]["freedom_tech"])
+        self.assertLess(rows["btc"]["score"], rows["plain"]["score"])
+        self.assertAlmostEqual(
+            rows["btc"]["breakdown"]["multiplier"],
+            rows["plain"]["breakdown"]["multiplier"] * 0.75,
+            places=3,
+        )
+        self.assertTrue(any("Lower weight" in g for g in rows["btc"]["breakdown"]["gates"]))
+
+    def test_outreachy_kept_with_prominent_eligibility_criteria(self) -> None:
+        items = {i["id"]: i for i in rank_oss(curated_catalog(), self.profile, self.cfg, now=NOW)}
+        row = items["outreachy-may-2027"]
+        self.assertIn("outreachy", row["id"])
+        joined_reqs = " ".join(row["requirements"]).casefold()
+        self.assertIn("under-representation", joined_reqs)
+        self.assertIn("42 consecutive days", joined_reqs)
+        joined_gates = " ".join(row["breakdown"]["gates"]).casefold()
+        self.assertIn("42 consecutive days", joined_gates)
+        self.assertIn("no full-time job", joined_gates)
+        self.assertIn("18+", joined_gates)
+
     def test_gate_experience_penalty_for_project_grants(self) -> None:
         grant = _opp(id="grant", kind="sponsored_project", pace="project", experience_required=True)
         row = rank_oss([grant], self.profile, self.cfg, now=NOW)[0]

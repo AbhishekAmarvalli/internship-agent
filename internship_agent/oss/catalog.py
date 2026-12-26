@@ -251,7 +251,13 @@ def curated_catalog() -> list[OssOpportunity]:
             description=(
                 "Paid, remote 12-week open-source internship for people who face "
                 "under-representation, systemic bias or discrimination in tech. Interns work "
-                "30 h/week with mentors on open-source projects."
+                "30 h/week with mentors on open-source projects. "
+                "Eligibility criteria: you must face under-representation, systemic bias or "
+                "discrimination in tech in your country; be 18+ by the cohort start; be "
+                "accepted as an Outreachy intern only once; students need 42 consecutive days "
+                "free from school/exams during the internship; and you cannot keep a full-time "
+                "job during the internship. India-based applicants are eligible if they meet "
+                "these criteria — confirm the current cohort rules on outreachy.org."
             ),
             pay_text="$7,000 USD total stipend, paid in installments; remote 12-week internship",
             pay_kind="guaranteed",
@@ -271,7 +277,7 @@ def curated_catalog() -> list[OssOpportunity]:
             learning=list(_ALL_LEARNING),
             domains=["developer tools", "web/full-stack", "science/health/social good"],
             requirements=[
-                "Open to people facing under-representation, systemic bias or discrimination in tech in their country",
+                "Eligibility: people facing under-representation, systemic bias or discrimination in tech in their country — check the current cohort criteria on outreachy.org",
                 "18+ by cohort start; may be accepted as an Outreachy intern only once",
                 "Full-time 30 h/week for 12 weeks — above the 10–20 h/week break target",
                 "Students need 42 consecutive days free from school and exams during the internship",

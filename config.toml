@@ -176,11 +176,12 @@ access_weight = 0.08
 
 # ============================================================================
 # Hackathons (dashboard section): upcoming events aggregated from trusted
-# public listings — Devpost, Devfolio, MLH, Unstop and DoraHacks. No API key.
+# public listings — Devpost, Devfolio, MLH, Unstop, DoraHacks, HackerEarth,
+# Hack2skill, Kaggle and curated university tech fests. No API key.
 # Facts are shown only as the source states them; fee, mode and location that
 # a source does not state stay marked "verify". "Near me" uses your home base
-# below: with no home_city saved, an in-person event in home_country counts as
-# near you; add home_city/home_region to narrow it to your city/region.
+# below: with no home_city saved (India-wide choice), an in-person/hybrid event
+# in home_country counts as near you; add home_city/home_region to narrow it.
 # ============================================================================
 [hackathons]
 enabled = true
@@ -189,10 +190,29 @@ min_score = 25.0
 max_dashboard_items = 60
 cli_items = 15
 home_country = "India"
-# Optional: your city / state to refine "near me" (leave empty if you prefer country level).
+# Optional: your city / state to refine "near me" (leave empty = India-wide).
 home_city = ""
 home_region = ""
 timeout_seconds = 20.0
+# Your recorded hackathon policy answers:
+# free_only = show only events explicitly labelled Free (paid + fee unknown hidden).
+fee_policy = "free_only"
+# hide_mismatches = hide explicit eligibility mismatches (high-school-only,
+# PhD/doctoral-only, postgraduate-only, professionals-only, startups-only,
+# foreign-residency-only). Soft restrictions (women-only, 18+, India-residency,
+# invite-only) and all themes stay visible with a caveat; warn keeps hard
+# mismatches visible with a caveat too.
+eligibility_policy = "hide_mismatches"
+# solo_or_small = boost events where solo or small teams (<=4) are allowed.
+team_preference = "solo_or_small"
+# no_preference = beginner-friendliness barely affects ranking.
+beginner_preference = "no_preference"
+# Top picks in the twice-daily digest (only when a digest is sent).
+include_in_digest = true
+digest_items = 3
+# Hackathon sources are re-fetched weekly (per source) and served from the
+# cached data/hackathons_cache.json on other runs; force with --refresh-hackathons.
+refresh_days = 7
 # Per-source toggles and polite page caps (free public endpoints, newest first).
 devpost = true
 devpost_pages = 6
@@ -205,3 +225,9 @@ unstop = true
 unstop_pages = 2             # newest-first; each page is 10 hackathons
 dorahacks = true
 dorahacks_pages = 2
+hackerearth = true           # public compete listing JSON
+hack2skill = true            # public innovator event list JSON
+hack2skill_records = 100
+kaggle = true                # public active competitions JSON
+kaggle_limit = 50
+university_techfests = true  # curated India campus fest list (verified facts only)

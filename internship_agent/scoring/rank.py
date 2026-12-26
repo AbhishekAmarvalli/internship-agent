@@ -123,7 +123,11 @@ def score_jobs(
                 graduation_year=elig.graduation_year,
             )
             year_fits[job.uid] = yfit
-            if yfit.status == "mismatch" and elig.year_gate == "reject_explicit":
+            if (
+                yfit.status == "mismatch"
+                and elig.year_gate == "reject_explicit"
+                and yfit.category != "recent_grad"
+            ):
                 matches[job.uid] = Match(
                     job_uid=job.uid, score=0.0, eligible=False,
                     reject_reason=f"Year mismatch: {yfit.reason}",
@@ -202,9 +206,19 @@ def score_jobs(
                 year_note = f"{y_label} — {yfit.reason}"
             elif yfit.status == "mismatch":
                 year_fit_status = "mismatch"
-                y_label = "Year mismatch — verify"
-                year_note = f"Year mismatch — {yfit.reason}"
-                caveat = f"Year mismatch: {yfit.reason} — verify before applying"
+                if yfit.category == "recent_grad":
+                    # Recent-grad / 2025–2026-batch-only postings are kept with
+                    # a caveat rather than rejected outright.
+                    y_label = "Recent-grad role — verify"
+                    year_note = f"Recent-grad role — {yfit.reason}"
+                    caveat = (
+                        f"Recent-grad role: {yfit.reason} — kept with caveat; "
+                        "apply only if the employer accepts your batch"
+                    )
+                else:
+                    y_label = "Year mismatch — verify"
+                    year_note = f"Year mismatch — {yfit.reason}"
+                    caveat = f"Year mismatch: {yfit.reason} — verify before applying"
                 elig_caveats.append(caveat)
                 verify.flags_soft.append(caveat)
             else:

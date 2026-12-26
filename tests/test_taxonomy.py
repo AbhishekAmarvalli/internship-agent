@@ -168,6 +168,22 @@ class YearEligibilityTests(unittest.TestCase):
         self.assertEqual(fit.status, "mismatch")
         self.assertEqual(fit.category, "final_year")
 
+    def test_recent_grad_and_2025_2026_batch_only_are_caveat_category(self) -> None:
+        for desc in (
+            "We are hiring recent graduates for our engineering program.",
+            "Open to 2025 or 2026 graduates only. Build Python services.",
+            "Recent grads (class of 2025/2026) are welcome to apply.",
+        ):
+            fit = self._fit(desc=desc)
+            self.assertEqual(fit.status, "mismatch", desc)
+            self.assertEqual(fit.category, "recent_grad", desc)
+            self.assertIn("recent", fit.reason.casefold())
+
+    def test_2027_batch_only_is_still_a_hard_graduation_mismatch(self) -> None:
+        fit = self._fit(desc="Open to 2027 graduates only. Build Python services.")
+        self.assertEqual(fit.status, "mismatch")
+        self.assertEqual(fit.category, "graduation_year")
+
     def test_graduate_only_description_rejected(self) -> None:
         fit = self._fit(desc="Currently pursuing a Master's degree in Computer Science.")
         self.assertEqual(fit.status, "mismatch")

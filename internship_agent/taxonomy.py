@@ -378,7 +378,7 @@ class YearFit:
     """Result of comparing a posting's stated year-of-study rules with yours."""
 
     status: str = "unstated"  # eligible | unstated | mismatch
-    category: str = ""        # graduation_year | explicit | all_years | final_year | other_year | graduate_only | high_school
+    category: str = ""        # graduation_year | recent_grad | explicit | all_years | final_year | other_year | graduate_only | high_school
     reason: str = ""
     evidence: str = ""
 
@@ -477,6 +477,14 @@ _PREFERENCE_RE = re.compile(
     r"\b(?:preferred|prefer|a\s+plus|advantage|encouraged|welcome|optional|"
     r"not\s+required|need\s+not)\b"
 )
+# Recent-grad roles ask for graduates who finished in the last few years (for a
+# 2nd-year student, a 2024–2026 batch). They are a batch mismatch, but kept as a
+# soft caveat instead of a hard rejection so the user can decide.
+_RECENT_GRAD_RE = re.compile(
+    r"\brecent\s+(?:college\s+|university\s+)?grad(?:uate)?s?\b|"
+    r"\brecently\s+graduated\b|\bnew\s+grad(?:uate)?s?\b|"
+    r"\bfresh\s+(?:graduate|grad)s?\b"
+)
 _NEGATED_RE = re.compile(
     r"\b(?:not|no|never|open\s+to\s+all|regardless|irrespective|except)\b[^.\n]{0,35}$"
 )
@@ -542,6 +550,7 @@ def assess_year_eligibility(
     grad_bad: list[tuple[str, list[int], str]] = []
     grad_yes: list[str] = []
     grad_only: list[str] = []
+    recent_sents: list[str] = []
     high_school: list[str] = []
     final_bad: list[str] = []
     other_bad: list[tuple[str, list[int]]] = []
@@ -550,6 +559,8 @@ def assess_year_eligibility(
     for sent in _sentences(text):
         if _GRAD_ONLY_DESC_RE.search(sent):
             grad_only.append(sent)
+        if _RECENT_GRAD_RE.search(sent) and not _PREFERENCE_RE.search(sent):
+            recent_sents.append(sent)
         if _HIGH_SCHOOL_RE.search(sent):
             high_school.append(sent)
         if _ALL_YEARS_RE.search(sent):
@@ -670,10 +681,24 @@ def assess_year_eligibility(
     if grad_bad and not grad_yes:
         sent, years, detail = grad_bad[0]
         joined = "/".join(str(y) for y in sorted(set(years)))
+        recent_window = bool(grad_year) and all(y <= grad_year - 3 for y in years)
+        recent_mentioned = any(_RECENT_GRAD_RE.search(s) for s, _, _ in grad_bad)
+        if recent_window or recent_mentioned:
+            return YearFit(
+                "mismatch", "recent_grad",
+                f"Posting targets recent graduates ({joined} batch); you graduate in {grad_year}",
+                _clip(sent),
+            )
         return YearFit(
             "mismatch", "graduation_year",
             detail or f"Posting asks for {joined} graduates; you graduate in {grad_year}",
             _clip(sent),
+        )
+    if recent_sents and not grad_yes:
+        return YearFit(
+            "mismatch", "recent_grad",
+            f"Posting targets recent graduates; you graduate in {grad_year}",
+            _clip(recent_sents[0]),
         )
     if grad_yes:
         return YearFit(

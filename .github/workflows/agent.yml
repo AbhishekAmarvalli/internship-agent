@@ -15,6 +15,10 @@ on:
         description: "Skip the digest email entirely"
         type: boolean
         default: false
+      refresh_hackathons:
+        description: "Force-refresh hackathon sources now (ignore weekly cache)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -41,7 +45,9 @@ jobs:
       - name: Restore agent database cache
         uses: actions/cache/restore@v6
         with:
-          path: data/agent.db
+          path: |
+            data/agent.db
+            data/hackathons_cache.json
           # Unique key per run; restore-keys picks the most recent saved database.
           key: agent-db-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
@@ -72,19 +78,23 @@ jobs:
           # Raises the GitHub API limit used while reading your public repos.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          FLAGS=""
+          if [ "${{ inputs.refresh_hackathons }}" = "true" ]; then FLAGS="$FLAGS --refresh-hackathons"; fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then
-            python -m internship_agent run --dry-run
+            python -m internship_agent run --dry-run $FLAGS
           elif [ "${{ inputs.skip_email }}" = "true" ]; then
-            python -m internship_agent run --no-email
+            python -m internship_agent run --no-email $FLAGS
           else
-            python -m internship_agent run
+            python -m internship_agent run $FLAGS
           fi
 
       - name: Save agent database cache
-        if: always() && hashFiles('data/agent.db') != ''
+        if: always() && (hashFiles('data/agent.db') != '' || hashFiles('data/hackathons_cache.json') != '')
         uses: actions/cache/save@v6
         with:
-          path: data/agent.db
+          path: |
+            data/agent.db
+            data/hackathons_cache.json
           key: agent-db-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Commit updated profile and dashboard

@@ -1,9 +1,9 @@
 # Internship Agent
 
-A zero-cost, offline-capable internship matcher that builds a profile from your **GitHub + LinkedIn export**, pulls internships from **official company career boards and free remote-job feeds**, filters out explicit year/degree mismatches, scams, PhD-only and non-tech roles, ranks what is left for a 2nd-year B.Tech CSE student based in India, and sends a twice-daily email digest plus a static dashboard. It also ranks **paid open-source opportunities** — bounties/microtasks, mentorship programs, paid fellowships, sponsored project grants and prize hackathons — by your skills, learning goals and realistic pay, and aggregates an upcoming **Hackathons** section from trusted public listings (**Devpost, Devfolio, MLH, Unstop, DoraHacks**) that labels each event's online/in-person/hybrid format, free/paid/fee-not-stated status and whether in-person events are near you.
+A zero-cost, offline-capable internship matcher that builds a profile from your **GitHub + LinkedIn export**, pulls internships from **official company career boards and free remote-job feeds**, filters out explicit year/degree mismatches, scams, PhD-only and non-tech roles, ranks what is left for a 2nd-year B.Tech CSE student based in India, and sends a twice-daily email digest plus a static dashboard. It also ranks **paid open-source opportunities** — bounties/microtasks, mentorship programs, paid fellowships, sponsored project grants and prize hackathons — by your skills, learning goals and realistic pay, and aggregates an upcoming **Hackathons** section from trusted public listings (**Devpost, Devfolio, MLH, Unstop, DoraHacks, HackerEarth, Hack2skill, Kaggle and curated university tech fests**) that shows only events explicitly labelled Free by default, hides explicit eligibility mismatches, boosts solo/small-team-friendly events, keeps all themes equally and puts the prize pool first on every card.
 
 - **Core runtime cost: $0.** The core agent uses only the Python 3.11+ standard library — no pip packages, no API keys, no paid services, no cloud LLM.
-- **Offline-capable.** Profile and jobs are cached in SQLite (`data/agent.db`). `run --offline`, `score`, `oss --offline` and `hackathons --offline` work with no network; if every source fails, cached jobs are kept, live bounties fall back to a local cache (or the curated catalog), and hackathons reuse the per-source cache.
+- **Offline-capable.** Profile and jobs are cached in SQLite (`data/agent.db`). `run --offline`, `score`, `oss --offline` and `hackathons --offline` work with no network; if every source fails, cached jobs are kept, live bounties fall back to a local cache (or the curated catalog), and hackathons reuse the per-source cache (each source is re-fetched only after `refresh_days = 7`, i.e. weekly; `--refresh-hackathons` forces a refresh).
 - **Honest about limits.** "Free hosting for life" cannot be literally guaranteed (see [Free hosting caveats](#free-hosting-caveats)). Every match is a heuristic recommendation, not a guarantee of legitimacy — always open the official careers page and **never pay any fee**.
 
 ---
@@ -169,7 +169,7 @@ score = 100 * (0.35*skill_fit + 0.25*learning_fit + 0.20*money_fit + 0.12*speed_
 - **learning_fit** rewards your goals (ML/AI research, backend/APIs, data engineering, cloud/DevOps, security/privacy, systems/C++) and preferred domains.
 - **money_fit** distinguishes guaranteed stipends, cash bounties, variable/select stipends and prizes; bounties are discounted for competition (a $100 issue with 30 solvers is not worth $100 in expectation).
 - **speed_fit / access_fit** reward microtasks, flexible hours, immediate availability, remote, India eligibility and student-friendliness.
-- **Gate penalties** surface and down-rank time conflicts (e.g. 30 h/week when your break limit is 20), conditional eligibility (e.g. Outreachy) and project grants that expect prior experience.
+- **Gate penalties** surface and down-rank time conflicts (e.g. 30 h/week when your break limit is 20), conditional eligibility (e.g. Outreachy) and project grants that expect prior experience. Outreachy stays listed with its eligibility criteria shown prominently (people facing under-representation, systemic bias or discrimination in tech in their country; 18+ by cohort start; students need 42 consecutive days free from school/exams; no full-time job during the internship). Bitcoin / nostr / freedom-tech entries stay listed but carry a 0.75× multiplier.
 - Live Opire tasks with spam/abuse signals (captcha solving etc.) are filtered out; each live task keeps its source URL and a "verify still open/funded + check payout for India" caveat.
 - **Never trust a score blindly**: pay amounts, dates and eligibility change; every item links to the official page and is labelled guaranteed / cash bounty / varies / selective / prize. `catalog_verified_on` is shown on the dashboard and stored in `data/oss_matches.json`.
 
@@ -185,7 +185,7 @@ The dashboard gets a **Paid open-source opportunities** section (filter by kind,
 ### Email digest
 
 - Includes only **new, eligible** matches at or above `notify_min_score`, deduplicated by company + normalized title, capped at 20 per digest.
-- When enabled (`[paid_oss] include_in_digest = true`), the email also lists the top paid-OSS picks with explicit pay-kind labels, competition, caveats and official links. No separate OSS-only email is sent when there are no new internship matches.
+- When enabled (`[hackathons] include_in_digest = true`), the email lists the top hackathon picks (`digest_items`, default 3) with the prize pool first, mode/fee tags, dates, team size, eligibility and caveats; when enabled (`[paid_oss] include_in_digest = true`), it also lists the top paid-OSS picks with explicit pay-kind labels, competition, caveats and official links. No separate OSS-only or hackathon-only email is sent when there are no new internship matches.
 - Every card states the year label ("2nd year eligible" or "Year not stated — verify"), source, matched skills, caveats ("Pay not stated — verify", "Company not on the reputable list", prior-experience/CGPA verify labels, soft flags) and ends with the anti-fraud reminder.
 - **Only the items actually sent are marked notified** — including their cross-source duplicates; items beyond the digest limit stay pending for the next run.
 - If no email credentials are configured (or sending fails), the digest is saved to `data/outbox/digest_<timestamp>.html` + `digest_latest.html` and **nothing is marked notified**, so pending matches are sent once email is configured.
@@ -197,7 +197,7 @@ The static page (GitHub Pages or `internship_agent web`) is a calm single-page d
 
 - **View navigation instead of long scrolling** — the sidebar switches views in place (counts on Internships, Paid open-source and Hackathons), with the active view marked. On mobile the nav wraps into a clear top strip and content stacks into one column.
 - **Overview** — five summary stats (matches, 2nd-year-eligible, paid OSS, hackathons near you, jobs tracked), top internships, top paid open-source picks, top hackathons, the profile used for ranking, and a short eligibility card with year/degree gate counts.
-- **Hackathons** — upcoming events from Devpost, Devfolio, MLH, Unstop and DoraHacks, deduplicated across sources. Every card shows source-stated **Where**, **Fee** and **When** lines plus tags for mode (Online / In person / Hybrid), cost (Free / Paid / Fee not stated), timing, and an expandable details panel (score bars, team size, source, eligibility caveats, prize and verify notes). Filters: All / Near you / Online / In person / Hybrid / Free / Paid / Fee not stated / Saved, with sort by best fit, closing soonest or starting soonest. Fees are **only** called Free or Paid when the listing/platform explicitly says so; otherwise the card says “Fee not stated — verify on the official page”. **Near you** means online events joinable from anywhere (`Online — join from anywhere`, not counted as near-you), or in-person/hybrid events in `home_country` (India by default). With no `home_city` saved, every India in-person/hybrid event counts as near you with that caveat; add `home_city` or `home_region` under `[hackathons]` to narrow it to your city/region. Events abroad are labelled “Outside India — not near you”, and events with no stated location stay “Location not stated — verify”.
+- **Hackathons** — upcoming events from Devpost, Devfolio, MLH, Unstop, DoraHacks, HackerEarth, Hack2skill, Kaggle and curated university tech fests (SIH + optional `data/techfests.json`), deduplicated across sources. Under the default policy **only events explicitly labelled Free are shown** (`free_only`); paid and fee-not-stated events are hidden and counted in the summary (`N paid + N fee-not-stated hidden`). Explicit eligibility mismatches (high-school-only, PhD/doctoral-only, postgraduate-only, professionals-only, startups-only, foreign-residency-only) are hidden; soft restrictions (women-only, 18+, India-residency, invite-only) stay with a caveat and invite-only is down-weighted. All themes count equally; events allowing solo or small teams (≤4) get a small boost; beginner-friendliness has minimal weight. **Prize pool is shown first** in a prominent block on every card that states one, followed by When / Where / Fee, tags for mode and cost, and an expandable details panel (score bars, team size, source, eligibility caveats, reasons). Filters: All / Near you / Online / In person / Hybrid / Free / Saved (paid/fee-not-stated filters appear only when `fee_policy = "show_all"`), sort by best fit, closing soonest or starting soonest. **Near you** means online events joinable from anywhere, or in-person/hybrid events in `home_country` (India by default); add `home_city` or `home_region` under `[hackathons]` to narrow it to your city/region. Events abroad are labelled “Outside India — not near you”. Sources refresh weekly per source (`refresh_days = 7`).
 - **Search that covers all three lists** — one box filters internships, paid-OSS opportunities and hackathons (title, company/org, skills, themes, reasons); `/` focuses it from anywhere, `Esc` clears it, and the × button appears while a query is active. Searching from Overview jumps to the matching list view.
 - **Filters with live counts** — Internships: All / 2nd year eligible / Remote / Official boards / Reputed / Paid stated / Saved; paid OSS: per-kind filters plus Saved; Hackathons: mode, cost, near-you and Saved — each with counts for the current query.
 - **Year-gate transparency** — the Overview stats and Internships gate summary state the configured year gate (2nd year, graduating 2029), how many roles were filtered, and separate "2nd year eligible" from "Year not stated — verify" matches. The footer explains that year/degree labels are posting-language checks, not hiring guarantees.
@@ -225,8 +225,8 @@ python -m internship_agent run --dry-run
 # 3. Rank paid open-source opportunities (curated + live Opire bounties)
 python -m internship_agent oss --offline
 
-# 4. Upcoming hackathons from Devpost, Devfolio, MLH, Unstop and DoraHacks
-python -m internship_agent hackathons --offline
+# 4. Upcoming free hackathons (refreshes sources weekly; add --refresh to force now)
+python -m internship_agent hackathons --refresh
 
 # 5. Check status (profile, DB, email config, thresholds, paid OSS, hackathons)
 python -m internship_agent status
@@ -337,6 +337,15 @@ Copy `.env.example` to `.env` (already git-ignored) and pick **one** option:
 | `[hackathons] mlh`, `mlh_season`, `mlh_detail_limit` | `true`, `""` (auto), `60` | MLH season markdown listings plus per-event `.md` pages for registration links/prizes; season auto-rolls to next year from August |
 | `[hackathons] unstop`, `unstop_pages` | `true`, `2` | Unstop public hackathon search (newest first, 10 per page) |
 | `[hackathons] dorahacks`, `dorahacks_pages` | `true`, `2` | DoraHacks public hackathon hub API (50 per page) |
+| `[hackathons] hackerearth`, `hack2skill`, `hack2skill_records` | `true`, `true`, `100` | HackerEarth public compete JSON (hackathons only, upcoming) and Hack2skill innovator event list JSON |
+| `[hackathons] kaggle`, `kaggle_limit` | `true`, `50` | Kaggle public active-competitions JSON (POST; no fee field, so hidden under free-only default) |
+| `[hackathons] university_techfests` | `true` | Curated university tech fests (SIH) + optional `data/techfests.json` |
+| `[hackathons] fee_policy` | `"free_only"` | `free_only` shows only events explicitly labelled Free; `show_all` shows paid and fee-not-stated events too |
+| `[hackathons] eligibility_policy` | `"hide_mismatches"` | `hide_mismatches` hides explicit mismatches; `warn` keeps them with a caveat |
+| `[hackathons] team_preference` | `"solo_or_small"` | `solo_or_small` boosts events allowing solo or ≤4-member teams; `any` is neutral |
+| `[hackathons] beginner_preference` | `"no_preference"` | `no_preference` lowers the beginner weight; `beginner_friendly` restores it |
+| `[hackathons] include_in_digest`, `digest_items` | `true`, `3` | Include top hackathon picks in the email digest when one is sent |
+| `[hackathons] refresh_days` | `7` | Re-fetch each source only when its cache is older than this (weekly) |
 
 Environment overrides (optional): `INTERN_AGENT_DATA_DIR`, `INTERN_AGENT_DOCS_DIR`, `INTERN_AGENT_HOME`. Credentials live only in `.env` / host secrets: `MAIL_TO`, `MAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `SMTP_PASS`, `RESEND_API_KEY`, `GITHUB_TOKEN`.
 
@@ -413,13 +422,14 @@ Run `python -m internship_agent run` twice a day with Windows Task Scheduler, cr
 | `run --no-profile-refresh` | Reuse cached `data/profile.json` |
 | `run --no-linkedin-refresh` / `--no-public-scrape` | Skip LinkedIn inbox/public URL steps |
 | `run --offline` | No network at all: cached profile + cached jobs |
+| `run --refresh-hackathons` | Force re-fetching hackathon sources now (ignores the weekly cache) |
 | `profile [--offline --no-github --no-linkedin --no-public-scrape]` | Build/refresh `data/profile.json` |
 | `fetch` | Fetch all enabled sources into SQLite (no scoring) |
 | `score` | Re-score cached active jobs, rebuild dashboard (paid OSS and hackathons offline from cache/curated) |
 | `oss [--offline] [--kind KIND] [--live] [--limit N] [--json]` | Rank paid open-source opportunities by skills + learning + money |
-| `hackathons [--offline] [--near] [--mode online\|offline\|hybrid] [--cost free\|paid\|unknown] [--limit N] [--json]` | Rank upcoming hackathons from Devpost, Devfolio, MLH, Unstop and DoraHacks by fit, near-you access and timing |
-| `digest [--dry-run] [--limit N]` | Send/print the digest for unnotified matches (includes top paid-OSS picks) |
-| `dashboard [--offline]` | Rebuild `docs/index.html`, `docs/matches.json`, `docs/matches.js` (refreshes paid OSS; uses cached hackathon results or rebuilds them offline) |
+| `hackathons [--offline] [--refresh] [--near] [--mode online\|offline\|hybrid] [--cost free\|paid\|unknown] [--limit N] [--json]` | Rank upcoming hackathons from all nine sources by fit, near-you access and timing; free-only + hide-mismatch policies applied; `--refresh` ignores the weekly cache |
+| `digest [--dry-run] [--limit N]` | Send/print the digest for unnotified matches (includes top hackathon and paid-OSS picks) |
+| `dashboard [--offline] [--refresh-hackathons]` | Rebuild `docs/index.html`, `docs/matches.json`, `docs/matches.js` (refreshes paid OSS; uses cached hackathon results or rebuilds them offline) |
 | `web [--host --port]` | Serve `docs/` locally |
 | `test-email` | Send a test email to confirm credentials |
 | `status` | Show profile, DB stats, email config, thresholds, source counts, paid OSS and hackathon summary |
@@ -455,9 +465,9 @@ OpenCode discovers `~/.config/opencode/skills/internship-agent/SKILL.md`. If you
 python -m unittest discover -s tests -t .
 ```
 
-**173 unit tests**, standard library `unittest` only, all HTTP mocked — no network access needed. Coverage includes:
+**185 unit tests**, standard library `unittest` only, all HTTP mocked — no network access needed. Coverage includes:
 
-- hackathons: Devpost / Devfolio / MLH / Unstop / DoraHacks parser fixtures, date-range parsing, markdown-tolerant fee scanning and currency extraction, conservative country/near-me tiers (online, near, home country, abroad, unknown), cross-source dedupe with fee-conflict handling, ranking gates/formula, offline cache fallback, disabled toggles and result persistence, dashboard/template assertions;
+- hackathons: Devpost / Devfolio / MLH / Unstop / DoraHacks / HackerEarth / Hack2skill / Kaggle / techfests parser fixtures, date-range parsing, markdown-tolerant fee scanning and currency extraction, conservative country/near-me tiers (online, near, home country, abroad, unknown), cross-source dedupe with fee-conflict handling, free-only + hide-mismatch policies, team/beginner preferences, weekly per-source cache freshness and forced refresh, ranking gates/formula, offline cache fallback, disabled toggles and result persistence, dashboard/template assertions;
 - paid OSS: curated catalog completeness/verification dates, Opire JSON parsing (cents → USD, spam filtering, competition), offline cache/failure fallback, skill/learning/money/speed/access scoring, time/eligibility/experience gates, expired deadline filtering, limits, CLI output, dashboard section, digest picks with HTML escaping, notify bookkeeping unchanged;
 - text/date/normalisation utilities and remote-detection heuristics (boilerplate vs explicit role-level statements);
 - taxonomy: skill detection, internship/graduate/tech role gates, reputation lookup, scam detection including anti-scam disclaimers and negated clauses;
@@ -499,7 +509,7 @@ internship_agent/
   sources/                   ats.py (Greenhouse/Lever/Ashby), amazon.py, feeds.py, base.py
   scoring/                   keywords.py, similarity.py, verify.py, location_fit.py, rank.py, llm.py
   oss/                       catalog.py (verified paid OSS), feeds.py (live Opire), rank.py (scoring/gates)
-  hackathons/                feeds.py (Devpost/Devfolio/MLH/Unstop/DoraHacks fetchers + cache), rank.py (labels, score, dedupe, IO)
+  hackathons/                feeds.py (9 source fetchers + weekly cache), rank.py (policy filters, labels, score, dedupe, IO), techfests_data.py (curated SIH + data/techfests.json)
   notify/                    email.py (SMTP/Resend), digest.py (render/dedupe/send)
 tests/                       unittest suite + fixtures (no network)
 deploy/                      Oracle setup script, systemd units, crontab, Dockerfile
@@ -554,7 +564,7 @@ These numbers will change as boards update; they illustrate what to expect with 
 - **No paid data, no scraping behind logins, no auto-applying.** The agent only reads public JSON APIs/RSS/HTML and suggests links for you to apply yourself.
 - **Paid OSS is not guaranteed income.** Stipends vary by project; hackathon prizes are competitive; bounty payment depends on maintainer acceptance; Outreachy is aimed at people facing under-representation and requires 30 h/week; MLH's stipend is select and ~20 h/week; NLnet/OpenSats expect a technical proposal and track record. Eligibility (18+, student status, country, payout rails, full-time hours) must be checked on official pages. Never pay any fee to participate in a bounty or program.
 - **Catalog dates go stale.** Facts were verified on 2026-12-25; some 2027 dates (C4GT, Summer of Bitcoin, Outreachy May cohort) are not yet published and are labelled TBA. Live Opire items can close, change reward or gain competition at any time.
-- **Hackathon facts are source-stated, not guaranteed.** Listings are public data from Devpost, Devfolio, MLH, Unstop and DoraHacks; fees, dates, venues, prizes and eligibility can change after fetching. A card says **Free** or **Paid** only when the listing/platform explicitly says so — everything else is **Fee not stated — verify**. “Near you” is country-level by default (India) until you save a city/region; hybrid events with an online round may still require travel for finals, so read the mode/venue note and confirm on the official page before paying any registration fee.
+- **Hackathon facts are source-stated, not guaranteed.** Listings are public data from Devpost, Devfolio, MLH, Unstop, DoraHacks, HackerEarth, Hack2skill, Kaggle and curated university tech fests; fees, dates, venues, prizes and eligibility can change after fetching. Under the default `free_only` policy a card is shown only when the source explicitly labels it **Free**; paid and fee-not-stated events (including HackerEarth and Kaggle, which do not expose a fee field) are hidden and counted in the summary. “Near you” is country-level by default (India) until you save a city/region; hybrid events with an online round may still require travel for finals, so read the mode/venue note and confirm on the official page before paying any registration fee. Sources refresh weekly per source (`refresh_days = 7`).
 
 ---
 
