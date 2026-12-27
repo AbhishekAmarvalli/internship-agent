@@ -47,7 +47,9 @@ CATEGORY_LABELS: dict[str, str] = {
 }
 
 PAY_KIND_LABELS: dict[str, str] = {
-    "guaranteed": "Guaranteed pay",
+    # "guaranteed" means the stated stipend is paid once selected/completed;
+    # selection itself is competitive and modelled separately via crowding.
+    "guaranteed": "Stipend if accepted",
     "bounty": "Cash bounty",
     "varies": "Pay varies / verify",
     "select": "Grant / selective",
@@ -104,7 +106,9 @@ EFFORT_FACTOR: dict[str, float] = {
 }
 
 # Offline static conversion estimates to USD. Stablecoins are valued at ~$1.
-STABLE_TOKENS = {"USDC", "USDT", "DAI", "RLUSD", "PYUSD", "FDUSD", "USDS", "TUSD", "USDE"}
+STABLE_TOKENS = {
+    "USDC", "USDT", "DAI", "RLUSD", "PYUSD", "FDUSD", "USDS", "TUSD", "USDE", "USDG",
+}
 _FIAT_TO_USD = {"USD": 1.0, "EUR": 1.08, "GBP": 1.27}
 
 # Spam / scam patterns (used to hide obvious junk from live boards and imports).
@@ -292,7 +296,8 @@ def format_pay_line(
         base = "Reward not stated — verify on platform"
     usd, note = to_usd(amount, cur, cfg)
     if usd and usd > 0:
-        if cur not in {"USD", "USDC", "USDT", "DAI", "RLUSD"}:
+        # Stablecoins and USD are already dollar-denominated: don't repeat a USD estimate.
+        if cur not in (STABLE_TOKENS | {"USD"}):
             base += f" (≈ {_fmt_money(usd)} USD est.)"
         base = with_inr(base, usd, cfg)
     elif note:
@@ -578,16 +583,32 @@ def merge_duplicate_opportunities(opps: list[Any]) -> list[Any]:
         primary.scam_signals = _uniq(list(primary.scam_signals) + [c for o in others for c in o.scam_signals])
         primary.requirements = _uniq(list(primary.requirements) + [r for o in others for r in o.requirements])
         primary.skills = _uniq(list(primary.skills) + [s for o in others for s in o.skills])
+        # If any merged listing publishes a real competitor count, keep that
+        # count instead of letting an unknown-source proxy (submissions/findings)
+        # overwrite it during the merge. Capture the flags before mutating the
+        # primary record, which may itself be the proxy record.
+        known_flags = [bool(getattr(o, "competition_known", True)) for o in group]
         primary.competition = max([int(primary.competition or 0)] + [int(o.competition or 0) for o in others])
-        primary.competition_known = any(
-            bool(getattr(o, "competition_known", True)) for o in [primary] + others
-        )
+        primary.competition_known = any(known_flags)
+        known_group = [o for o, known in zip(group, known_flags) if known]
+        if known_group:
+            primary.competition = max(int(o.competition or 0) for o in known_group)
+            # Drop the unknown-competition ranking caveat from the merged row:
+            # a verified solver count now exists, so it would contradict it.
+            primary.caveats = [
+                c for c in primary.caveats
+                if not ("estimated" in c and "competitors" in c)
+                and not c.startswith("Competition count not published")
+                and not c.startswith("Applicant/competitor count not published")
+            ]
+            known_texts = _uniq([o.competition_text for o in known_group if o.competition_text])
+            if known_texts:
+                primary.competition_text = known_texts[0]
         primary.linked_prs = max([int(primary.linked_prs or 0)] + [int(o.linked_prs or 0) for o in others])
         primary.claim_count = max([int(primary.claim_count or 0)] + [int(o.claim_count or 0) for o in others])
-        comp_texts = _uniq(
-            [primary.competition_text] + [o.competition_text for o in others]
-        )
-        primary.competition_text = "; ".join(str(x) for x in comp_texts if x)
+        text_group = known_group if known_group else [primary] + list(others)
+        comp_texts = _uniq([o.competition_text for o in text_group if o.competition_text])
+        primary.competition_text = "; ".join(str(x) for x in comp_texts)
         # Keep the highest stated reward estimate across duplicate listings.
         best = primary
         best_usd = float(primary.pay_usd_est or 0)

@@ -94,8 +94,8 @@ class OssOpportunity:
     source: str = "curated"
     verified_on: str = ""
     live: bool = False
-    competition: int = 0  # live feeds: number of solvers already trying/claiming
-    competition_known: bool = True  # False when the source does not publish a competition count
+    competition: int = 0  # raw count the source publishes: solvers/claimers, submissions or findings (see competition_known/text)
+    competition_known: bool = True  # False when raw competition is absent or not a competitor count
 
     # ---- paid-project inventory metadata (all optional for curated entries) ----
     source_category: str = "curated"  # curated|open_source_bounties|web3_tasks|security_bounties|audit_contests|legacy_algora

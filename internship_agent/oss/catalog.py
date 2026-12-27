@@ -49,6 +49,10 @@ def curated_catalog() -> list[OssOpportunity]:
             ),
             pay_kind="guaranteed",
             pay_usd_est=1500.0,
+            pay_currency="USD",
+            pay_original=1500.0,
+            pay_original_text="$1,500 (medium-tier India estimate)",
+            pay_basis="range",
             pace="cohort",
             intensity="part_time",
             weekly_hours="12 weeks; 90 / 175 / 350-hour projects",
@@ -71,6 +75,11 @@ def curated_catalog() -> list[OssOpportunity]:
                 "Student or open-source beginner; not accepted into GSoC more than once",
                 "Up to 2 proposals; AI-written proposals may be rejected",
                 "Not in a country subject to U.S. embargo",
+            ],
+            caveats=[
+                "$1,500 USD is the medium-tier India stipend estimate used for ranking "
+                "(range $750 small / $3,000 large by project size); selection is competitive "
+                "and payment depends on completing the program",
             ],
             source="curated",
             verified_on=VERIFIED_ON,
@@ -283,6 +292,10 @@ def curated_catalog() -> list[OssOpportunity]:
                 "Students need 42 consecutive days free from school and exams during the internship",
                 "Cannot keep a full-time job during the internship",
             ],
+            caveats=[
+                "Selection is competitive and conditional on the eligibility criteria above; "
+                "stipend is paid only if accepted and the internship is completed",
+            ],
             source="curated",
             verified_on=VERIFIED_ON,
         ),
@@ -339,7 +352,12 @@ def curated_catalog() -> list[OssOpportunity]:
             ),
             pay_text="₹1,00,000 stipend on successful completion (2026 program); 3 months, 1:1 mentor",
             pay_kind="guaranteed",
-            pay_usd_est=1200.0,
+            # 2026 stipend ₹1,00,000 ÷ offline 88 INR/USD reference rate.
+            pay_usd_est=1136.36,
+            pay_currency="INR",
+            pay_original=100000.0,
+            pay_original_text="₹1,00,000",
+            pay_basis="fixed",
             pace="cohort",
             intensity="unknown",
             weekly_hours="3-month program with milestone reviews; check weekly commitment",
@@ -360,6 +378,10 @@ def curated_catalog() -> list[OssOpportunity]:
                 "C4GT paid bounties (₹20,000) are currently limited to ex-DMP / ex-Sprint contributors (2024 & 2025), not new applicants",
                 "Preparation path: contribute to C4GT Open Community projects year-round",
             ],
+            caveats=[
+                "₹1,00,000 is the 2026 stipend paid on successful completion; 2027 cohort dates and "
+                "selection are not confirmed — selection is competitive",
+            ],
             source="curated",
             verified_on=VERIFIED_ON,
         ),
@@ -377,7 +399,12 @@ def curated_catalog() -> list[OssOpportunity]:
             ),
             pay_text="₹5,00,000 total prize pool (competitive; not guaranteed)",
             pay_kind="prize",
-            pay_usd_est=None,
+            # ₹5,00,000 prize pool ÷ offline 88 INR/USD reference rate.
+            pay_usd_est=5681.82,
+            pay_currency="INR",
+            pay_original=500000.0,
+            pay_original_text="₹5,00,000",
+            pay_basis="pool",
             pace="cohort",
             intensity="flexible",
             weekly_hours="Month-long event, Feb 1–28, 2027; work at your own pace",
@@ -397,6 +424,10 @@ def curated_catalog() -> list[OssOpportunity]:
                 "Build a new open-source project or contribute to an existing project",
                 "Hybrid event based in India — remote participation is possible",
                 "Prize pool is shared among winners; not a guaranteed stipend",
+            ],
+            caveats=[
+                "₹5,00,000 is a shared prize pool for winners, not a per-participant payout; "
+                "dates and rules can change — verify on the official page",
             ],
             source="curated",
             verified_on=VERIFIED_ON,

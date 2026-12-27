@@ -59,6 +59,13 @@ CANTINA_URL = (
 CODE4RENA_URL = "https://code4rena.com/api/v1/audits?perPage=100&page={page}"
 SHERLOCK_URL = "https://audits.sherlock.xyz/api/contests?page={page}"
 SHERLOCK_RUNNING_URL = "https://audits.sherlock.xyz/api/contests?status=RUNNING&page=1"
+
+# Superteam tags winner-share contests / prize pools as ordinary "bounty"
+# listings; detect pool/winner wording in the listing text.
+_SUPERTEAM_PRIZE_RE = re.compile(
+    r"\bprize\s+pool\b|\bwinners?\b|\brevenue\s+share\b|\bup\s+to\s+\$",
+    re.IGNORECASE,
+)
 BUGCROWD_URL = (
     "https://bugcrowd.com/engagement_listings.json"
     "?category=bug_bounty&page={page}&sort_by=promoted&sort_direction=desc"
@@ -212,9 +219,33 @@ def parse_opire_rewards(
         for sk in _skills_from(f"{title} {repo_name}"):
             if sk not in skills:
                 skills.append(sk)
-        tries = len(item.get("tryingUsers") or [])
-        claimers = len(item.get("claimerUsers") or [])
-        competition = max(tries, claimers)
+        def _ids(key: str) -> tuple[bool, list[str]]:
+            raw = item.get(key)
+            if not isinstance(raw, list):
+                return False, []
+            ids: list[str] = []
+            for entry in raw:
+                if isinstance(entry, dict):
+                    val = str(entry.get("id") or "").strip()
+                else:
+                    val = str(entry or "").strip()
+                if val and val not in ids:
+                    ids.append(val)
+            return True, ids
+
+        has_tries, try_ids = _ids("tryingUsers")
+        has_claimers, claimer_ids = _ids("claimerUsers")
+        tries = len(item.get("tryingUsers") or []) if isinstance(item.get("tryingUsers"), list) else 0
+        claimers = len(item.get("claimerUsers") or []) if isinstance(item.get("claimerUsers"), list) else 0
+        lists_published = has_tries or has_claimers
+        if lists_published:
+            distinct = list(dict.fromkeys(try_ids + claimer_ids))
+            competition = len(distinct) if distinct else max(tries, claimers)
+            competition_known = True
+        else:
+            competition = 0
+            competition_known = False
+        is_demo = title.lower().startswith("example:")
         requirements = [
             "Confirm the GitHub issue is still open and the reward is funded before starting",
             "Check Opire payout availability for India before doing the work",
@@ -223,7 +254,7 @@ def parse_opire_rewards(
         if competition:
             requirements.append(f"{competition} solver(s) already claiming/trying this issue")
         caveats: list[str] = [india_payout_caveat("open_source_bounties")]
-        if title.lower().startswith("example:"):
+        if is_demo:
             requirements.append("Title starts with 'Example:' — confirm this is a real funded task, not a demo")
             caveats.append("Demo/example reward — verify this is a real funded task before working")
         text = f"{title} {repo_name} {' '.join(skills)}"
@@ -269,6 +300,7 @@ def parse_opire_rewards(
                 verified_on=now.date().isoformat(),
                 live=True,
                 competition=competition,
+                competition_known=competition_known,
                 source_category="open_source_bounties",
                 sources=["opire"],
                 source_urls=[url],
@@ -291,7 +323,13 @@ def parse_opire_rewards(
                 published_at=created.isoformat() if created else None,
                 source_status="open",
                 competition_text=(
-                    f"{competition} solver(s) trying/claiming" if competition else "No solvers/claimers shown yet"
+                    f"{competition} solver(s) trying/claiming"
+                    if lists_published and competition
+                    else (
+                        "No solvers/claimers shown yet"
+                        if lists_published
+                        else "Solver count not published on Opire board"
+                    )
                 ),
                 linked_prs=0,
                 claim_count=claimers,
@@ -301,6 +339,9 @@ def parse_opire_rewards(
                     "platform": "Opire",
                     "trying": tries,
                     "claimers": claimers,
+                    "distinct_solvers": competition if lists_published else None,
+                    "competition_published": lists_published,
+                    "demo": is_demo,
                     "unit": (item.get("pendingPrice") or {}).get("unit")
                     if isinstance(item.get("pendingPrice"), dict) else None,
                 },
@@ -508,12 +549,21 @@ def parse_superteam_listings(
             basis = "range"
             amount_use = max([x for x in (amount_use, max_ask or 0.0, min_ask or 0.0)] or [0.0])
         usd, usd_note = to_usd(amount_use if amount_use > 0 else None, token, cfg)
+        # Superteam "bounty" listings are often winner-share contests/prize pools
+        # rather than a fixed payout; detect that from the listing text so they
+        # are not mislabelled as guaranteed cash bounties.
+        prize_like = type_l == "bounty" and bool(
+            _SUPERTEAM_PRIZE_RE.search(f"{title} {desc}")
+        )
         if type_l == "grant":
             kind, pay_kind, detail_label = "sponsored_project", "select", "Grant"
         elif type_l in {"project", "bounty_project"}:
             kind, pay_kind, detail_label = "sponsored_project", "select", "Paid project"
         elif type_l == "hackathon":
             kind, pay_kind, detail_label = "hackathon", "prize", "Prize"
+        elif prize_like:
+            kind, pay_kind, detail_label = "bounty", "prize", "Prize (winners selected)"
+            basis = "pool"
         else:
             kind, pay_kind, detail_label = "bounty", "bounty", "Cash bounty"
         pay_text = format_pay_line(
@@ -541,12 +591,24 @@ def parse_superteam_listings(
             caveats.append("Sponsor is not marked verified on Superteam Earn — verify before starting")
         if usd_note:
             caveats.append(usd_note)
+        if prize_like:
+            caveats.append(
+                "Prize/pool listing shared among selected winners — not a fixed or guaranteed payout"
+            )
+            if re.search(r"\bup\s+to\b", title, re.IGNORECASE):
+                caveats.append(
+                    "Title says 'up to' a larger amount than the stated rewardAmount — verify the actual pool/funding cap"
+                )
         if detail.get("isPrivate") or item.get("isPrivate"):
             caveats.append("Private/hidden listing — verify access before starting")
         if item.get("isPro"):
             caveats.append("Marked Pro on Superteam Earn — check any extra eligibility")
         if region and not mismatch:
             caveats.append(f"Region stated: {region}")
+        if sub_count:
+            caveats.append(
+                "Submission count is entries received, not unique competing solvers — ranking uses a placeholder competition estimate"
+            )
         requirements = [
             "Confirm the listing is still open and the reward is funded on Superteam Earn",
             "Check India payout/KYC eligibility and crypto tax rules before starting",
@@ -588,6 +650,7 @@ def parse_superteam_listings(
                 verified_on=now.date().isoformat(),
                 live=True,
                 competition=sub_count,
+                competition_known=False,  # submissions received, never a unique solver count
                 source_category="web3_tasks",
                 sources=["superteam"],
                 source_urls=[url],
@@ -629,6 +692,8 @@ def parse_superteam_listings(
                     "region": str(region or ""),
                     "sponsor_verified": sponsor_verified,
                     "compensation_type": comp,
+                    "prize_like": prize_like,
+                    "submissions": sub_count,
                 },
             )
         )
@@ -793,6 +858,9 @@ def parse_cantina_opportunities(
             requirements.append(f"Paid submission fee applies ({fee:g} {token})")
         if findings_n:
             requirements.append(f"{findings_n} finding(s) submitted so far")
+            caveats.append(
+                "Findings count is submitted reports, not unique competing researchers — ranking uses a placeholder competition estimate"
+            )
         url = str(item.get("url") or f"https://cantina.xyz/bounties/{item_id}")
         deadline = end_dt.date().isoformat() if end_dt else None
         if is_contest:
@@ -837,6 +905,7 @@ def parse_cantina_opportunities(
                 verified_on=now.date().isoformat(),
                 live=True,
                 competition=findings_n,
+                competition_known=False,  # findings submitted, never a unique researcher count
                 source_category=category,
                 sources=["cantina"],
                 source_urls=[url],

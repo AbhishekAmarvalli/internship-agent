@@ -357,6 +357,113 @@ class EnrichTests(unittest.TestCase):
         self.assertEqual(solo.sources, ["curated"])
         self.assertEqual(solo.dedupe_key, "url:example.org/solo")
 
+    def test_merge_duplicate_prefers_known_solver_count_over_activity_proxy(self) -> None:
+        known = _opp(
+            id="opire:known",
+            source="opire",
+            title="Fix pandas bug",
+            url="https://github.com/acme/data/issues/10",
+            competition=2,
+            competition_known=True,
+            competition_text="2 solver(s) trying/claiming",
+            caveats=["Check India payout."],
+        )
+        proxy = _opp(
+            id="cantina:proxy",
+            source="cantina",
+            source_category="security_bounties",
+            title="Fix pandas bug",
+            url="https://github.com/acme/data/issues/10",
+            competition=1233,
+            competition_known=False,
+            competition_text="1233 finding(s) submitted so far",
+            caveats=[
+                "Competition count not published — ranking assumes an estimated 8 competitors as a placeholder until verified",
+                "Check India payout.",
+            ],
+        )
+        merged = merge_duplicate_opportunities([proxy, known])[0]
+        self.assertTrue(merged.competition_known)
+        self.assertEqual(merged.competition, 2)
+        self.assertEqual(merged.competition_text, "2 solver(s) trying/claiming")
+        self.assertFalse(any("estimated 8 competitors" in c for c in merged.caveats))
+
+    def test_superteam_winner_share_and_cantina_activity_proxy(self) -> None:
+        cfg = _cfg(tempfile.mkdtemp())
+        listings = [
+            {
+                "id": "prize1",
+                "slug": "video-contest",
+                "title": "Create & Earn Video Challenge",
+                "status": "OPEN",
+                "type": "bounty",
+                "rewardAmount": 1000,
+                "token": "USDC",
+                "deadline": "2027-02-01",
+                "description": "Share a video for a chance to win a 1000 USDC prize pool, with 30 winners selected.",
+                "sponsor": {"name": "Acme", "isVerified": True},
+                "_count": {"Submission": 200},
+                "region": "Global",
+            }
+        ]
+        prize = parse_superteam_listings(listings, cfg, now=NOW)[0][0]
+        self.assertEqual(prize.pay_kind, "prize")
+        self.assertEqual(prize.pay_kind_label, "Prize (winners selected)")
+        self.assertEqual(prize.pay_basis, "pool")
+        self.assertTrue(prize.competition_known is False)
+        joined = " ".join(prize.caveats)
+        self.assertIn("Prize/pool listing", joined)
+        self.assertIn("Submission count is entries received", joined)
+
+        payload = {
+            "items": [
+                {
+                    "id": "c9",
+                    "kind": "public_bounty",
+                    "status": "live",
+                    "name": "Activity proxy bounty",
+                    "company": {"name": "Acme"},
+                    "totalRewardPot": "1000",
+                    "currencyCode": "USDC",
+                    "totalFindings": 321,
+                }
+            ]
+        }
+        bug = parse_cantina_opportunities(payload, cfg, now=NOW)[0][0]
+        self.assertEqual(bug.competition, 321)
+        self.assertFalse(bug.competition_known)
+
+        # Opire missing participant lists is unknown, not known zero.
+        absent = parse_opire_rewards(
+            [{
+                "id": "z1",
+                "title": "Fresh Python task",
+                "url": "https://github.com/acme/data/issues/99",
+                "pendingPrice": {"value": 5000, "unit": "USD_CENT"},
+            }],
+            now=NOW,
+            cfg=cfg,
+        )[0]
+        self.assertEqual(absent.competition, 0)
+        self.assertFalse(absent.competition_known)
+        self.assertIn("Solver count not published", absent.competition_text)
+
+        # Opire distinct union of trying + claiming users (no double count).
+        listed = parse_opire_rewards(
+            [{
+                "id": "z2",
+                "title": "Fresh Python task",
+                "url": "https://github.com/acme/data/issues/100",
+                "pendingPrice": {"value": 5000, "unit": "USD_CENT"},
+                "tryingUsers": [{"id": "u1"}, {"id": "u2"}],
+                "claimerUsers": [{"id": "u2"}, {"id": "u3"}],
+            }],
+            now=NOW,
+            cfg=cfg,
+        )[0]
+        self.assertEqual(listed.competition, 3)
+        self.assertTrue(listed.competition_known)
+
     def test_proposal_draft_contains_required_sections_and_never_posts(self) -> None:
         for item in (
             {"id": "a", "title": "Fix pandas bug", "org": "Acme", "effort": "short", "effort_estimated": True},
@@ -486,6 +593,7 @@ class SourceParserTests(unittest.TestCase):
         self.assertIn("≈ ₹44,000 INR est.", bounty.pay_text)
         self.assertEqual(bounty.source_category, "web3_tasks")
         self.assertEqual(bounty.competition, 3)
+        self.assertFalse(bounty.competition_known)  # submissions received, not solvers
         self.assertEqual(bounty.deadline, "2027-01-15")
         self.assertEqual(bounty.org, "Acme")
         self.assertTrue(bounty.live)
@@ -589,6 +697,8 @@ class SourceParserTests(unittest.TestCase):
         self.assertEqual(bug.pay_kind_label, "Security bug bounty")
         self.assertEqual(bug.source_category, "security_bounties")
         self.assertEqual(bug.competition, 4)
+        self.assertFalse(bug.competition_known)  # findings submitted, not researchers
+        self.assertIn("not unique competing researchers", " ".join(bug.caveats))
         self.assertEqual(bug.deadline, "2027-01-20")
         self.assertTrue(bug.live)
         self.assertIsNone(bug.updated_at)
@@ -1768,8 +1878,13 @@ class DashboardInventoryTests(unittest.TestCase):
             "linked PR",
             "Auto-closed from source",
             "Original reward",
+            "Stipend if accepted",
+            "expected-reward heuristic",
+            "Caveats:",
+            "competition_known",
         ):
             self.assertIn(hook, html)
+        self.assertNotIn("caveats.slice(0, 4)", html)
 
     def test_new_paid_files_are_gitignored(self) -> None:
         gi = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8")

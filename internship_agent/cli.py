@@ -195,7 +195,7 @@ def _print_oss(results: dict[str, Any], limit: int) -> None:
             f"USD→INR estimates use an offline rate of {settings.get('usd_inr_rate')} "
             f"({settings.get('fx_rate_date', 'rate date n/a')}); original currency is always shown."
         )
-    print("Ranked by personal fit, then net expected reward, then freshness. Verify pay/dates on the official page.")
+    print("Ranked by personal fit, then expected-reward heuristic, then freshness. Verify pay/dates on the official page.")
     print("")
     if not items:
         print("No paid open-source opportunities matched yet. Run without --offline once to refresh live feeds.")
@@ -217,7 +217,10 @@ def _print_oss(results: dict[str, Any], limit: int) -> None:
             print(f"    - {r}")
         reqs = it.get("requirements") or []
         if reqs:
-            print(f"    Caveats: {'; '.join(reqs[:3])}")
+            print(f"    Requirements: {'; '.join(str(r) for r in reqs[:3])}")
+        caveats = it.get("caveats") or []
+        if caveats:
+            print(f"    Caveats: {'; '.join(str(c) for c in caveats)}")
         print(f"    Apply/info: {it.get('apply_url') or it.get('url', '')}")
         print("")
     remaining = len(items) - limit

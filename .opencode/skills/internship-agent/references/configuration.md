@@ -153,9 +153,9 @@ Live fetch failure or offline mode falls back to each source's cache; no cache �
 raw = 100 * (skill_w*skill_fit + learning_w*learning_fit + money_w*money_fit
              + speed_w*speed_fit + access_w*access_fit)
 score = clamp(raw * gate_multiplier, 0, 100)
-net_expected_usd = pay_usd_est * competition_odds * pay_certainty * effort_factor
+expected_reward_heuristic = pay_usd_est * competition_odds * pay_certainty * effort_factor
 competition_odds = 1 / (1 + effective_competition/4)
-effective_competition = max(competition, 8) when competition_known is false
+effective_competition = competition when competition_known else 8  # neutral placeholder, not a floor
 ```
 
 - `skill_fit`: weighted profile skills found in title/org/description/skills/pay/timeline text (≈4 weighted skills = 1.0).
@@ -164,17 +164,17 @@ effective_competition = max(competition, 8) when competition_known is false
 - `speed_fit`: pace (microtask 1.0, cohort 0.55, project 0.35), intensity (flexible 1.0, part-time 0.8, unknown 0.6, full-time 0.3), availability (open 1.0, upcoming 0.85, tba 0.45), weekly-hours fit (≤ term 1.0, ≤ break 0.45, above break 0.05, unknown 0.75/0.5).
 - `access_fit`: remote, India eligibility (yes 1.0, check 0.75, conditional 0.25), student-friendly, no experience required.
 - `gate_multiplier`: time gate ×0.72 (hours above break limit, e.g. 30 h/week), eligibility gate ×0.85 (conditional India eligibility, e.g. Outreachy), experience gate ×0.85 (project grant needing track record when `experience_level = "none"`). Freedom-tech entries ×0.75.
-- `net_expected_usd`: heuristic expected reward (`EFFORT_FACTOR`: microtask 1.0, short 0.9, day 0.8, days 0.65, week 0.5, multi_week 0.3) used for ordering and the inventory column, not guaranteed income.
+- `net_expected_usd`: compatibility field storing the expected-reward heuristic (reward × odds × pay certainty × effort factor), used for ordering and the inventory column. It is not net profit after expenses and not guaranteed income.
 - **Sort order**: `score` (personal fit) desc → `net_expected_usd` desc → freshness days asc → deadline/title. Expired deadlines are flagged and excluded from `build_oss_results`; items still reading TBA/upcoming are marked in the UI. `catalog_verified_on` currently `2026-12-25`.
 
 ### Enrichment, labels and filters (`oss/enrich.py`)
 
-- **Pay**: every stated reward is labelled by pay kind (guaranteed stipend, cash bounty, security bug bounty, audit contest prize pool, grant, paid contract, paid trial, swag/kudos/points, varies, prize). Original currency always shown (`$250`, `100 EUR`, `25,000 USDC`); USD estimate from a static offline fiat table (EUR/GBP/INR) + stablecoins ≈$1; INR estimate via `usd_inr_rate`/`fx_rate_date` labelled `≈ ₹… INR est.`; unknown tokens show original currency only. Minimum/range/max/pool basis shown; rewards > 0 kept; no stated reward labelled “Reward not stated — verify on platform”.
+- **Pay**: every stated reward is labelled by pay kind (stipend if accepted, cash bounty, security bug bounty, audit contest prize pool, grant, paid contract, paid trial, swag/kudos/points, varies, prize). `guaranteed` means paid if accepted, not guaranteed selection; prize pools/winner shares are labelled `prize` and caveated. Original currency always shown (`$250`, `100 EUR`, `25,000 USDC`); USD estimate from a static offline fiat table (EUR/GBP/INR) + stablecoins ≈$1; INR estimate via `usd_inr_rate`/`fx_rate_date` labelled `≈ ₹… INR est.`; unknown tokens show original currency only. Minimum/range/max/pool basis shown; rewards > 0 kept; no stated reward labelled “Reward not stated — verify on platform”. All caveats are shown on cards and inventory rows.
 - **Effort / skill / portfolio**: effort inferred from timeframes or text is always `(estimated)` (microtask <2h, short, day, days, week, multi-week); skill level beginner/intermediate/advanced with reason; portfolio value low/medium/high.
 - **Trust/scam**: levels `verified_platform`, `community` (legacy imports), `unverified`; funding proof, repo activity, clarity label, scam signals. Spam/abuse and obvious unfunded-escrow/unverified mirror patterns hidden; remaining unknowns caveated. Never claim a listing is guaranteed genuine.
 - **Eligibility**: explicit non-India residency/region hard mismatches hidden; ambiguous wording kept with caveat; India payout/KYC/crypto-tax caveats attached per category; legacy Algora always caveated.
 - **Freshness**: only explicit update timestamps count; `freshness_days` default 30; expired/closed/assigned excluded by parsers; boards without update timestamps (Opire, Bugcrowd, Code4rena, Sherlock, Cantina) count as observed open this refresh; curated/legacy never hidden for staleness.
-- **Competition**: solver/applicant/claimer counts shown; linked PRs and claims counted; crowded tasks discounted in `competition_odds`. When the source does not publish a count (Bugcrowd, Immunefi, Code4rena, Sherlock, curated), `competition` stays `0`, `competition_known = false`, a caveat is added and ranking uses a conservative floor of 8 competitors — never treat unknown as zero. Older caches missing `competition_known` are migrated on load for these sources.
+- **Competition**: verified solver/applicant/claimer counts shown (Opire counts distinct users trying + claiming; `Example:` demo rows hidden); linked PRs and claims counted; crowded tasks discounted in `competition_odds`. When the source does not publish a competitor count (Bugcrowd, Immunefi, Code4rena, Sherlock, curated) or only publishes an activity proxy (Cantina findings, Superteam submissions, Code4rena/Sherlock participants), `competition_known = false`, a caveat is added, the raw proxy stays visible only as labelled activity, and ranking uses the neutral placeholder of 8 competitors — never treat unknown as zero. Older caches missing `competition_known` are migrated on load for these sources. Dedupe/merge prefers a known count over an activity proxy.
 - **Dedupe/merge**: normalised GitHub issue key (`github:owner/repo#N`), URL key, or title/org text key; merged row keeps primary id/source, lists all `sources` and `reward_summaries`, `source_meta.merged_sources`.
 
 ### Inventory, state and digest (`oss/rank.py`, `oss/state.py`)

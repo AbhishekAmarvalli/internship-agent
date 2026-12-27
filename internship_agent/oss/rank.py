@@ -10,7 +10,8 @@ Score (0–100) = 100 * (
 
 The ranked "items" list stays the personal top picks (fit first). The separate
 "inventory" list retains every open project from every enabled source, sorted
-by personal fit, then net expected reward, then freshness.
+by personal fit, then the expected-reward heuristic (reward × odds × pay
+certainty × effort factor, not profit after expenses), then freshness.
 """
 from __future__ import annotations
 
@@ -88,10 +89,15 @@ PAY_CERTAINTY: dict[str, float] = {
     "prize": 0.4,
 }
 
-# Conservative crowding assumption when a source publishes no solver/applicant
-# count: treat it like at least 8 competitors instead of zero competition.
+# Neutral placeholder used only for ranking when a source publishes no
+# solver/applicant count: treat unknown competition like 8 competitors instead
+# of zero. This is an assumption/prior, not a verified or "conservative" bound.
 UNKNOWN_COMPETITION_FLOOR = 8
-UNKNOWN_COMPETITION_SOURCES = {"bugcrowd", "immunefi", "code4rena", "sherlock"}
+# Sources whose published count is absent or measures activity (submissions,
+# findings, entries), never a unique competitor/solver count.
+UNKNOWN_COMPETITION_SOURCES = {
+    "bugcrowd", "immunefi", "code4rena", "sherlock", "superteam", "cantina",
+}
 
 PACE_SCORE: dict[str, float] = {"microtask": 1.0, "cohort": 0.55, "project": 0.35}
 INTENSITY_SCORE: dict[str, float] = {
@@ -237,11 +243,16 @@ def _status(opp: OssOpportunity, today: date) -> tuple[str, int | None, bool]:
 
 
 def _effective_competition(opp: OssOpportunity) -> int:
-    """Competition used for ranking; unknown counts get a conservative floor."""
-    comp = max(0, int(opp.competition or 0))
+    """Competition used for ranking.
+
+    Only a count the source actually publishes as competitors is used as-is.
+    When ``competition_known`` is False, the raw field may be a proxy such as
+    submissions or findings (or missing), so ranking uses the neutral floor
+    placeholder instead of treating that proxy as an exact competitor count.
+    """
     if getattr(opp, "competition_known", True):
-        return comp
-    return max(comp, UNKNOWN_COMPETITION_FLOOR)
+        return max(0, int(opp.competition or 0))
+    return UNKNOWN_COMPETITION_FLOOR
 
 
 def _money_fit(opp: OssOpportunity) -> tuple[float, float, float]:
@@ -266,7 +277,11 @@ def _money_fit(opp: OssOpportunity) -> tuple[float, float, float]:
 
 
 def _net_expected_usd(opp: OssOpportunity) -> float:
-    """Expected reward after pay certainty, crowding discount and effort cost."""
+    """Expected reward after pay certainty, competition odds and effort discount.
+
+    This is a prioritisation heuristic (stated reward × odds × pay certainty ×
+    effort factor), *not* net profit after monetary costs.
+    """
     usd = opp.pay_usd_est
     if usd is None or usd <= 0:
         return 0.0
@@ -387,7 +402,7 @@ def _gate_multiplier(gates: list[str], opp: OssOpportunity, cfg: Config) -> floa
 
 def _reason_pay(opp: OssOpportunity) -> str:
     if opp.pay_kind == "guaranteed":
-        return f"Paid: {opp.pay_text}"
+        return f"Stipend if accepted: {opp.pay_text}"
     if opp.pay_kind == "bounty":
         return f"Cash bounty: {opp.pay_text}"
     if opp.pay_kind == "prize":
@@ -530,19 +545,28 @@ def _prepare_opportunity(opp: OssOpportunity, cfg: Config, now: datetime) -> Oss
     if source == "curated" and not opp.competition and not opp.competition_text:
         opp.competition_known = False
     if not opp.competition_text:
-        if opp.competition:
+        if not getattr(opp, "competition_known", True):
+            opp.competition_text = "Competition count not published"
+        elif opp.competition:
             opp.competition_text = f"{int(opp.competition)} competing/claimed"
         else:
-            opp.competition_text = "Competition not stated"
+            opp.competition_text = "0 competing/claimed listed"
     if not opp.caveats and opp.source_category not in {"curated"}:
         opp.caveats = [india_payout_caveat(opp.source_category)]
     if not getattr(opp, "competition_known", True):
-        note = (
-            f"Competition count not published — ranking assumes an estimated "
-            f"{UNKNOWN_COMPETITION_FLOOR} competitors until verified"
-        )
+        if source == "curated":
+            note = (
+                f"Applicant/competitor count not published — ranking uses an estimated "
+                f"{UNKNOWN_COMPETITION_FLOOR} competitors as a placeholder until verified"
+            )
+        else:
+            note = (
+                f"Competition count not published — ranking assumes an estimated "
+                f"{UNKNOWN_COMPETITION_FLOOR} competitors as a placeholder until verified"
+            )
         if not any("estimated" in c and "competitors" in c for c in opp.caveats):
-            opp.caveats = list(opp.caveats) + [note]
+            # Put the most important ranking caveat first so compact slices never hide it.
+            opp.caveats = [note] + list(opp.caveats)
     if not opp.dedupe_key:
         opp.dedupe_key = make_dedupe_key(opp.url, opp.title, opp.org)
     if not opp.source_status:
@@ -764,7 +788,7 @@ def score_opportunity(
 
 
 def _rank_sort_key(row: dict[str, Any]) -> tuple[Any, ...]:
-    """Personal fit first, then net expected reward, then freshness."""
+    """Personal fit first, then expected-reward heuristic, then freshness."""
     return (
         -float(row.get("score") or 0.0),
         -float(row.get("net_expected_usd") or 0.0),
@@ -889,8 +913,8 @@ def compact_inventory_item(item: dict[str, Any], *, for_snapshot: bool = False) 
     if not for_snapshot:
         for key, limit in (
             ("reasons", 8),
-            ("requirements", 8),
-            ("caveats", 8),
+            ("requirements", 12),
+            ("caveats", 16),
             ("trust_notes", 4),
             ("skills", 12),
             ("source_urls", 4),
@@ -902,12 +926,23 @@ def compact_inventory_item(item: dict[str, Any], *, for_snapshot: bool = False) 
     return out
 
 
+def _is_demo_listing(opp: OssOpportunity) -> bool:
+    """True for Opire's built-in ``Example:`` demo/template listings."""
+    if str(getattr(opp, "source", "")) != "opire":
+        return False
+    meta = getattr(opp, "source_meta", None) or {}
+    if meta.get("demo") is True:
+        return True
+    return str(getattr(opp, "title", "") or "").strip().lower().startswith("example:")
+
+
 def _source_cache_items(cfg: Config, source: str) -> list[OssOpportunity]:
     out: list[OssOpportunity] = []
     for raw in load_source_cache(cfg, source):
-        if isinstance(raw, dict) and "competition_known" not in raw and source in UNKNOWN_COMPETITION_SOURCES:
-            # Older caches predate the competition_known flag; these sources never
-            # published solver counts, so keep the conservative ranking floor.
+        if isinstance(raw, dict) and source in UNKNOWN_COMPETITION_SOURCES and raw.get("competition_known") is not False:
+            # Older caches predate (or defaulted) the competition_known flag;
+            # these sources never publish a unique competitor count, so keep
+            # the neutral ranking prior and mark the raw count as a proxy.
             raw = {**raw, "competition_known": False}
         try:
             out.append(OssOpportunity.from_dict(raw))
@@ -951,7 +986,11 @@ def collect_opportunities(
     if not cfg.paid_oss.opire:
         live_info["opire"] = {"status": "disabled", "count": 0}
     else:
-        cached_opps = _legacy_live_cache_items(cfg)
+        # Opire's board includes built-in "Example:" template tasks; keep them
+        # in the parser contract but exclude them from the live opportunity set.
+        cached_opps = [
+            o for o in _legacy_live_cache_items(cfg) if not _is_demo_listing(o)
+        ]
         if offline:
             if cached_opps:
                 opps.extend(cached_opps)
@@ -960,10 +999,15 @@ def collect_opportunities(
                 live_info["opire"] = {"status": "skipped_offline", "count": 0}
         else:
             try:
-                live = fetch_opire_bounties(cfg, now=now)
+                fetched = fetch_opire_bounties(cfg, now=now)
+                hidden_demo = sum(1 for o in fetched if _is_demo_listing(o))
+                live = [o for o in fetched if not _is_demo_listing(o)]
                 save_live_cache(cfg, live, now)
                 opps.extend(live)
-                live_info["opire"] = {"status": "ok", "count": len(live)}
+                entry = {"status": "ok", "count": len(live)}
+                if hidden_demo:
+                    entry["hidden"] = {"demo": hidden_demo}
+                live_info["opire"] = entry
             except Exception as exc:  # noqa: BLE001 - network failure must not break the pipeline
                 log.warning("Live paid-OSS feed failed (using cache if any): %s", exc)
                 if cached_opps:

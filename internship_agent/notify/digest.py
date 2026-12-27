@@ -76,7 +76,7 @@ def _split_reasons(m: dict[str, Any]) -> tuple[list[str], list[str]]:
 
 
 _PAY_KIND_LABEL = {
-    "guaranteed": "Guaranteed stipend",
+    "guaranteed": "Stipend if accepted",
     "bounty": "Cash bounty",
     "varies": "Pay varies — verify",
     "select": "Stipend may be selective",
@@ -164,13 +164,16 @@ def render_digest(
             when = p.get("deadline_text") or p.get("timeline") or ""
             if when:
                 lines.append(f"   When: {when}")
-            if p.get("competition"):
+            if p.get("competition_known") is False:
+                note = p.get("competition_text") or "Competition count not published"
+                lines.append(f"   Competition/activity: {note} (not a verified solver count)")
+            elif p.get("competition"):
                 lines.append(f"   Competition: {p['competition']} solvers/applicants shown")
             for r in (p.get("reasons") or [])[:3]:
                 lines.append(f"   - {r}")
             if p.get("requirements"):
                 lines.append(f"   Caveats: {'; '.join(p['requirements'][:3])}")
-            for c in (p.get("caveats") or [])[:2]:
+            for c in (p.get("caveats") or []):
                 lines.append(f"   ! {c}")
             lines.append(f"   Info/apply: {p.get('apply_url') or p.get('url', '')}")
             lines.append("")
@@ -360,7 +363,10 @@ def render_digest(
             ]
             if p.get("live"):
                 chips.append(f'<span style="{chip_style}">Live bounty</span>')
-            if p.get("competition"):
+            if p.get("competition_known") is False:
+                comp_note = p.get("competition_text") or "Competition count not published"
+                chips.append(f'<span style="{chip_style}">{_e(comp_note)}</span>')
+            elif p.get("competition"):
                 chips.append(f'<span style="{chip_style}">{int(p["competition"])} solvers competing</span>')
             for label_key in ("effort_label", "skill_level_label", "trust_level_label"):
                 if p.get(label_key):
@@ -374,7 +380,8 @@ def render_digest(
             )
             notes_line = (
                 '<p style="margin:6px 0 0 0;font-size:12.5px;color:#8a6218;">'
-                + _e(" · ".join(str(c) for c in (p.get("caveats") or [])[:2])) + "</p>"
+                + _e(" · ".join(str(c) for c in (p.get("caveats") or [])))
+                + "</p>"
                 if p.get("caveats") else ""
             )
             when = p.get("deadline_text") or p.get("timeline") or ""
@@ -415,7 +422,7 @@ def render_digest(
             '<tr><td style="font-family:Arial,sans-serif;padding:14px 4px 8px 4px;">'
             '<div style="font-family:Georgia,serif;font-size:19px;font-weight:700;color:#16181b;">Paid open-source picks</div>'
             '<div style="font-size:12.5px;color:#6b6f75;margin-top:2px;line-height:1.5;">Ranked by skills, learning and money. '
-            "Guaranteed stipends, cash bounties, selective stipends and prizes are labelled separately — verify pay, "
+            "Stipends if accepted, cash bounties, selective stipends and prizes are labelled separately — verify pay, "
             "eligibility and deadlines on the official page before investing time.</div>"
             "</td></tr>"
             f'<tr><td>{"".join(oss_cards)}</td></tr>'

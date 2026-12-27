@@ -526,7 +526,7 @@ INDEX_HTML = r"""<!doctype html>
           <div class="inv-head">
             <div>
               <h2 id="inv-title">Full paid-project inventory</h2>
-              <p class="inv-lede" id="inv-lede">Every open project from enabled sources, kept separate from the personal top picks above. Ranked by personal fit, then net expected reward, then freshness; low-fit items stay in the table rather than disappearing.</p>
+              <p class="inv-lede" id="inv-lede">Every open project from enabled sources, kept separate from the personal top picks above. Ranked by personal fit, then expected-reward heuristic (stated reward × odds × pay certainty × effort), then freshness; low-fit items stay in the table rather than disappearing. The expected-reward figure is not profit after expenses.</p>
             </div>
             <div class="inv-actions">
               <button type="button" class="btn" id="inv-export-json" title="Download the inventory embedded in this dashboard as JSON (client-side, with your local statuses)">Export JSON</button>
@@ -567,7 +567,7 @@ INDEX_HTML = r"""<!doctype html>
                 <option value="low">Low (0–2)</option>
                 <option value="medium">Medium (3–9)</option>
                 <option value="high">Crowded (10+)</option>
-                <option value="unstated">Not stated</option>
+                <option value="unstated">Not published / not a solver count</option>
               </select>
             </label>
             <label>Local status
@@ -585,7 +585,7 @@ INDEX_HTML = r"""<!doctype html>
             <label>Sort
               <select id="inv-sort" aria-label="Sort inventory">
                 <option value="fit">Personal fit</option>
-                <option value="net">Net expected reward</option>
+                <option value="net">Expected reward estimate</option>
                 <option value="reward">Sticker reward</option>
                 <option value="fresh">Freshness</option>
                 <option value="deadline">Deadline soonest</option>
@@ -601,10 +601,10 @@ INDEX_HTML = r"""<!doctype html>
                   <th scope="col">Project</th>
                   <th scope="col">Source</th>
                   <th scope="col">Reward</th>
-                  <th scope="col">Fit / net</th>
+                  <th scope="col">Fit / expected reward</th>
                   <th scope="col">Effort / level</th>
                   <th scope="col">Freshness</th>
-                  <th scope="col">Competition</th>
+                  <th scope="col">Competition / activity</th>
                   <th scope="col">Trust</th>
                   <th scope="col">Status</th>
                   <th scope="col">Actions</th>
@@ -892,19 +892,40 @@ INDEX_HTML = r"""<!doctype html>
   }
   var HACK_MODE_LABEL = { online: "Online", offline: "In person", hybrid: "Hybrid", unknown: "Format not stated — verify" };
   var PAY_LABELS = {
-    guaranteed: "Guaranteed stipend",
+    guaranteed: "Stipend if accepted",
     bounty: "Cash bounty",
     varies: "Pay varies — verify",
     select: "Stipend may be selective",
     prize: "Prize, not guaranteed"
   };
   var PAY_HELP = {
-    guaranteed: "paid by the program if you are accepted",
+    guaranteed: "paid by the program if accepted; selection itself is competitive",
     bounty: "paid when a maintainer accepts your solution",
     varies: "amount depends on the project — check the page",
     select: "not everyone accepted receives it",
     prize: "only winners are paid"
   };
+  var FEED_LABELS = {
+    opire: "Opire", superteam: "Superteam Earn", cantina: "Cantina",
+    code4rena: "Code4rena", sherlock: "Sherlock", bugcrowd: "Bugcrowd",
+    immunefi: "Immunefi", algora_legacy: "Legacy Algora import"
+  };
+  function ossFeedStatusBits() {
+    var feeds = ossData.live_feeds || {};
+    var bits = [];
+    Object.keys(feeds).forEach(function (k) {
+      var f = feeds[k] || {};
+      var label = FEED_LABELS[k] || k;
+      if (f.status === "disabled") return;
+      if (f.status === "skipped_offline") bits.push(label + ": skipped offline");
+      else if (f.status === "ok") bits.push(label + ": " + (f.count || 0) + " live");
+      else if (f.status === "cached") bits.push(label + ": " + (f.count || 0) + " cached");
+      else if (f.status === "error") bits.push(label + ": failed" + (f.error ? " (" + f.error + ")" : ""));
+      else if (f.status === "empty") bits.push(label + ": no local records");
+      else bits.push(label + ": " + (f.status || "unknown"));
+    });
+    return bits;
+  }
 
   var updatedEl = document.getElementById("updated-pill");
   if (updatedEl) updatedEl.textContent = "Updated " + (DATA.generated_at ? fmtDate(DATA.generated_at) : "—");
@@ -1018,9 +1039,8 @@ INDEX_HTML = r"""<!doctype html>
     if (vEl) {
       var vBits = [];
       if (ossData.catalog_verified_on) vBits.push("Curated facts verified " + ossData.catalog_verified_on);
-      var live = (ossData.live_feeds || {}).opire || {};
-      if (live.status === "ok") vBits.push("live Opire board: " + (live.count || 0) + " open bounties");
-      else if (live.status === "cached") vBits.push("live bounties from cache");
+      var feedBits = ossFeedStatusBits();
+      if (feedBits.length) vBits.push("Feeds — " + feedBits.join(" · "));
       if (vBits.length) vEl.textContent = vBits.join(" · ") + ". Re-check official pages before applying.";
     }
     var hwEl = document.getElementById("hack-weights");
@@ -1385,7 +1405,11 @@ INDEX_HTML = r"""<!doctype html>
     if (it.remote) facts.push("Remote");
     if (it.india_eligible === "conditional") facts.push("Eligibility conditional");
     else if (it.india_eligible === "check") facts.push("Check India/payout eligibility");
-    if (it.competition || it.competition_text) facts.push(it.competition_text || (it.competition + " competing"));
+    if (it.competition_known === false) {
+      facts.push(it.competition_text || "Competition count not published");
+    } else if (it.competition || it.competition_text) {
+      facts.push(it.competition_text || (it.competition + " competing"));
+    }
     if (it.linked_prs) facts.push(it.linked_prs + " linked PR" + (Number(it.linked_prs) === 1 ? "" : "s"));
     if (it.claim_count) facts.push(it.claim_count + " claim" + (Number(it.claim_count) === 1 ? "" : "s"));
     if (it.freshness_label) facts.push(it.freshness_label);
@@ -1426,7 +1450,7 @@ INDEX_HTML = r"""<!doctype html>
       : "";
     var caveats = it.caveats || [];
     var caveatHtml = caveats.length
-      ? '<div class="oss-caveats"><strong>Caveats</strong><ul>' + caveats.slice(0, 4).map(function (c) { return '<li>' + esc(c) + '</li>'; }).join("") + '</ul></div>'
+      ? '<div class="oss-caveats"><strong>Caveats</strong><ul>' + caveats.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join("") + '</ul></div>'
       : "";
 
     var plain = [], warns = [];
@@ -1547,9 +1571,10 @@ INDEX_HTML = r"""<!doctype html>
   }
   function invCompOk(it, f) {
     if (f === "all") return true;
+    var known = it.competition_known !== false;
     var c = Number(it.competition) || 0;
-    if (f === "unstated") return c <= 0;
-    if (c <= 0) return false;
+    if (!known) return f === "unstated";
+    if (f === "unstated") return false;
     if (f === "low") return c <= 2;
     if (f === "medium") return c >= 3 && c <= 9;
     if (f === "high") return c >= 10;
@@ -1598,8 +1623,8 @@ INDEX_HTML = r"""<!doctype html>
         return (da < db ? -1 : da > db ? 1 : 0) || (invSortNum(b.score, 0) - invSortNum(a.score, 0));
       }
       if (s === "competition") {
-        var ca = Number(a.competition) > 0 ? Number(a.competition) : 9999;
-        var cb = Number(b.competition) > 0 ? Number(b.competition) : 9999;
+        var ca = a.competition_known === false ? 9999 : (invSortNum(a.competition, 0) || 0);
+        var cb = b.competition_known === false ? 9999 : (invSortNum(b.competition, 0) || 0);
         return (ca - cb) || (invSortNum(b.score, 0) - invSortNum(a.score, 0));
       }
       return (invSortNum(b.score, 0) - invSortNum(a.score, 0)) ||
@@ -1677,7 +1702,8 @@ INDEX_HTML = r"""<!doctype html>
 
     var net = Number(it.net_expected_usd) || 0;
     var fitCell = '<span class="inv-title">' + Math.round(Number(it.score) || 0) + ' / 100</span>' +
-      '<div class="inv-sub">' + (net > 0 ? 'Net ≈ ' + esc(money(net)) : 'Net reward not stated') + '</div>';
+      '<div class="inv-sub" title="Stated reward × competition odds × pay certainty × effort factor; not net profit after expenses">' +
+      (net > 0 ? 'Expected reward ≈ ' + esc(money(net)) : 'Expected reward not stated') + '</div>';
 
     var effortCell = '<span class="inv-title">' + esc(it.effort_label || it.effort || "—") + '</span>' +
       '<div class="inv-sub">' + esc(it.skill_level_label || "") +
@@ -1692,10 +1718,15 @@ INDEX_HTML = r"""<!doctype html>
       '<div class="inv-sub">' + freshSub.join(' · ') + '</div>';
 
     var comp = Number(it.competition) || 0;
+    var compKnown = it.competition_known !== false;
     var compBits = [];
     if (it.linked_prs) compBits.push(it.linked_prs + ' linked PR' + (Number(it.linked_prs) === 1 ? '' : 's'));
     if (it.claim_count) compBits.push(it.claim_count + ' claim' + (Number(it.claim_count) === 1 ? '' : 's'));
-    var compCell = '<span class="inv-title">' + esc(comp > 0 ? (comp + ' competing') : (it.competition_text || 'Not stated')) + '</span>' +
+    var compHead = compKnown
+      ? (comp > 0 ? (comp + ' competing') : (it.competition_text || 'None stated'))
+      : (it.competition_text || 'Not published');
+    if (!compKnown) compBits.unshift('Not a verified solver count; ranking uses a placeholder estimate');
+    var compCell = '<span class="inv-title">' + esc(compHead) + '</span>' +
       (compBits.length ? '<div class="inv-sub">' + esc(compBits.join(' · ')) + '</div>' : '');
 
     var trustCls = it.trust_level === "verified_platform" ? "" : " warn";
@@ -1714,6 +1745,7 @@ INDEX_HTML = r"""<!doctype html>
       '<td><a class="inv-title" href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer">' + esc(it.title || "Untitled project") + '</a>' +
         (it.org ? '<div class="inv-sub">' + esc(it.org) + '</div>' : '') +
         (it.description ? '<div class="inv-sub">' + esc(clipText(it.description, 150)) + '</div>' : '') +
+        ((it.caveats || []).length ? '<div class="inv-sub inv-warn"><strong>Caveats:</strong> ' + esc((it.caveats || []).join(' · ')) + '</div>' : '') +
         ((it.skills || []).length ? '<div class="inv-tags" style="margin-top:5px">' + (it.skills || []).slice(0, 5).map(function (s) { return '<span class="inv-tag">' + esc(s) + '</span>'; }).join('') + '</div>' : '') +
       '</td>' +
       '<td>' + srcCell + '</td>' +
@@ -1872,11 +1904,10 @@ INDEX_HTML = r"""<!doctype html>
     var sub = document.getElementById("oss-sub");
     var count = document.getElementById("oss-count");
     if (sub) {
-      var live = (ossData.live_feeds || {}).opire || {};
-      var sBits = ["Paid open-source opportunities: bounties, mentorships, fellowships, grants and prize hackathons, ranked by personal fit, net expected reward and freshness."];
+      var sBits = ["Paid open-source opportunities: bounties, mentorships, fellowships, grants and prize hackathons, ranked by personal fit, expected-reward heuristic and freshness."];
       if (ossData.catalog_verified_on) sBits.push("Curated facts verified " + ossData.catalog_verified_on + "; re-check official pages.");
-      if (live.status === "ok") sBits.push("Live Opire board connected (" + (live.count || 0) + " open bounties).");
-      else if (live.status === "cached") sBits.push("Showing cached live bounties.");
+      var feedBits = ossFeedStatusBits();
+      if (feedBits.length) sBits.push("Feeds — " + feedBits.join(" · ") + ".");
       if (invItems.length) sBits.push((Number(ossData.inventory_total) || invItems.length) + " open projects in the full inventory below.");
       sub.textContent = sBits.join(" ");
     }
