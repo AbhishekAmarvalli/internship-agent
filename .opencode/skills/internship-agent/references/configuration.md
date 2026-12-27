@@ -139,7 +139,7 @@ Dataclass defaults for some live toggles are `False`, but the shipped `config.to
 | Cantina | `https://api.cantina.xyz/api/v0/opportunities?limit=100&kind=public_bounty,public_contest&status=live` | Live `public_bounty` / `public_contest`; prize pot, currency, deadline, asset scope; KYC required, submission fee, restricted `joined` caveats; only explicit `updatedAt` treated as update timestamp (creation date kept as `published_at`); spam filtered |
 | Code4rena | `https://code4rena.com/api/v1/audits?perPage=100&page=1` | Parses open/active/live/upcoming/scheduled/judging states; current API only returns `Completed` audits, so gracefully `[]` with hidden closed count; proof-of-concept/known-findings/code-access caveats |
 | Sherlock | `https://audits.sherlock.xyz/api/contests?page=N` | Open-state parser (`RUNNING`/active etc.) with prize pool, best-efforts/KYC caveats; current public API only returned `FINISHED` items → graceful `[]` |
-| Bugcrowd | `https://bugcrowd.com/engagement_listings.json?category=bug_bounty&page=N&sort_by=promoted&sort_direction=desc` | Public open engagements only; demo/banned/private/closed filtered; cash range vs non-cash points/swag labelled; service/industry metadata; spam filtered |
+| Bugcrowd | `https://bugcrowd.com/engagement_listings.json?category=bug_bounty&page=N&sort_by=promoted&sort_direction=desc` | Public open engagements only; demo/banned/private/closed and internal `Test-PE-*` QA listings filtered; duplicate title suffixes / VDP labels cleaned; cash range vs non-cash points/swag labelled, with `Points - $X` marked max-cash-only + caveat; service/industry metadata; spam filtered; `competition_known=false` |
 | Immunefi | `https://immunefi.com/bug-bounty/` Next.js flight payload | Decodes `self.__next_f.push` chunks + JSON array; active only (paused/closed and stale beyond freshness window filtered); max bounty in cents → USD, vault balance, platform-reported total paid/response time, KYC/invite-only/pay-to-submit caveats; no JSON API |
 | Algora legacy | Local `data/algora/*.json` / `*.csv` only | Optional import merged into inventory; labelled `algora_legacy`, not live, trust community/unverified; accepted fields documented in `data/algora/README.md`; claim count and linked PRs parsed; legacy stale items stay caveated rather than hidden |
 
@@ -154,7 +154,8 @@ raw = 100 * (skill_w*skill_fit + learning_w*learning_fit + money_w*money_fit
              + speed_w*speed_fit + access_w*access_fit)
 score = clamp(raw * gate_multiplier, 0, 100)
 net_expected_usd = pay_usd_est * competition_odds * pay_certainty * effort_factor
-competition_odds = 1 / (1 + competition/4)
+competition_odds = 1 / (1 + effective_competition/4)
+effective_competition = max(competition, 8) when competition_known is false
 ```
 
 - `skill_fit`: weighted profile skills found in title/org/description/skills/pay/timeline text (≈4 weighted skills = 1.0).
@@ -173,7 +174,7 @@ competition_odds = 1 / (1 + competition/4)
 - **Trust/scam**: levels `verified_platform`, `community` (legacy imports), `unverified`; funding proof, repo activity, clarity label, scam signals. Spam/abuse and obvious unfunded-escrow/unverified mirror patterns hidden; remaining unknowns caveated. Never claim a listing is guaranteed genuine.
 - **Eligibility**: explicit non-India residency/region hard mismatches hidden; ambiguous wording kept with caveat; India payout/KYC/crypto-tax caveats attached per category; legacy Algora always caveated.
 - **Freshness**: only explicit update timestamps count; `freshness_days` default 30; expired/closed/assigned excluded by parsers; boards without update timestamps (Opire, Bugcrowd, Code4rena, Sherlock, Cantina) count as observed open this refresh; curated/legacy never hidden for staleness.
-- **Competition**: solver/applicant/claimer counts shown; linked PRs and claims counted; crowded tasks discounted in `competition_odds`.
+- **Competition**: solver/applicant/claimer counts shown; linked PRs and claims counted; crowded tasks discounted in `competition_odds`. When the source does not publish a count (Bugcrowd, Immunefi, Code4rena, Sherlock, curated), `competition` stays `0`, `competition_known = false`, a caveat is added and ranking uses a conservative floor of 8 competitors — never treat unknown as zero. Older caches missing `competition_known` are migrated on load for these sources.
 - **Dedupe/merge**: normalised GitHub issue key (`github:owner/repo#N`), URL key, or title/org text key; merged row keeps primary id/source, lists all `sources` and `reward_summaries`, `source_meta.merged_sources`.
 
 ### Inventory, state and digest (`oss/rank.py`, `oss/state.py`)

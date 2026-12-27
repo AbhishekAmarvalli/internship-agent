@@ -768,6 +768,54 @@ class SourceParserTests(unittest.TestCase):
         self.assertIn("non-cash", joined)
         self.assertIn("Private program", joined)
 
+    def test_bugcrowd_filters_internal_tests_cleans_titles_and_flags_points_ranges(self) -> None:
+        engagements = [
+            {
+                "name": "Test-PE-5969-Engagement",
+                "briefUrl": "https://bugcrowd.com/engagements/test-pe-5969",
+                "rewardSummary": {"summary": "", "minReward": "", "maxReward": ""},
+            },
+            {
+                "name": "Sky Italy Vulnerability Disclosure Program",
+                "tagline": "Responsible disclosure",
+                "briefUrl": "https://bugcrowd.com/sky-italy-vdp",
+                "rewardSummary": {
+                    "summary": "Points - $1,000",
+                    "minReward": "Points",
+                    "maxReward": "$1,000",
+                },
+            },
+            {
+                "name": "Acme Web Program",
+                "tagline": "Web and API targets",
+                "briefUrl": "https://bugcrowd.com/acme-program",
+                "rewardSummary": {
+                    "summary": "Points - $3,000",
+                    "minReward": "Points",
+                    "maxReward": "$3,000",
+                },
+            },
+        ]
+        opps, hidden = parse_bugcrowd_engagements({"engagements": engagements}, self.cfg, now=NOW)
+        self.assertEqual([o.id.split(":")[1] for o in opps], ["sky-italy-vulnerability-disclosure-program", "acme-web-program"])
+        self.assertEqual(hidden, {"junk": 1})
+
+        vdp = opps[0]
+        self.assertEqual(vdp.title, "Sky Italy Vulnerability Disclosure Program")
+        self.assertIn("vulnerability disclosure program", vdp.description)
+        self.assertEqual(vdp.pay_kind_label, "VDP reward (max cash)")
+        self.assertEqual(vdp.pay_usd_est, 1000.0)
+        self.assertFalse(vdp.competition_known)
+        joined = " ".join(vdp.caveats)
+        self.assertIn("Lower reward band is points/non-cash", joined)
+
+        acme = opps[1]
+        self.assertEqual(acme.title, "Acme Web Program")
+        self.assertEqual(acme.pay_kind_label, "Bug bounty (max cash)")
+        self.assertEqual(acme.pay_usd_est, 3000.0)
+        self.assertEqual(acme.pay_original_text, "Points - $3,000")
+        self.assertIn("maximum cash reward", " ".join(acme.caveats))
+
     def test_immunefi_next_flight_html(self) -> None:
         self.assertEqual(
             _decode_next_flight(
@@ -1282,6 +1330,70 @@ class CollectionTests(unittest.TestCase):
 
         ranked = rank_oss([solo, crowded, slow], _profile(), cfg, now=NOW)
         self.assertEqual([r["score"] for r in ranked], sorted([r["score"] for r in ranked], reverse=True))
+
+    def test_unknown_competition_gets_conservative_floor_and_cache_compat(self) -> None:
+        import json
+        from internship_agent.oss.rank import UNKNOWN_COMPETITION_FLOOR, rank_oss
+
+        cfg = _cfg(self.tmp_path, "[paid_oss]\ninclude_live_feeds = false\nmin_score = 0.0\n")
+        known_empty = _opp(id="known-empty", url="https://example.org/known", competition=0, competition_known=True)
+        unknown = _opp(
+            id="unknown",
+            url="https://example.org/unknown",
+            competition=0,
+            competition_known=False,
+            competition_text="Researcher count not listed on the directory endpoint",
+        )
+        rows = {r["id"]: r for r in rank_oss([known_empty, unknown], _profile(), cfg, now=NOW)}
+        self.assertFalse(rows["unknown"]["competition_known"])
+        self.assertLess(rows["unknown"]["net_expected_usd"], rows["known-empty"]["net_expected_usd"])
+        self.assertLess(rows["unknown"]["score"], rows["known-empty"]["score"])
+        self.assertEqual(rows["unknown"]["competition"], 0)
+        self.assertIn(f"estimated {UNKNOWN_COMPETITION_FLOOR} competitors", " ".join(rows["unknown"]["caveats"]))
+        self.assertIn("Researcher count not listed", rows["unknown"]["competition_text"])
+
+        cfg2 = _cfg(
+            self.tmp_path / "cache",
+            "[paid_oss]\nmin_score = 0.0\ninclude_live_feeds = true\n"
+            "opire = false\nsuperteam = false\ncantina = false\ncode4rena = false\n"
+            "sherlock = false\nbugcrowd = true\nimmunefi = false\nalgora_legacy = false\n",
+        )
+        old_cache = {
+            "sources": {
+                "bugcrowd": {
+                    "fetched_at": NOW.isoformat(),
+                    "source": "bugcrowd",
+                    "items": [
+                        {
+                            "id": "bugcrowd:legacy",
+                            "kind": "bounty",
+                            "title": "Legacy program",
+                            "org": "Bugcrowd",
+                            "url": "https://bugcrowd.com/legacy",
+                            "apply_url": "https://bugcrowd.com/legacy",
+                            "pay_text": "$1,000",
+                            "pay_usd_est": 1000.0,
+                            "pay_kind": "bounty",
+                            "source": "bugcrowd",
+                            "source_category": "security_bounties",
+                            "source_status": "open",
+                            "competition": 0,
+                            "competition_text": "Researcher count not listed on the directory endpoint",
+                            "verified_on": "2026-12-20",
+                            "live": True,
+                        }
+                    ],
+                }
+            }
+        }
+        Path(cfg2.paid_projects_cache_path).parent.mkdir(parents=True, exist_ok=True)
+        Path(cfg2.paid_projects_cache_path).write_text(json.dumps(old_cache), encoding="utf-8")
+        from internship_agent.oss.rank import collect_opportunities
+
+        opps, info = collect_opportunities(cfg2, NOW, offline=True)
+        self.assertEqual(info["bugcrowd"]["status"], "cached")
+        cached = [o for o in opps if o.id == "bugcrowd:legacy"][0]
+        self.assertFalse(cached.competition_known)
 
 
 # --------------------------------------------------------------------------- #

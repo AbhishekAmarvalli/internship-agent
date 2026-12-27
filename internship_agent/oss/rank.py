@@ -88,6 +88,11 @@ PAY_CERTAINTY: dict[str, float] = {
     "prize": 0.4,
 }
 
+# Conservative crowding assumption when a source publishes no solver/applicant
+# count: treat it like at least 8 competitors instead of zero competition.
+UNKNOWN_COMPETITION_FLOOR = 8
+UNKNOWN_COMPETITION_SOURCES = {"bugcrowd", "immunefi", "code4rena", "sherlock"}
+
 PACE_SCORE: dict[str, float] = {"microtask": 1.0, "cohort": 0.55, "project": 0.35}
 INTENSITY_SCORE: dict[str, float] = {
     "flexible": 1.0,
@@ -231,6 +236,14 @@ def _status(opp: OssOpportunity, today: date) -> tuple[str, int | None, bool]:
     return "tba", None, False
 
 
+def _effective_competition(opp: OssOpportunity) -> int:
+    """Competition used for ranking; unknown counts get a conservative floor."""
+    comp = max(0, int(opp.competition or 0))
+    if getattr(opp, "competition_known", True):
+        return comp
+    return max(comp, UNKNOWN_COMPETITION_FLOOR)
+
+
 def _money_fit(opp: OssOpportunity) -> tuple[float, float, float]:
     certainty = PAY_CERTAINTY.get(opp.pay_kind, 0.5)
     usd = opp.pay_usd_est
@@ -247,7 +260,7 @@ def _money_fit(opp: OssOpportunity) -> tuple[float, float, float]:
     else:
         amount = 1.0
     # A $100 bounty with 30 competing solvers is not worth $100 in expectation.
-    odds = 1.0 / (1.0 + max(0, int(opp.competition)) / 4.0)
+    odds = 1.0 / (1.0 + _effective_competition(opp) / 4.0)
     expected = amount * odds
     return _clamp(0.55 * certainty + 0.45 * expected), certainty, amount
 
@@ -257,7 +270,7 @@ def _net_expected_usd(opp: OssOpportunity) -> float:
     usd = opp.pay_usd_est
     if usd is None or usd <= 0:
         return 0.0
-    odds = 1.0 / (1.0 + max(0, int(opp.competition)) / 4.0)
+    odds = 1.0 / (1.0 + _effective_competition(opp) / 4.0)
     certainty = PAY_CERTAINTY.get(opp.pay_kind, 0.5)
     effort_factor = EFFORT_FACTOR.get(opp.effort or "", 1.0)
     return round(float(usd) * odds * certainty * effort_factor, 2)
@@ -514,6 +527,8 @@ def _prepare_opportunity(opp: OssOpportunity, cfg: Config, now: datetime) -> Oss
         opp.repo_activity = "n/a — program/listing page" if source != "algora_legacy" else "unknown — verify repository activity"
     if not opp.clarity:
         opp.clarity = clarity_from_text(opp.description or opp.title)
+    if source == "curated" and not opp.competition and not opp.competition_text:
+        opp.competition_known = False
     if not opp.competition_text:
         if opp.competition:
             opp.competition_text = f"{int(opp.competition)} competing/claimed"
@@ -521,6 +536,13 @@ def _prepare_opportunity(opp: OssOpportunity, cfg: Config, now: datetime) -> Oss
             opp.competition_text = "Competition not stated"
     if not opp.caveats and opp.source_category not in {"curated"}:
         opp.caveats = [india_payout_caveat(opp.source_category)]
+    if not getattr(opp, "competition_known", True):
+        note = (
+            f"Competition count not published — ranking assumes an estimated "
+            f"{UNKNOWN_COMPETITION_FLOOR} competitors until verified"
+        )
+        if not any("estimated" in c and "competitors" in c for c in opp.caveats):
+            opp.caveats = list(opp.caveats) + [note]
     if not opp.dedupe_key:
         opp.dedupe_key = make_dedupe_key(opp.url, opp.title, opp.org)
     if not opp.source_status:
@@ -701,6 +723,7 @@ def score_opportunity(
         "verified_on": opp.verified_on,
         "live": bool(opp.live),
         "competition": int(opp.competition),
+        "competition_known": bool(getattr(opp, "competition_known", True)),
         "competition_text": opp.competition_text,
         "linked_prs": int(opp.linked_prs),
         "claim_count": int(opp.claim_count),
@@ -810,6 +833,7 @@ _ITEM_KEEP = (
     "verified_on",
     "live",
     "competition",
+    "competition_known",
     "competition_text",
     "linked_prs",
     "claim_count",
@@ -881,6 +905,10 @@ def compact_inventory_item(item: dict[str, Any], *, for_snapshot: bool = False) 
 def _source_cache_items(cfg: Config, source: str) -> list[OssOpportunity]:
     out: list[OssOpportunity] = []
     for raw in load_source_cache(cfg, source):
+        if isinstance(raw, dict) and "competition_known" not in raw and source in UNKNOWN_COMPETITION_SOURCES:
+            # Older caches predate the competition_known flag; these sources never
+            # published solver counts, so keep the conservative ranking floor.
+            raw = {**raw, "competition_known": False}
         try:
             out.append(OssOpportunity.from_dict(raw))
         except (TypeError, ValueError):

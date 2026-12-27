@@ -1002,6 +1002,7 @@ def parse_code4rena_audits(
                 verified_on=now.date().isoformat(),
                 live=True,
                 competition=0,
+                competition_known=False,
                 source_category="audit_contests",
                 sources=["code4rena"],
                 source_urls=[url],
@@ -1177,6 +1178,7 @@ def parse_sherlock_contests(
                 verified_on=now.date().isoformat(),
                 live=True,
                 competition=0,
+                competition_known=False,
                 source_category="audit_contests",
                 sources=["sherlock"],
                 source_urls=[url],
@@ -1266,6 +1268,11 @@ def parse_bugcrowd_engagements(
         if not brief:
             _bump(hidden, "junk")
             continue
+        # Bugcrowd occasionally exposes internal QA/test engagements publicly
+        # (e.g. "Test-PE-5969-Engagement") even when isDemo is false.
+        if re.search(r"\btest[-_ ]?pe[-_ ]?\d+\b", f"{name} {brief}", re.IGNORECASE):
+            _bump(hidden, "junk")
+            continue
         ends = date_or_none(item.get("endsAt"))
         if ends:
             try:
@@ -1292,11 +1299,17 @@ def parse_bugcrowd_engagements(
             max_amt, max_cur = _parse_amount(summary)
         currency = (max_cur or min_cur or "USD").upper()
         cash = max_amt is not None and max_amt > 0
+        # Some Bugcrowd programs publish "Points - $3,000": the lower band is
+        # points/non-cash and only the maximum is a cash reward.
+        min_non_cash = bool(cash and str(min_s or "").strip() and min_amt is None)
         if cash:
             usd, usd_note = to_usd(max_amt, currency, cfg)
             basis = "range" if (min_amt and min_amt > 0 and max_amt > min_amt) else "max"
             pay_kind = "bounty"
-            pay_kind_label = "Bug bounty (range)" if basis == "range" else "Bug bounty (max)"
+            if min_non_cash:
+                pay_kind_label = "Bug bounty (max cash)"
+            else:
+                pay_kind_label = "Bug bounty (range)" if basis == "range" else "Bug bounty (max)"
             pay_text = with_inr(summary or f"Up to {max_amt:,.0f} {currency}", usd, cfg)
             if usd is None and usd_note:
                 pay_text += f" · {usd_note}"
@@ -1316,6 +1329,10 @@ def parse_bugcrowd_engagements(
         caveats: list[str] = [india_payout_caveat(category)]
         if not cash:
             caveats.append("Reward is points/swag (non-cash) — confirm value before starting")
+        if min_non_cash:
+            caveats.append(
+                "Lower reward band is points/non-cash — USD/INR estimate covers only the maximum cash reward"
+            )
         if usd_note:
             caveats.append(usd_note)
         if private:
@@ -1334,16 +1351,28 @@ def parse_bugcrowd_engagements(
         if ends:
             requirements.append(f"Program ends {ends}")
         org = _clean(item.get("industryName"), 80)
+        lower_name = name.lower().strip()
+        is_vdp = "vulnerability disclosure" in lower_name
+        if (
+            is_vdp
+            or re.search(r"\b(bug bounty( program)?|bounty program|program|engagement|vdp)$", lower_name)
+        ):
+            display_title = name
+        else:
+            display_title = f"{name} bug bounty program"
+        if is_vdp and cash:
+            pay_kind_label = "VDP reward (max cash)"
+        program_label = "vulnerability disclosure program" if is_vdp else "bug bounty program"
         out.append(
             OssOpportunity(
                 id=f"bugcrowd:{name.lower().replace(' ', '-')}:{hashlib.sha1(brief.encode('utf-8')).hexdigest()[:8]}",
                 kind="bounty",
-                title=f"{name} bug bounty program",
+                title=display_title,
                 org=org or "Bugcrowd",
                 url=brief,
                 apply_url=brief,
                 description=(
-                    f"{tagline or name} — Bugcrowd bug bounty program."
+                    f"{tagline or name} — Bugcrowd {program_label}."
                     + (f" Industry: {org}." if org else "")
                 ).strip(),
                 pay_text=pay_text,
@@ -1359,7 +1388,11 @@ def parse_bugcrowd_engagements(
                 availability="open",
                 deadline=ends,
                 deadline_text=f"Program ends {ends}" if ends else "Ongoing program — no end date listed",
-                timeline="Bug bounty: review scope, test, submit a report, get paid when accepted",
+                timeline=(
+                    "Vulnerability disclosure: review scope, report, get credit/reward if accepted"
+                    if is_vdp
+                    else "Bug bounty: review scope, test, submit a report, get paid when accepted"
+                ),
                 skills=_skills_from(blob),
                 learning=[],
                 domains=["security/privacy"],
@@ -1368,6 +1401,7 @@ def parse_bugcrowd_engagements(
                 verified_on=now.date().isoformat(),
                 live=True,
                 competition=0,
+                competition_known=False,
                 source_category=category,
                 sources=["bugcrowd"],
                 source_urls=[brief],
@@ -1633,6 +1667,7 @@ def parse_immunefi_html(
                 verified_on=now.date().isoformat(),
                 live=True,
                 competition=0,
+                competition_known=False,
                 source_category="security_bounties",
                 sources=["immunefi"],
                 source_urls=[url],
@@ -1849,6 +1884,7 @@ def parse_algora_records(
         skills = _skills_from(blob, labels)
         competition = 0
         comp_raw = _pick(rec, "competition", "applicants", "solvers", "solver_count", "trying", "claimers")
+        competition_known = comp_raw is not None
         if isinstance(comp_raw, list):
             competition = len(comp_raw)
         elif comp_raw is not None:
@@ -1903,6 +1939,7 @@ def parse_algora_records(
                 verified_on=now.date().isoformat(),
                 live=False,
                 competition=competition,
+                competition_known=competition_known,
                 source_category="legacy_algora",
                 sources=["algora_legacy"],
                 source_urls=[url],

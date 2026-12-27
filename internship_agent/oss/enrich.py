@@ -579,6 +579,9 @@ def merge_duplicate_opportunities(opps: list[Any]) -> list[Any]:
         primary.requirements = _uniq(list(primary.requirements) + [r for o in others for r in o.requirements])
         primary.skills = _uniq(list(primary.skills) + [s for o in others for s in o.skills])
         primary.competition = max([int(primary.competition or 0)] + [int(o.competition or 0) for o in others])
+        primary.competition_known = any(
+            bool(getattr(o, "competition_known", True)) for o in [primary] + others
+        )
         primary.linked_prs = max([int(primary.linked_prs or 0)] + [int(o.linked_prs or 0) for o in others])
         primary.claim_count = max([int(primary.claim_count or 0)] + [int(o.claim_count or 0) for o in others])
         comp_texts = _uniq(

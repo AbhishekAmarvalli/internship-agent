@@ -1778,7 +1778,7 @@ INDEX_HTML = r"""<!doctype html>
       "sources", "score", "net_expected_usd", "pay_kind", "pay_kind_label", "pay_text", "pay_original_text",
       "pay_currency", "pay_usd_est", "pay_inr_est", "effort", "effort_label", "effort_estimated",
       "skill_level", "skill_level_label", "portfolio_value_label", "trust_level", "trust_level_label",
-      "funding_proof", "repo_activity", "competition", "competition_text", "linked_prs", "claim_count",
+      "funding_proof", "repo_activity", "competition", "competition_known", "competition_text", "linked_prs", "claim_count",
       "deadline", "deadline_text", "days_left", "updated_at", "first_seen", "last_seen",
       "freshness_label", "freshness_days_ago", "source_status", "auto_status", "caveats", "skills", "reward_summaries"
     ];
@@ -1819,7 +1819,7 @@ INDEX_HTML = r"""<!doctype html>
         "id", "title", "org", "url", "source", "source_label", "source_category_label", "score", "net_expected_usd",
         "pay_kind_label", "pay_text", "pay_currency", "pay_usd_est", "pay_inr_est", "effort_label",
         "skill_level_label", "portfolio_value_label", "trust_level_label", "funding_proof", "repo_activity",
-        "competition", "competition_text", "linked_prs", "claim_count", "deadline", "days_left",
+        "competition", "competition_known", "competition_text", "linked_prs", "claim_count", "deadline", "days_left",
         "freshness_label", "updated_at", "first_seen", "last_seen", "source_status", "user_status",
         "user_status_label", "caveats", "skills"
       ];
